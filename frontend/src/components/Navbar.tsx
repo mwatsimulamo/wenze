@@ -31,6 +31,7 @@ import {
 import WalletModal, { WalletData } from "./WalletModal";
 import ExchangeOperators from "./ExchangeOperators";
 import { logger } from "../utils/logger";
+import { useMessageNotifications } from "../hooks/useMessageNotifications";
 
 interface Profile {
   full_name: string | null;
@@ -135,11 +136,25 @@ const Navbar = () => {
         }
       }
 
-      setNotificationCount(count);
+      // Détecter si le compteur a augmenté (nouvelle notification)
+      setNotificationCount(prevCount => {
+        if (count > prevCount && prevCount > 0) {
+          // Jouer un son de notification si le compteur augmente
+          import('../utils/notificationSound').then(({ playNotificationSound, shouldPlayNotificationSound }) => {
+            if (shouldPlayNotificationSound()) {
+              playNotificationSound();
+            }
+          });
+        }
+        return count;
+      });
     } catch (error) {
       logger.error("Error fetching notification count:", error);
     }
   }, [user]);
+
+  // Écouter les nouveaux messages en temps réel (même si l'utilisateur n'est pas dans le chat)
+  useMessageNotifications(user?.id);
 
   useEffect(() => {
     if (user) {

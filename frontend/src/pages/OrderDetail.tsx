@@ -27,6 +27,12 @@ const OrderDetail = () => {
   const [ratingComment, setRatingComment] = useState<string>('');
   const [hasRated, setHasRated] = useState(false);
   const [submittingRating, setSubmittingRating] = useState(false);
+  // États pour le code secret de libération
+  const [showReleaseCodeModal, setShowReleaseCodeModal] = useState(false);
+  const [releaseCode, setReleaseCode] = useState<string>('');
+  const [releaseCodeError, setReleaseCodeError] = useState<string>('');
+  const [verifyingCode, setVerifyingCode] = useState(false);
+  const [sellerReleaseCode, setSellerReleaseCode] = useState<string | null>(null); // Code affiché au vendeur
 
   useEffect(() => {
     if (id) fetchOrder();
@@ -63,7 +69,12 @@ const OrderDetail = () => {
       setOrder(data);
       
       // Vérifier si l'utilisateur a déjà noté cette commande
-      if (data && user && data.status === 'completed') {
+        // Récupérer le code secret si le vendeur a confirmé l'envoi
+        if (data && data.status === 'shipped' && user && user.id === data.seller_id) {
+          fetchReleaseCode(data.id);
+        }
+        
+        if (data && user && data.status === 'completed') {
         const ratedPersonId = user.id === data.buyer_id ? data.seller_id : data.buyer_id;
         const { data: existingRating, error: ratingError } = await supabase
           .from('ratings')
@@ -83,6 +94,116 @@ const OrderDetail = () => {
       console.error('Error fetching order:', error);
     }
     setLoading(false);
+  };
+
+  // Fonction pour vérifier le code secret et libérer les fonds
+  const handleVerifyReleaseCode = async () => {
+    if (!releaseCode || releaseCode.length !== 6) {
+      setReleaseCodeError('Le code doit contenir 6 chiffres');
+      return;
+    }
+    
+    setVerifyingCode(true);
+    setReleaseCodeError('');
+    
+    try {
+      // Vérifier le code via une fonction Supabase RPC
+      const { data, error } = await supabase.rpc('verify_release_code', {
+        p_order_id: id,
+        p_code: releaseCode,
+        p_user_id: user?.id
+      });
+      
+      if (error) {
+        throw error;
+      }
+      
+      if (data === true) {
+        // Code valide, procéder à la libération des fonds
+        setShowReleaseCodeModal(false);
+        setReleaseCode('');
+        
+        // Récupérer l'adresse du vendeur pour libérer les fonds
+        const sellerAddress = getSellerAddress();
+        
+        if (!sellerAddress) {
+          toast.error(
+            'Erreur', 
+            'Impossible de libérer les fonds : adresse du vendeur introuvable. Le vendeur doit connecter son wallet.'
+          );
+          fetchOrder();
+          return;
+        }
+
+        // Vérifier que Lucid est disponible
+        if (!lucid) {
+          toast.error(
+            'Erreur', 
+            'Impossible de libérer les fonds : Lucid n\'est pas initialisé. Vérifiez votre connexion.'
+          );
+          fetchOrder();
+          return;
+        }
+
+        try {
+          // Calculer le montant attendu
+          const expectedAmountAda = order?.final_price || order?.proposed_price || order?.amount_ada;
+          
+          // Récupérer le wallet MeshSDK si disponible
+          let walletApi: any = null;
+          if (walletConnected && wallet) {
+            try {
+              const walletId = wallet.walletId || 'nami';
+              const { BrowserWallet } = await import('@meshsdk/core');
+              const installedWallets = await BrowserWallet.getInstalledWallets();
+              const target = installedWallets.find((w: any) => w.name.toLowerCase() === walletId.toLowerCase());
+              if (target) {
+                walletApi = await BrowserWallet.enable(target.name);
+              } else {
+                walletApi = await BrowserWallet.enable('nami');
+              }
+            } catch (walletError) {
+              console.warn('⚠️ Impossible de récupérer le wallet MeshSDK:', walletError);
+            }
+          }
+          
+          // Libérer les fonds de l'escrow
+          const releaseResult: ReleaseResult = await prepareAdaRelease(
+            id!, 
+            sellerAddress, 
+            lucid,
+            expectedAmountAda,
+            walletApi,
+            order?.escrow_hash
+          );
+          
+          if (!releaseResult.success) {
+            toast.error('Erreur de libération', releaseResult.message);
+            fetchOrder();
+          } else {
+            // Mettre à jour le statut de la commande
+            await supabase
+              .from('orders')
+              .update({ status: 'completed' })
+              .eq('id', id);
+            
+            toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
+            fetchOrder();
+          }
+        } catch (releaseError: any) {
+          console.error('Erreur lors de la libération:', releaseError);
+          toast.error('Erreur', releaseError.message || 'Impossible de libérer les fonds.');
+          fetchOrder();
+        }
+      } else {
+        setReleaseCodeError('Code incorrect. Vérifiez avec le vendeur.');
+      }
+    } catch (error: any) {
+      console.error('Erreur lors de la vérification du code:', error);
+      setReleaseCodeError(error.message || 'Erreur lors de la vérification du code');
+    } finally {
+      setVerifyingCode(false);
+    }
   };
 
   // Fonction utilitaire pour récupérer l'adresse du vendeur
@@ -112,30 +233,17 @@ const OrderDetail = () => {
         
         // Libérer les fonds de l'escrow si complété
         if (newStatus === 'completed') {
-            // Récupérer l'adresse du vendeur pour libérer les fonds
-            const sellerAddress = getSellerAddress();
+            // CORRECTION: Demander le code secret avant de libérer les fonds
+            // Seul l'acheteur doit entrer le code
+            if (user && user.id === order?.buyer_id) {
+              setShowReleaseCodeModal(true);
+              return; // Ne pas continuer, attendre le code
+            }
             
-            if (!sellerAddress) {
-              toast.error(
-                'Erreur', 
-                'Impossible de libérer les fonds : adresse du vendeur introuvable. Le vendeur doit connecter son wallet.'
-              );
-              // Annuler la mise à jour du statut
-              fetchOrder();
-              return;
-            }
-
-            // Vérifier que Lucid est disponible
-            if (!lucid) {
-              toast.error(
-                'Erreur', 
-                'Impossible de libérer les fonds : Lucid n\'est pas initialisé. Vérifiez votre connexion.'
-              );
-              fetchOrder();
-              return;
-            }
-
-            try {
+            // Si ce n'est pas l'acheteur, continuer normalement (ne devrait pas arriver)
+            fetchOrder();
+            return;
+        }
               // Calculer le montant attendu (final_price ou proposed_price ou amount_ada)
               const expectedAmountAda = order?.final_price || order?.proposed_price || order?.amount_ada;
               
@@ -1056,6 +1164,51 @@ const OrderDetail = () => {
                         >
                             Confirmer la réception (Libérer Escrow)
                         </button>
+                        
+                        {/* Message important pour l'acheteur */}
+                        <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border-2 border-blue-200 dark:border-blue-800">
+                          <div className="flex items-start gap-3">
+                            <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                            <div className="flex-1">
+                              <p className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-1">
+                                ⚠️ Code secret requis
+                              </p>
+                              <p className="text-xs text-blue-700 dark:text-blue-300">
+                                Pour libérer les fonds, vous devrez entrer le code secret à 6 chiffres que le vendeur vous a communiqué lors de la livraison. 
+                                <strong className="block mt-1">Ne confirmez la réception que si vous avez reçu le produit ET le code secret.</strong>
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                )}
+                
+                {/* Afficher le code secret au vendeur quand il confirme l'envoi */}
+                {order.status === 'shipped' && isSeller && sellerReleaseCode && (
+                    <div className="mt-4 p-5 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-900/30 dark:to-yellow-900/30 rounded-xl border-2 border-amber-300 dark:border-amber-700 shadow-lg">
+                        <div className="flex items-start gap-3 mb-4">
+                            <AlertCircle className="w-6 h-6 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-1" />
+                            <div className="flex-1">
+                                <h4 className="font-bold text-amber-900 dark:text-amber-100 mb-2 text-lg">
+                                    🔐 Code secret de libération
+                                </h4>
+                                <p className="text-sm text-amber-800 dark:text-amber-200 mb-3">
+                                    <strong className="text-base">Communiquez ce code à l'acheteur lors de la livraison.</strong> 
+                                    L'acheteur en aura besoin pour libérer les fonds de l'escrow.
+                                </p>
+                                <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border-2 border-amber-400 dark:border-amber-600">
+                                    <p className="text-xs text-gray-600 dark:text-gray-400 mb-2 text-center">Code secret à 6 chiffres</p>
+                                    <div className="text-center">
+                                        <code className="text-4xl font-bold text-amber-700 dark:text-amber-300 tracking-widest font-mono">
+                                            {sellerReleaseCode}
+                                        </code>
+                                    </div>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-3 text-center">
+                                        ⚠️ Ne partagez ce code qu'après avoir livré le produit
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -1556,6 +1709,103 @@ const OrderDetail = () => {
             <p className="text-xs text-gray-600 dark:text-gray-400 text-center">
               Disponible prochainement à Goma
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Modal pour demander le code secret de libération */}
+      {showReleaseCodeModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-blue-200 dark:border-blue-700">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+                <AlertCircle className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                Code secret requis
+              </h3>
+              <button
+                onClick={() => {
+                  setShowReleaseCodeModal(false);
+                  setReleaseCode('');
+                  setReleaseCodeError('');
+                }}
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border-2 border-blue-200 dark:border-blue-700">
+                <p className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                  ⚠️ Attention : Action irréversible
+                </p>
+                <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+                  Pour libérer les fonds de l'escrow, vous devez entrer le code secret à 6 chiffres que le vendeur vous a communiqué lors de la livraison du produit.
+                </p>
+                <p className="text-xs font-semibold text-blue-800 dark:text-blue-200 mt-2">
+                  Ne confirmez que si vous avez bien reçu le produit ET le code secret.
+                </p>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Code secret (6 chiffres)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={releaseCode}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                    setReleaseCode(value);
+                    setReleaseCodeError('');
+                  }}
+                  className="w-full px-4 py-3 text-2xl text-center font-mono tracking-widest border-2 border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                  placeholder="000000"
+                  autoFocus
+                />
+                {releaseCodeError && (
+                  <p className="mt-2 text-sm text-red-600 dark:text-red-400 flex items-center gap-1">
+                    <X className="w-4 h-4" />
+                    {releaseCodeError}
+                  </p>
+                )}
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowReleaseCodeModal(false);
+                    setReleaseCode('');
+                    setReleaseCodeError('');
+                    fetchOrder(); // Annuler la mise à jour du statut
+                  }}
+                  className="flex-1 px-4 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 transition font-medium"
+                  disabled={verifyingCode}
+                >
+                  Annuler
+                </button>
+                <button
+                  onClick={handleVerifyReleaseCode}
+                  disabled={releaseCode.length !== 6 || verifyingCode}
+                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                >
+                  {verifyingCode ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                      </svg>
+                      Vérification...
+                    </>
+                  ) : (
+                    'Libérer les fonds'
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

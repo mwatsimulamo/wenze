@@ -3,12 +3,13 @@ import { X, Copy, Check, ExternalLink, Loader2 } from 'lucide-react';
 
 // Wallet Configuration
 const CARDANO_WALLETS = [
-  { id: 'eternl', name: 'Eternl', icon: '/wallets/eternl.png', url: 'https://eternl.io' },
-  { id: 'yoroi', name: 'Yoroi', icon: '/wallets/yoroi.png', url: 'https://yoroi-wallet.com' },
-  { id: 'lace', name: 'Lace', icon: '/wallets/lace.png', url: 'https://www.lace.io' },
-  { id: 'flint', name: 'Flint', icon: '/wallets/flint.png', url: 'https://flint-wallet.com' },
-  { id: 'nami', name: 'Nami', icon: '/wallets/nami.png', url: 'https://namiwallet.io' },
-  { id: 'vespr', name: 'Vespr', icon: '/wallets/vespr.png', url: 'https://vespr.xyz' },
+  { id: 'eternl', name: 'Eternl', icon: '/wallets/eternl.png', url: 'https://eternl.io', aliases: ['eternl', 'ccvault'] },
+  { id: 'yoroi', name: 'Yoroi', icon: '/wallets/yoroi.png', url: 'https://yoroi-wallet.com', aliases: ['yoroi'] },
+  { id: 'lace', name: 'Lace', icon: '/wallets/lace.png', url: 'https://www.lace.io', aliases: ['lace', 'laceWallet', 'iohkLace'] },
+  { id: 'flint', name: 'Flint', icon: '/wallets/flint.png', url: 'https://flint-wallet.com', aliases: ['flint'] },
+  { id: 'nami', name: 'Nami', icon: '/wallets/nami.png', url: 'https://namiwallet.io', aliases: ['nami'] },
+  { id: 'vespr', name: 'Vespr', icon: '/wallets/vespr.png', url: 'https://vespr.xyz', aliases: ['vespr'] },
+  { id: 'subwallet', name: 'SubWallet', icon: '/wallets/nami.png', url: 'https://subwallet.app', aliases: ['subwallet'] }, // Wallet détecté dans les logs
 ];
 
 // Cardano Logo
@@ -167,22 +168,252 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
     if (isOpen) {
       checkInstalledWallets();
       setConnectedWallet(null);
+      
+      // Écouter les événements de changement de window.cardano (pour les wallets qui se chargent après)
+      const checkInterval = setInterval(() => {
+        if (window.cardano) {
+          checkInstalledWallets();
+        }
+      }, 1000);
+      
+      return () => clearInterval(checkInterval);
     }
   }, [isOpen]);
 
   const checkInstalledWallets = () => {
-    if (!window.cardano) { setInstalledWallets([]); return; }
-    const installed = CARDANO_WALLETS.filter(w => window.cardano[w.id]).map(w => w.id);
-    setInstalledWallets(installed);
+    // Vérifier plusieurs fois avec un délai pour les wallets qui se chargent lentement
+    const check = () => {
+      if (!window.cardano) { 
+        setInstalledWallets([]); 
+        return; 
+      }
+      
+      const installed: string[] = [];
+      
+      // Vérifier chaque wallet avec plusieurs variantes d'ID possibles
+      for (const wallet of CARDANO_WALLETS) {
+        // Vérifier l'ID standard
+        if (window.cardano[wallet.id]) {
+          installed.push(wallet.id);
+          continue;
+        }
+        
+        // Vérifier les variantes pour certains wallets
+        if (wallet.id === 'lace') {
+          // Lace peut être sous différents noms
+          if (window.cardano['lace'] || 
+              window.cardano['Lace'] || 
+              window.cardano['laceWallet'] ||
+              (window.cardano as any)?.lace) {
+            installed.push('lace');
+            continue;
+          }
+        }
+        
+        if (wallet.id === 'eternl') {
+          // Eternl peut être sous 'eternl' ou 'ccvault'
+          if (window.cardano['eternl'] || 
+              window.cardano['ccvault'] ||
+              (window.cardano as any)?.eternl) {
+            installed.push('eternl');
+            continue;
+          }
+        }
+        
+        if (wallet.id === 'yoroi') {
+          if (window.cardano['yoroi'] || 
+              (window.cardano as any)?.yoroi) {
+            installed.push('yoroi');
+            continue;
+          }
+        }
+        
+        if (wallet.id === 'nami') {
+          if (window.cardano['nami'] || 
+              (window.cardano as any)?.nami) {
+            installed.push('nami');
+            continue;
+          }
+        }
+        
+        if (wallet.id === 'flint') {
+          if (window.cardano['flint'] || 
+              (window.cardano as any)?.flint) {
+            installed.push('flint');
+            continue;
+          }
+        }
+        
+        if (wallet.id === 'vespr') {
+          if (window.cardano['vespr'] || 
+              (window.cardano as any)?.vespr) {
+            installed.push('vespr');
+            continue;
+          }
+        }
+      }
+      
+      setInstalledWallets(installed);
+      
+      // Détection supplémentaire : vérifier toutes les clés de window.cardano
+      // pour trouver des wallets non listés ou avec des noms différents
+      if (window.cardano) {
+        const allKeys = Object.keys(window.cardano);
+        
+        // Pour chaque wallet configuré, vérifier tous ses alias
+        for (const wallet of CARDANO_WALLETS) {
+          if (installed.includes(wallet.id)) continue; // Déjà détecté
+          
+          // Vérifier chaque alias
+          for (const alias of wallet.aliases || [wallet.id]) {
+            if (window.cardano[alias] && !installed.includes(wallet.id)) {
+              installed.push(wallet.id);
+              break; // Trouvé, passer au suivant
+            }
+          }
+          
+          // Vérification par nom partiel (pour Lace qui pourrait être sous un nom différent)
+          if (!installed.includes(wallet.id)) {
+            const keyLower = wallet.id.toLowerCase();
+            const matchingKey = allKeys.find(k => {
+              const kLower = k.toLowerCase();
+              // Pour Lace, chercher des variantes
+              if (keyLower === 'lace') {
+                return kLower.includes('lace') || kLower.includes('iohk');
+              }
+              return kLower.includes(keyLower);
+            });
+            
+            if (matchingKey && window.cardano[matchingKey]) {
+              installed.push(wallet.id);
+            }
+          }
+        }
+        
+        // Détecter les wallets non listés qui ont une méthode enable
+        for (const key of allKeys) {
+          const wallet = (window.cardano as any)[key];
+          if (wallet && typeof wallet === 'object' && typeof wallet.enable === 'function') {
+            // Vérifier si c'est un wallet connu mais non encore détecté
+            const keyLower = key.toLowerCase();
+            if (!installed.some(id => {
+              const walletConfig = CARDANO_WALLETS.find(w => w.id === id);
+              return walletConfig?.aliases?.some(a => a.toLowerCase() === keyLower);
+            })) {
+              // Wallet non listé mais compatible CIP-30
+              // On pourrait l'ajouter dynamiquement, mais pour l'instant on log juste
+              if (import.meta.env.DEV) {
+                console.log(`🔍 Wallet non listé détecté: ${key}`);
+              }
+            }
+          }
+        }
+      }
+      
+      // Log pour debug
+      if (import.meta.env.DEV) {
+        console.log('🔍 Wallets détectés:', installed);
+        console.log('🔍 window.cardano disponible:', !!window.cardano);
+        if (window.cardano) {
+          const allKeys = Object.keys(window.cardano);
+          console.log('🔍 Clés disponibles dans window.cardano:', allKeys);
+          
+          // Afficher les détails de chaque clé pour debug
+          allKeys.forEach(key => {
+            const wallet = (window.cardano as any)[key];
+            if (wallet && typeof wallet === 'object') {
+              const hasEnable = typeof wallet.enable === 'function';
+              const hasGetUsedAddresses = typeof wallet.getUsedAddresses === 'function';
+              const hasGetUnusedAddresses = typeof wallet.getUnusedAddresses === 'function';
+              
+              console.log(`  - ${key}:`, {
+                hasEnable,
+                hasGetUsedAddresses,
+                hasGetUnusedAddresses,
+                isCIP30: hasEnable && (hasGetUsedAddresses || hasGetUnusedAddresses),
+                // Afficher le nom si disponible
+                name: wallet.name || wallet.walletName || 'N/A',
+                version: wallet.version || wallet.apiVersion || 'N/A',
+              });
+              
+              // Si c'est un wallet compatible mais non détecté, suggérer l'ajout
+              if (hasEnable && !installed.includes(key)) {
+                const keyLower = key.toLowerCase();
+                if (keyLower.includes('lace') || keyLower.includes('iohk')) {
+                  console.warn(`⚠️ Lace détecté sous le nom "${key}" mais non dans la liste. Ajoutez "${key}" aux aliases de Lace.`);
+                  // Essayer d'ajouter Lace même si le nom ne correspond pas exactement
+                  if (!installed.includes('lace')) {
+                    installed.push('lace');
+                    console.log(`✅ Lace ajouté automatiquement sous le nom "${key}"`);
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    };
+    
+    // Vérifier immédiatement
+    check();
+    
+    // Re-vérifier après un court délai pour les wallets qui se chargent lentement
+    setTimeout(check, 500);
+    setTimeout(check, 1000);
+    setTimeout(check, 2000);
   };
 
   const connectToWallet = async (walletId: string) => {
     setConnecting(walletId);
     try {
-      const walletApi = await window.cardano[walletId].enable();
+      // Essayer plusieurs variantes pour certains wallets
+      let walletProvider = window.cardano[walletId];
       
-      const usedAddresses = await walletApi.getUsedAddresses();
-      const unusedAddresses = await walletApi.getUnusedAddresses();
+      if (!walletProvider) {
+        // Chercher dans les aliases du wallet
+        const walletConfig = CARDANO_WALLETS.find(w => w.id === walletId);
+        if (walletConfig) {
+          for (const alias of walletConfig.aliases || [walletId]) {
+            if (window.cardano[alias]) {
+              walletProvider = window.cardano[alias];
+              break;
+            }
+          }
+        }
+        
+        // Si toujours pas trouvé, chercher par nom partiel (pour Lace notamment)
+        if (!walletProvider && walletId === 'lace') {
+          const allKeys = Object.keys(window.cardano);
+          const laceKey = allKeys.find(k => {
+            const kLower = k.toLowerCase();
+            return kLower.includes('lace') || kLower.includes('iohk');
+          });
+          
+          if (laceKey) {
+            walletProvider = (window.cardano as any)[laceKey];
+            console.log(`✅ Lace trouvé sous le nom: ${laceKey}`);
+          }
+        }
+      }
+      
+      if (!walletProvider && walletId === 'eternl') {
+        walletProvider = window.cardano['eternl'] || 
+                        window.cardano['ccvault'] ||
+                        (window.cardano as any)?.eternl;
+      }
+      
+      if (!walletProvider) {
+        throw new Error(`Wallet ${walletId} non trouvé. Vérifiez qu'il est installé et activé.`);
+      }
+      
+      const walletApi = await walletProvider.enable();
+      
+      // OPTIMISATION: Paralléliser les appels pour récupérer les adresses plus rapidement
+      const [usedAddresses, unusedAddresses] = await Promise.all([
+        walletApi.getUsedAddresses().catch(() => []),
+        walletApi.getUnusedAddresses().catch(() => [])
+      ]);
+      
       const addresses = [...(usedAddresses || []), ...(unusedAddresses || [])];
       
       if (addresses.length === 0) throw new Error('Aucune adresse trouvée');
@@ -191,29 +422,18 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
       let addressHex = addressRaw;
       let addressBech32 = addressRaw;
 
-      // Les wallets CIP-30 retournent généralement les adresses déjà en Bech32
-      // Vérifier si l'adresse est déjà en format Bech32
+      // OPTIMISATION: Les wallets CIP-30 retournent généralement les adresses déjà en Bech32
+      // Vérifier si l'adresse est déjà en format Bech32 (évite la conversion)
       if (typeof addressRaw === 'string' && (addressRaw.startsWith('addr1') || addressRaw.startsWith('addr_test'))) {
         // L'adresse est déjà en Bech32 avec le bon préfixe, utiliser directement
         addressBech32 = addressRaw;
         addressHex = addressRaw;
       } else {
-        // L'adresse est en hex, il faut la convertir en Bech32
-        // D'abord, obtenir le réseau depuis le wallet pour être sûr
+        // OPTIMISATION: Détecter le réseau depuis les bytes (plus rapide que getNetworkId())
         try {
-          let isTestnet = false;
-          
-          // Utiliser getNetworkId() pour détecter le réseau réel
-          if (walletApi.getNetworkId) {
-            const networkId = await walletApi.getNetworkId();
-            // networkId: 0 = testnet, 1 = mainnet
-            isTestnet = networkId === 0;
-          } else {
-            // Fallback : détecter depuis les bytes (moins fiable)
-            const bytes = hexToBytes(addressRaw);
-            isTestnet = bytes[0] === 0x00 || bytes[0] === 0x01;
-            console.warn('getNetworkId() not available, using byte detection (may be inaccurate)');
-          }
+          const bytes = hexToBytes(addressRaw);
+          // Détection rapide: 0x00, 0x01 = testnet, 0x60, 0x61 = mainnet
+          const isTestnet = bytes[0] === 0x00 || bytes[0] === 0x01;
           
           addressHex = addressRaw;
           addressBech32 = hexToBech32(addressRaw, isTestnet);
@@ -237,12 +457,15 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
         icon: walletConfig.icon,
       };
 
-      // Connecter immédiatement (sans attendre le solde)
+      // OPTIMISATION: Connecter immédiatement (sans attendre le solde)
       setConnectedWallet(walletData);
       onConnect(walletData);
       
-      // Charger le solde en arrière-plan (non-bloquant)
-      walletApi.getBalance()
+      // OPTIMISATION: Charger le solde en arrière-plan (non-bloquant) avec timeout
+      Promise.race([
+        walletApi.getBalance(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000))
+      ])
         .then((balanceHex: any) => {
           const balanceAda = parseCborBalance(balanceHex) / 1_000_000;
           const updatedWalletData = { ...walletData, balance: balanceAda };
@@ -309,7 +532,9 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
               {/* Wallet Grid */}
               <div className="grid grid-cols-3 gap-3 mb-4">
                 {CARDANO_WALLETS.map((wallet) => {
-                  const isInstalled = installedWallets.includes(wallet.id);
+                  // Vérifier si le wallet est installé (directement ou via alias)
+                  const isInstalled = installedWallets.includes(wallet.id) || 
+                    (window.cardano && wallet.aliases?.some(alias => window.cardano[alias]));
                   const isConnecting = connecting === wallet.id;
 
                   return (

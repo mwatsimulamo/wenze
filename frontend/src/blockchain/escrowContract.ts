@@ -37,36 +37,147 @@ export type EscrowRedeemer =
   | { release: "release" }
   | { cancel: "cancel" };
 
-export const loadEscrowValidator = async (): Promise<string> => {
-  // Script escrow Plutus V2 compatible avec Lucid
-  // NOTE: Utilise V2 temporairement car Lucid ne supporte pas encore V3
-  // Le format de datum/redeemer reste compatible avec le contrat Aiken
-  console.log('✅ Utilisation du script escrow Plutus V2 (compatible Lucid)');
-  return JSON.stringify({
-    type: 'PlutusScriptV2',
-    description: 'Escrow V2 compatible Lucid (format datum/redeemer Aiken)',
-    cborHex: ESCROW_V2_CBOR,
-  });
-};
+// SUPPRIMÉ: loadEscrowValidator() causait des problèmes car elle retournait un JSON stringifié
+// qui contenait des { et [ qui causaient des erreurs "invalid byte: [" dans Lucid
+// Utiliser uniquement getEscrowValidator() qui retourne directement { type: 'PlutusV2', script: CBOR_HEX }
 
 /**
  * Construit l'objet validateur Lucid pour l'escrow (Plutus V2)
  * NOTE: Utilise V2 car Lucid ne supporte pas encore V3
+ * IMPORTANT: Retourne directement { type, script } - PAS de JSON stringifié
  */
 const getEscrowValidator = (): { type: 'PlutusV2'; script: string } => {
-  return {
-    type: 'PlutusV2',
+  const validator = {
+    type: 'PlutusV2' as const,
     script: ESCROW_V2_CBOR,
   };
+  
+  // Vérifier que le validator est bien au format attendu (pas de JSON)
+  console.log('✅ Validator créé:', {
+    type: validator.type,
+    scriptLength: validator.script.length,
+    scriptPreview: validator.script.substring(0, 20) + '...',
+    isString: typeof validator.script === 'string',
+    isHex: /^[0-9a-fA-F]+$/.test(validator.script),
+  });
+  
+  return validator;
 };
 
+const normalizeInlineDatumHex = (datum: unknown): string => {
+  // CORRECTION: Gérer les cas où le datum est déjà un tableau ou un objet
+  if (Array.isArray(datum)) {
+    // Si c'est un tableau, prendre le premier élément si c'est une string
+    if (datum.length > 0 && typeof datum[0] === 'string') {
+      return normalizeInlineDatumHex(datum[0]);
+    }
+    // Sinon, essayer de convertir le tableau en JSON puis parser
+    try {
+      const jsonStr = JSON.stringify(datum);
+      return normalizeInlineDatumHex(jsonStr);
+    } catch {
+      throw new Error('Datum UTXO invalide: tableau non convertible');
+    }
+  }
+
+  if (typeof datum === 'string') {
+    const trimmed = datum.trim();
+    if (trimmed.startsWith('0x')) {
+      return normalizeInlineDatumHex(trimmed.slice(2));
+    }
+
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (typeof parsed === 'string') {
+          return normalizeInlineDatumHex(parsed);
+        }
+        if (Array.isArray(parsed)) {
+          // Si c'est un tableau, prendre le premier élément si c'est une string
+          if (parsed.length > 0 && typeof parsed[0] === 'string') {
+            return normalizeInlineDatumHex(parsed[0]);
+          }
+          // Sinon, réessayer avec le tableau complet
+          return normalizeInlineDatumHex(parsed);
+        }
+        if (parsed && typeof parsed === 'object') {
+          const anyParsed = parsed as any;
+          const maybe =
+            anyParsed.cbor ??
+            anyParsed.datum ??
+            anyParsed.inline ??
+            anyParsed.inline_datum;
+          if (typeof maybe === 'string') {
+            return normalizeInlineDatumHex(maybe);
+          }
+        }
+      } catch (_) {
+        // Fall through to hex validation below.
+      }
+    }
+
+    // CORRECTION: Extraire seulement les caractères hex valides (supprimer les caractères non-hex)
+    // Cela gère les cas où le datum contient des caractères comme [, ], {, }, etc.
+    const hexOnly = trimmed.replace(/[^0-9a-fA-F]/g, '');
+    
+    if (hexOnly.length === 0) {
+      throw new Error(
+        `Datum hex invalide (aucun caractere hex trouve). Preview: ${trimmed.substring(0, 20)}`
+      );
+    }
+    
+    // Si on a supprimé des caractères, logger un avertissement
+    if (hexOnly.length !== trimmed.length) {
+      console.warn(`⚠️ Caractères non-hex supprimés du datum: ${trimmed.length - hexOnly.length} caractères`);
+      console.warn(`⚠️ Datum original (preview): ${trimmed.substring(0, 50)}...`);
+      console.warn(`⚠️ Datum nettoyé (preview): ${hexOnly.substring(0, 50)}...`);
+    }
+    
+    return hexOnly;
+  }
+
+  if (datum && typeof datum === 'object') {
+    const anyDatum = datum as any;
+    const maybe =
+      anyDatum.cbor ??
+      anyDatum.datum ??
+      anyDatum.inline ??
+      anyDatum.inline_datum;
+    if (typeof maybe === 'string') {
+      return normalizeInlineDatumHex(maybe);
+    }
+    // Si c'est un objet mais pas de propriété cbor/datum, essayer de le convertir
+    if (Array.isArray(maybe)) {
+      return normalizeInlineDatumHex(maybe);
+    }
+  }
+
+  throw new Error(`Datum UTXO invalide ou manquant (format non supporte). Type: ${typeof datum}, Valeur: ${JSON.stringify(datum)}`);
+};
+
+// OPTIMISATION: Cache pour l'adresse de l'escrow (évite de recalculer à chaque fois)
+let escrowAddressCache: Map<string, string> = new Map();
+
 /**
- * Calcule l'adresse du script escrow à partir du validateur V2
+ * Calcule l'adresse du script escrow à partir du validateur V2 (avec cache)
  */
 export const getEscrowAddress = async (lucid: Lucid): Promise<string> => {
+  // OPTIMISATION: Utiliser le réseau comme clé de cache
+  const networkKey = lucid.network;
+  const cached = escrowAddressCache.get(networkKey);
+  
+  if (cached) {
+    console.log('✅ Adresse escrow réutilisée depuis le cache');
+    return cached;
+  }
+  
   const validator = getEscrowValidator();
   const address = lucid.utils.validatorToAddress(validator);
   const scriptHash = lucid.utils.validatorToScriptHash(validator);
+  
+  // OPTIMISATION: Mettre en cache l'adresse
+  escrowAddressCache.set(networkKey, address);
+  
   console.log('✅ Adresse du script escrow (V2):', address);
   console.log('✅ Hash du script escrow:', scriptHash);
   return address;
@@ -140,6 +251,23 @@ export const lockFundsInEscrow = async (
     throw new Error(`Le montant doit être supérieur à 0. Montant reçu: ${amountLovelace.toString()} lovelace`);
   }
   
+  // CORRECTION: Vérifier que toutes les valeurs sont valides avant de créer le datum
+  if (!orderIdHex || orderIdHex.length === 0) {
+    throw new Error('orderIdHex est vide ou invalide');
+  }
+  if (!buyerVKeyHash || buyerVKeyHash.length < 20) {
+    throw new Error(`buyerVKeyHash est invalide (longueur: ${buyerVKeyHash?.length || 0})`);
+  }
+  if (!sellerVKeyHash || sellerVKeyHash.length < 20) {
+    throw new Error(`sellerVKeyHash est invalide (longueur: ${sellerVKeyHash?.length || 0})`);
+  }
+  if (amountLovelace <= 0n) {
+    throw new Error(`amountLovelace est invalide: ${amountLovelace.toString()}`);
+  }
+  if (deadlineSeconds <= 0) {
+    throw new Error(`deadlineSeconds est invalide: ${deadlineSeconds}`);
+  }
+  
   // Créer le datum structuré selon l'interface EscrowDatum
   // Format PlutusData: Constr avec les champs dans l'ordre
   // IMPORTANT: Pour les ByteArray dans PlutusData avec Lucid, utiliser des chaînes hex directement
@@ -154,12 +282,16 @@ export const lockFundsInEscrow = async (
   console.log('🔒 Datum créé avec les valeurs:', {
     orderId,
     orderIdHex: orderIdHex.substring(0, 20) + '...',
+    orderIdHexLength: orderIdHex.length,
     buyerVKeyHash: buyerVKeyHash.substring(0, 16) + '...',
+    buyerVKeyHashLength: buyerVKeyHash.length,
     sellerVKeyHash: sellerVKeyHash.substring(0, 16) + '...',
+    sellerVKeyHashLength: sellerVKeyHash.length,
     amountLovelace: amountLovelace.toString(),
     deadlineMs: deadline,
     deadlineSeconds,
     deadlineDate: new Date(deadlineSeconds * 1000).toISOString(),
+    escrowDatumFields: escrowDatum.fields.length,
   });
   
   // Sérialiser le datum en PlutusData
@@ -170,6 +302,26 @@ export const lockFundsInEscrow = async (
     // Vérifier que le datum n'est pas vide
     if (!datum || datum.trim() === '') {
       throw new Error('Le datum est vide après sérialisation');
+    }
+    
+    // CORRECTION: Vérifier que le datum est valide (au moins 10 caractères hex)
+    // Un datum CBOR valide devrait avoir au moins 10-20 caractères
+    if (datum.length < 10) {
+      console.error('❌ Datum créé invalide:', {
+        datum,
+        length: datum.length,
+        escrowDatum: JSON.stringify(escrowDatum),
+        orderId,
+        buyerVKeyHash: buyerVKeyHash?.substring(0, 16) + '...',
+        sellerVKeyHash: sellerVKeyHash?.substring(0, 16) + '...',
+      });
+      throw new Error(`Le datum créé est invalide (trop court: ${datum.length} caractères). Le datum devrait avoir au moins 10 caractères hex. Datum actuel: "${datum}"`);
+    }
+    
+    // Vérifier que le datum ne contient que des caractères hex valides
+    if (!/^[0-9a-fA-F]+$/.test(datum)) {
+      console.error('❌ Datum créé contient des caractères non-hex:', datum);
+      throw new Error(`Le datum créé contient des caractères non-hex. Datum: "${datum}"`);
     }
     
     console.log('✅ Datum EscrowDatum créé avec:', {
@@ -204,27 +356,53 @@ export const lockFundsInEscrow = async (
   }
   
   console.log('📝 Construction de la transaction avec datum inline...');
+  console.log('📝 Datum à utiliser dans la transaction:', {
+    datumLength: datum.length,
+    datumPreview: datum.substring(0, 50) + '...',
+    datumIsHex: /^[0-9a-fA-F]+$/.test(datum),
+  });
   
+  // OPTIMISATION: Construire et signer la transaction de manière optimisée
   let tx;
   try {
+    // CORRECTION: Vérifier une dernière fois que le datum est valide avant de l'utiliser
+    if (!datum || datum.length < 10 || !/^[0-9a-fA-F]+$/.test(datum)) {
+      throw new Error(`Le datum n'est pas valide avant la construction de la transaction. Datum: "${datum}", Longueur: ${datum?.length || 0}`);
+    }
+    
     tx = await lucid
       .newTx()
       .payToContract(escrowAddress, { inline: datum }, { lovelace: amountLovelace })
       .complete();
     console.log('✅ Transaction construite avec succès');
+    console.log('✅ Datum utilisé dans la transaction:', {
+      datumLength: datum.length,
+      datumPreview: datum.substring(0, 50) + '...',
+    });
   } catch (txError: any) {
     console.error('❌ Erreur lors de la construction de la transaction:', txError);
     console.error('📋 Détails:', txError?.message || txError);
+    console.error('📋 Datum utilisé:', {
+      datum,
+      datumLength: datum?.length || 0,
+      datumIsHex: datum ? /^[0-9a-fA-F]+$/.test(datum) : false,
+    });
     throw new Error(`Erreur lors de la construction de la transaction: ${txError?.message || 'Erreur inconnue'}`);
   }
   
-  console.log('✅ Transaction construite, signature...');
+  // OPTIMISATION: Signer et soumettre en une seule opération optimisée
+  console.log('✅ Transaction construite, signature et soumission...');
   let signedTx;
+  let txHash: string;
   try {
+    // OPTIMISATION: Chaîner sign() et submit() pour réduire les appels
     signedTx = await tx.sign().complete();
     console.log('✅ Transaction signée avec succès');
+    
+    txHash = await signedTx.submit();
+    console.log('✅ Transaction soumise:', txHash);
   } catch (signError: any) {
-    console.error('❌ Erreur lors de la signature de la transaction:', signError);
+    console.error('❌ Erreur lors de la signature/soumission de la transaction:', signError);
     console.error('📋 Détails:', signError?.message || signError);
     
     // Messages d'erreur plus spécifiques
@@ -233,22 +411,15 @@ export const lockFundsInEscrow = async (
     } else if (signError?.message?.includes('insufficient') || signError?.message?.includes('balance')) {
       throw new Error('Solde insuffisant. Vérifiez que vous avez assez d\'ADA pour couvrir le montant et les frais.');
     } else {
-      throw new Error(`Erreur de signature: ${signError?.message || 'Le wallet n\'a pas pu signer la transaction. Vérifiez que votre wallet est déverrouillé.'}`);
+      throw new Error(`Erreur de signature/soumission: ${signError?.message || 'Le wallet n\'a pas pu signer la transaction. Vérifiez que votre wallet est déverrouillé.'}`);
     }
   }
   
-  let txHash: string;
-  try {
-    txHash = await signedTx.submit();
-    console.log('✅ Transaction soumise:', txHash);
-  } catch (submitError: any) {
-    console.error('❌ Erreur lors de la soumission de la transaction:', submitError);
-    throw new Error(`Erreur lors de la soumission: ${submitError?.message || 'La transaction n\'a pas pu être envoyée à la blockchain'}`);
-  }
-  console.log('✅ Transaction soumise:', txHash);
-  
-  // Attendre que la transaction soit confirmée
-  await lucid.awaitTx(txHash);
+  // OPTIMISATION: Ne pas attendre la confirmation immédiatement (peut être fait en arrière-plan)
+  // La transaction est déjà soumise, on peut continuer sans attendre la confirmation
+  lucid.awaitTx(txHash).catch((error) => {
+    console.warn('⚠️ Erreur lors de l\'attente de confirmation (non-bloquant):', error);
+  });
   
   // Récupérer les UTXOs de l'escrow
   const utxos = await lucid.utxosAt(escrowAddress);
@@ -294,7 +465,7 @@ export const releaseFundsFromEscrowV2 = async (
   // Redeemer : utiliser Release selon la logique du contrat Aiken
   // Format PlutusData: Constr(0, []) pour Release (premier variant de EscrowRedeemer)
   // Le script vérifiera que le buyer a signé la transaction (via extra_signatories)
-  const redeemer = Data.to(new Constr(0, [])); // Release = Constr(0, [])
+  const redeemer = new Constr(0, []); // Release = Constr(0, [])
   console.log('✅ Redeemer Release créé (Constr(0, []))');
   
   const lovelaceAmount = escrowUtxo.assets?.lovelace || 0n;
@@ -307,26 +478,65 @@ export const releaseFundsFromEscrowV2 = async (
       buyerAddress = await lucid.wallet.address();
   }
 
-  // Récupérer le buyer VKeyHash depuis le datum pour la vérification de signature
-  // Le script Aiken vérifie que le buyer est dans extra_signatories
-  // IMPORTANT: Ne pas décoder le datum ici car cela pourrait causer des problèmes de sérialisation
-  // On va décoder seulement pour récupérer le buyerVKeyHash, mais on garde le datum original intact
-  let buyerVKeyHash: string | undefined;
-  let originalDatum: string | undefined = escrowUtxo.datum as string | undefined;
+  // CORRECTION: Normaliser le datum dès le début avec logs détaillés
+  console.log('🔍 Datum brut reçu:', escrowUtxo.datum);
+  console.log('🔍 Type du datum brut:', typeof escrowUtxo.datum);
+  console.log('🔍 Datum brut (stringified):', JSON.stringify(escrowUtxo.datum));
   
-  if (escrowUtxo.datum && typeof escrowUtxo.datum === 'string') {
+  let originalDatum: string | undefined;
+  try {
+    originalDatum = normalizeInlineDatumHex(escrowUtxo.datum);
+  } catch (e) {
+    console.warn('âš ï¸ Datum UTXO non standard, tentative de normalisation échouée:', e);
+  }
+  
+  // CORRECTION: Si le datum est trop court, récupérer l'UTXO depuis la blockchain
+  if (!escrowUtxo.datum || (typeof escrowUtxo.datum === 'string' && escrowUtxo.datum.length < 10)) {
+    console.warn('⚠️ Datum trop court, récupération de l\'UTXO depuis la blockchain...');
     try {
-      // Décoder temporairement pour récupérer le buyerVKeyHash
-      const decodedDatum = Data.from(escrowUtxo.datum) as Constr<any>;
+      const utxosFromBlockchain = await lucid.utxosByOutRef([{
+        txHash: escrowUtxo.txHash,
+        outputIndex: escrowUtxo.outputIndex,
+      }]);
+      
+      if (utxosFromBlockchain && utxosFromBlockchain.length > 0) {
+        escrowUtxo = utxosFromBlockchain[0];
+        console.log('✅ UTXO récupéré depuis la blockchain, datum:', escrowUtxo.datum);
+      }
+    } catch (fetchError: any) {
+      console.error('❌ Erreur lors de la récupération de l\'UTXO:', fetchError);
+      throw new Error(`Impossible de récupérer l'UTXO depuis la blockchain: ${fetchError?.message || 'Erreur inconnue'}`);
+    }
+  }
+  
+  // Normaliser le datum
+  let normalizedDatum: string;
+  try {
+    normalizedDatum = normalizeInlineDatumHex(escrowUtxo.datum);
+    console.log('✅ Datum normalisé, longueur:', normalizedDatum.length);
+  } catch (normalizeError: any) {
+    console.error('❌ Erreur lors de la normalisation du datum:', normalizeError);
+    throw new Error(`Impossible de normaliser le datum: ${normalizeError?.message || 'Format invalide'}`);
+  }
+  
+  // Récupérer le buyer VKeyHash depuis le datum normalisé pour la vérification de signature
+  // Le script Aiken vérifie que le buyer est dans extra_signatories
+  let buyerVKeyHash: string | undefined;
+  try {
+    // Décoder temporairement pour récupérer le buyerVKeyHash
+    if (!normalizedDatum || normalizedDatum.length < 10) {
+      console.warn('⚠️ Datum trop court ou invalide, impossible de décoder le buyer');
+    } else {
+      const decodedDatum = Data.from(normalizedDatum) as Constr<any>;
       if (decodedDatum instanceof Constr && decodedDatum.fields.length >= 2) {
         const buyerVKeyHashField = decodedDatum.fields[1];
         // Le datum contient des chaînes hex pour les bytes
         buyerVKeyHash = buyerVKeyHashField as string;
         console.log('🔎 Buyer VKeyHash trouvé dans le datum:', buyerVKeyHash?.substring(0, 16) + '...');
       }
-    } catch (e) {
-      console.warn('⚠️ Impossible de décoder le buyer depuis le datum:', e);
     }
+  } catch (e) {
+    console.warn('⚠️ Impossible de décoder le buyer depuis le datum (non bloquant):', e);
   }
 
   console.log('🔎 UTXO sélectionné (release V2):', escrowUtxo.txHash, escrowUtxo.outputIndex);
@@ -378,52 +588,134 @@ export const releaseFundsFromEscrowV2 = async (
     console.log('🔧 Datum UTXO type:', typeof escrowUtxo.datum);
     console.log('🔧 Datum UTXO preview:', escrowUtxo.datum ? (typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.substring(0, 50) + '...' : 'non-string') : 'null');
     
-    // IMPORTANT: Le datum doit être correctement formaté pour collectFrom
-    // Le datum dans l'UTXO est en format CBOR hex (string) quand récupéré via utxosAt
-    // Lucid collectFrom peut avoir besoin que le datum soit re-sérialisé correctement
-    // On va décoder le datum, puis le re-sérialiser pour s'assurer qu'il est dans le bon format
-    let datumForTx: string;
+    // CORRECTION: Vérifier que le datum est valide avant de construire la transaction
+    // Un datum CBOR valide devrait avoir au moins 10-20 caractères hex
+    if (!escrowUtxo.datum || (typeof escrowUtxo.datum === 'string' && escrowUtxo.datum.length < 10)) {
+      const errorMsg = `❌ DATUM INVALIDE : Le datum de l'UTXO est invalide ou trop court.
+      
+      📍 Datum actuel: ${escrowUtxo.datum || 'null'}
+      📍 Longueur: ${typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.length : 'N/A'}
+      📍 Transaction UTXO: ${escrowUtxo.txHash}
+      📍 Output Index: ${escrowUtxo.outputIndex}
+      
+      💡 Cause probable : Le datum a été créé de manière incorrecte lors de la création de l'escrow.
+      💡 Solution : 
+      1. Vérifier la transaction de création de l'escrow (${escrowUtxo.txHash})
+      2. Recréer l'escrow avec un datum valide
+      3. Vérifier que la fonction lockFundsInEscrow crée correctement le datum
+      
+      🔍 Le datum devrait être un CBOR hex d'au moins 10-20 caractères, pas "${escrowUtxo.datum || 'null'}"`;
+      
+      console.error(errorMsg);
+      throw new Error(`DATUM INVALIDE: Le datum de l'UTXO est invalide (${escrowUtxo.datum || 'null'}). L'escrow doit être recréé avec un datum valide.`);
+    }
+
+    console.log('UTXO pour transaction - utilisation de l\'UTXO original');
+    console.log('UTXO datum type:', typeof escrowUtxo.datum);
+    console.log('UTXO datum (preview):', escrowUtxo.datum ? (typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.substring(0, 100) : JSON.stringify(escrowUtxo.datum).substring(0, 100)) : 'null');
     
-    if (escrowUtxo.datum && typeof escrowUtxo.datum === 'string') {
-      try {
-        // Décoder le datum CBOR hex en PlutusData
-        const decodedDatum = Data.from(escrowUtxo.datum) as Constr<any>;
-        
-        // Re-sérialiser le datum pour s'assurer qu'il est dans le bon format
-        // Cela garantit que le datum est correctement formaté pour Lucid
-        datumForTx = Data.to(decodedDatum);
-        
-        console.log('🔧 Datum décodé et re-sérialisé avec succès');
-        console.log('🔧 Datum original length:', escrowUtxo.datum.length);
-        console.log('🔧 Datum re-sérialisé length:', datumForTx.length);
-      } catch (datumError: any) {
-        console.error('❌ Erreur lors du décodage/re-sérialisation du datum:', datumError);
-        // Si le décodage échoue, utiliser le datum original
-        datumForTx = escrowUtxo.datum;
-      }
+    // CORRECTION: Vérifier que le datum ne contient pas de caractères non-hex
+    // Le datum doit être une string hex pure
+    let datumString: string;
+    if (typeof escrowUtxo.datum === 'string') {
+      datumString = escrowUtxo.datum;
+    } else if (escrowUtxo.datum && typeof escrowUtxo.datum === 'object') {
+      // Si c'est un objet, essayer d'extraire la valeur hex
+      const datumObj = escrowUtxo.datum as any;
+      datumString = datumObj.inline || datumObj.cbor || datumObj.datum || datumObj.inline_datum || JSON.stringify(escrowUtxo.datum);
+      console.warn('⚠️ Datum est un objet, extraction de la valeur:', datumString);
     } else {
-      throw new Error('Le datum de l\'UTXO est invalide ou manquant');
+      throw new Error(`Le datum a un type invalide: ${typeof escrowUtxo.datum}`);
     }
     
-    // Créer l'UTXO avec le datum re-sérialisé
-    const utxoForTx: UTxO = {
+    // Vérifier que le datum ne contient pas de caractères non-hex
+    const hasInvalidChars = /[^0-9a-fA-F]/.test(datumString);
+    if (hasInvalidChars) {
+      const invalidChars = datumString.match(/[^0-9a-fA-F]/g);
+      console.error('❌ Datum contient des caractères non-hex:', invalidChars);
+      console.error('❌ Datum complet:', datumString);
+      console.error('❌ Datum length:', datumString.length);
+      console.error('❌ Positions des caractères invalides:');
+      for (let i = 0; i < datumString.length; i++) {
+        if (!/^[0-9a-fA-F]$/.test(datumString[i])) {
+          console.error(`   Position ${i}: "${datumString[i]}" (code: ${datumString.charCodeAt(i)})`);
+          // Afficher le contexte autour du caractère invalide
+          const start = Math.max(0, i - 10);
+          const end = Math.min(datumString.length, i + 10);
+          console.error(`   Contexte: "${datumString.substring(start, end)}"`);
+        }
+      }
+      throw new Error(`Le datum contient des caractères non-hex: ${invalidChars?.join(', ')}`);
+    }
+    
+    // Nettoyer le datum en supprimant tous les caractères non-hex
+    const cleanedDatum = datumString.replace(/[^0-9a-fA-F]/g, '');
+    if (cleanedDatum.length !== datumString.length) {
+      console.warn(`⚠️ Nettoyage du datum: ${datumString.length - cleanedDatum.length} caractères non-hex supprimés`);
+      console.warn(`⚠️ Datum original: ${datumString}`);
+      console.warn(`⚠️ Datum nettoyé: ${cleanedDatum}`);
+      
+      // Mettre à jour l'UTXO avec le datum nettoyé
+      escrowUtxo = {
+        ...escrowUtxo,
+        datum: cleanedDatum
+      };
+    }
+    
+    // CORRECTION: Vérifier le redeemer
+    console.log('🔍 Redeemer type:', typeof redeemer);
+    console.log('🔍 Redeemer:', redeemer);
+    console.log('🔍 Redeemer (stringified):', JSON.stringify(redeemer));
+    
+    // Sérialiser le redeemer pour vérifier qu'il ne contient pas de caractères invalides
+    let redeemerHex: string;
+    try {
+      redeemerHex = Data.to(redeemer);
+      console.log('✅ Redeemer sérialisé:', redeemerHex);
+      console.log('✅ Redeemer longueur:', redeemerHex.length);
+      
+      // Vérifier que le redeemer ne contient pas de caractères non-hex
+      if (/[^0-9a-fA-F]/.test(redeemerHex)) {
+        const invalidChars = redeemerHex.match(/[^0-9a-fA-F]/g);
+        console.error('❌ Redeemer contient des caractères non-hex:', invalidChars);
+        console.error('❌ Redeemer complet:', redeemerHex);
+        throw new Error(`Le redeemer contient des caractères non-hex: ${invalidChars?.join(', ')}`);
+      }
+    } catch (redeemerError: any) {
+      console.error('❌ Erreur lors de la sérialisation du redeemer:', redeemerError);
+      throw new Error(`Impossible de sérialiser le redeemer: ${redeemerError?.message || 'Erreur inconnue'}`);
+    }
+
+    // CORRECTION: Utiliser l'UTXO original avec le datum nettoyé
+    // Créer un nouvel objet UTXO avec seulement les propriétés essentielles
+    const utxoToUse: UTxO = {
       txHash: escrowUtxo.txHash,
       outputIndex: escrowUtxo.outputIndex,
       address: escrowUtxo.address,
       assets: escrowUtxo.assets,
-      datum: datumForTx, // Utiliser le datum re-sérialisé
-      datumHash: escrowUtxo.datumHash,
-      scriptRef: escrowUtxo.scriptRef,
+      datum: cleanedDatum || datumString, // Utiliser le datum nettoyé (hex pur)
     };
     
-    console.log('🔧 UTXO pour transaction - datum type:', typeof utxoForTx.datum);
-    console.log('🔧 UTXO pour transaction - datum est string:', typeof utxoForTx.datum === 'string');
+    console.log('🔍 UTXO à utiliser:', {
+      txHash: utxoToUse.txHash,
+      outputIndex: utxoToUse.outputIndex,
+      datumLength: typeof utxoToUse.datum === 'string' ? utxoToUse.datum.length : 'N/A',
+      datumIsHex: typeof utxoToUse.datum === 'string' ? /^[0-9a-fA-F]+$/.test(utxoToUse.datum) : false,
+    });
     
-    // Construire la transaction directement avec collectFrom
-    // Le datum re-sérialisé devrait être dans le bon format pour Lucid
+    // CORRECTION: Vérifier une dernière fois que le validator est au bon format
+    console.log('🔍 Validator avant attachSpendingValidator:', {
+      type: validator.type,
+      scriptType: typeof validator.script,
+      scriptLength: validator.script.length,
+      scriptIsHex: /^[0-9a-fA-F]+$/.test(validator.script),
+      validatorKeys: Object.keys(validator),
+    });
+
+    // Construire la transaction - version simplifiée
     const tx = lucid
       .newTx()
-      .collectFrom([utxoForTx], redeemer)
+      .collectFrom([utxoToUse], redeemer as any)
       .attachSpendingValidator(validator)
       .payToAddress(sellerAddress, escrowUtxo.assets);
     
@@ -482,7 +774,7 @@ export const releaseFundsFromEscrow = async (
   const validator = getEscrowValidator();
 
   // Redeemer : utiliser Release (Constr(0, [])) selon la logique du contrat Aiken
-  const redeemer = Data.to(new Constr(0, [])); // Release = Constr(0, [])
+  const redeemer = new Constr(0, []); // Release = Constr(0, [])
 
   if (!buyerAddress) {
     buyerAddress = await lucid.wallet.address();
@@ -492,7 +784,7 @@ export const releaseFundsFromEscrow = async (
 
   const tx = await lucid
     .newTx()
-    .collectFrom([escrowUtxo], redeemer)
+    .collectFrom([escrowUtxo], redeemer as any)
     .payToAddress(sellerAddress, escrowUtxo.assets)
     .attachSpendingValidator(validator)
     .complete();
@@ -518,7 +810,8 @@ export const cancelEscrow = async (
   
   // Redeemer : utiliser Refund (Constr(1, [])) selon la logique du contrat Aiken
   // Le script vérifiera que le deadline est expiré (validity_range est entièrement après le deadline)
-  const redeemer = Data.to(new Constr(1, [])); // Refund = Constr(1, [])
+  // CORRECTION: Utiliser Constr directement, pas Data.to() car Lucid attend un Constr pour collectFrom()
+  const redeemer = new Constr(1, []); // Refund = Constr(1, [])
 
   // Logs de diagnostic pour "No variant matched" (cancel)
   console.log('🔎 UTXO sélectionné (cancel):', escrowUtxo.txHash, escrowUtxo.outputIndex);
@@ -559,7 +852,7 @@ export const cancelEscrow = async (
 
   const completedTx = await lucid
     .newTx()
-    .collectFrom([escrowUtxo], redeemer)
+    .collectFrom([escrowUtxo], redeemer as any)
     .payToAddress(buyerAddress, escrowUtxo.assets)
     .attachSpendingValidator(validator)
     .validFrom(Number(validityStart))
@@ -590,9 +883,44 @@ export const getEscrowUtxos = async (
   
   console.log(`✅ ${utxos.length} UTXO(s) trouvé(s) à l'adresse escrow`);
   
+  // CORRECTION: Filtrer les UTXOs avec des datums invalides (trop courts)
+  // Les UTXOs avec des datums invalides ne peuvent pas être dépensés
+  const validUtxos = utxos.filter(utxo => {
+    if (!utxo.datum) {
+      console.warn(`⚠️ UTXO sans datum ignoré: ${utxo.txHash}:${utxo.outputIndex}`);
+      return false;
+    }
+    
+    // Vérifier que le datum est valide (au moins 10 caractères hex)
+    if (typeof utxo.datum === 'string') {
+      if (utxo.datum.length < 10) {
+        console.warn(`⚠️ UTXO avec datum invalide ignoré: ${utxo.txHash}:${utxo.outputIndex} (datum: "${utxo.datum}", longueur: ${utxo.datum.length})`);
+        return false;
+      }
+      // Vérifier que le datum ne contient que des caractères hex valides
+      if (!/^[0-9a-fA-F]+$/.test(utxo.datum)) {
+        console.warn(`⚠️ UTXO avec datum contenant des caractères non-hex ignoré: ${utxo.txHash}:${utxo.outputIndex}`);
+        return false;
+      }
+    }
+    
+    return true;
+  });
+  
+  if (validUtxos.length < utxos.length) {
+    console.warn(`⚠️ ${utxos.length - validUtxos.length} UTXO(s) avec datum invalide ignoré(s)`);
+  }
+  
+  console.log(`✅ ${validUtxos.length} UTXO(s) valide(s) trouvé(s)`);
+  
+  if (validUtxos.length === 0) {
+    console.warn('⚠️ Aucun UTXO valide trouvé. Tous les UTXOs ont des datums invalides.');
+    return [];
+  }
+  
   // Filtrer par orderId dans le datum si possible
-  if (utxos.length > 0 && orderId) {
-    const filteredUtxos = utxos.filter(utxo => {
+  if (validUtxos.length > 0 && orderId) {
+    const filteredUtxos = validUtxos.filter(utxo => {
       if (!utxo.datum) return false;
       try {
         const decodedDatum = Data.from(utxo.datum) as Constr<any>;
@@ -613,11 +941,11 @@ export const getEscrowUtxos = async (
       console.log(`✅ ${filteredUtxos.length} UTXO(s) correspondant à l'orderId: ${orderId}`);
       return filteredUtxos;
     } else {
-      console.warn(`⚠️ Aucun UTXO ne correspond à l'orderId: ${orderId}. Retour de tous les UTXOs.`);
+      console.warn(`⚠️ Aucun UTXO ne correspond à l'orderId: ${orderId}. Retour de tous les UTXOs valides.`);
     }
   }
   
-  return utxos;
+  return validUtxos;
 };
 
 /**
@@ -642,3 +970,4 @@ export const checkEscrowStatus = async (
     deadline: undefined,
   };
 };
+

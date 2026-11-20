@@ -117,7 +117,9 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     localStorage.setItem('wenze-wallet-id', connectedWallet.walletId);
     localStorage.setItem('wenze-wallet-data', JSON.stringify(walletData));
     
+    // OPTIMISATION: Initialiser Lucid de manière lazy (non-bloquant)
     if (connectedWallet.api && connectedWallet.method === 'cip30') {
+      // Ne pas bloquer la synchronisation du wallet
       initLucid(connectedWallet.api, detectedNetwork)
         .then((lucidInstance) => {
           setLucid(lucidInstance);
@@ -126,6 +128,7 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         .catch((error: any) => {
           console.warn('⚠️ Lucid ne peut pas être initialisé:', error?.message || error);
           setLucid(null);
+          // Le wallet reste connecté même si Lucid échoue
         });
     }
     
@@ -183,6 +186,8 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const api = await window.cardano[data.walletId].enable();
         setWalletApi(api);
         
+        // OPTIMISATION: Initialiser Lucid de manière lazy (non-bloquant)
+        // Ne pas bloquer la connexion du wallet en attendant Lucid
         initLucid(api, detectedNetwork)
           .then((lucidInstance) => {
             setLucid(lucidInstance);
@@ -191,6 +196,7 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           .catch((error: any) => {
             console.warn('⚠️ Lucid ne peut pas être initialisé:', error?.message || error);
             setLucid(null);
+            // Le wallet reste connecté même si Lucid échoue
           });
       } catch (error: any) {
         console.error('Error enabling wallet API:', error);

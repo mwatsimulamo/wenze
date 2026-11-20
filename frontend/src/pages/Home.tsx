@@ -100,150 +100,198 @@ const Home = () => {
 
   return (
     <div className="space-y-16 pb-12">
-      {/* 1. HERO SECTION SIMPLIFIÉ */}
-      <div className="relative bg-gradient-to-br from-primary/5 via-white to-cyan-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 min-h-[80vh] flex items-center overflow-hidden">
-        {/* Background Image */}
-        <div className="absolute inset-0 opacity-10 dark:opacity-5">
+      {/* 1. HERO SECTION AMÉLIORÉ */}
+      <div className="relative bg-gradient-to-br from-primary/10 via-white to-cyan-50/50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 min-h-[85vh] flex items-center overflow-hidden pt-8 lg:pt-12">
+        {/* Background Pattern */}
+        <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]">
+          <div className="absolute inset-0" style={{
+            backgroundImage: `radial-gradient(circle at 2px 2px, currentColor 1px, transparent 0)`,
+            backgroundSize: '40px 40px',
+          }} />
+        </div>
+        
+        {/* Background Image avec overlay amélioré */}
+        <div className="absolute inset-0 opacity-[0.08] dark:opacity-[0.03]">
           <img
             src="/image.png"
             alt="Wenze Marketplace"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-cyan-50/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-950/50" />
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-transparent to-cyan-50/60 dark:from-slate-900/60 dark:via-transparent dark:to-slate-950/60" />
         </div>
         
-        <div className="container mx-auto px-4 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            {/* Text Content */}
-            <div className="text-center lg:text-left animate-slide-in-right">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-semibold mb-6 hover:bg-primary/20 transition-colors duration-300">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
-              {t("home.badge") || "Marketplace N°1 en RDC"}
+        <div className="container mx-auto px-4 lg:px-8 relative z-10 py-12 lg:py-16 max-w-7xl">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            {/* Text Content - Design amélioré */}
+            <div className="text-center lg:text-left space-y-5">
+              {/* Badge amélioré */}
+              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/15 to-blue-500/10 border border-primary/30 text-primary text-sm font-bold mb-2 hover:from-primary/25 hover:to-blue-500/20 hover:scale-105 transition-all duration-300 shadow-lg shadow-primary/10">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+                </span>
+                {t("home.badge") || "Marketplace N°1 en RDC"}
+              </div>
+
+              {/* Titre amélioré avec couleurs - Taille réduite */}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[3.5rem] font-bold tracking-wide leading-[1.2] mb-5">
+                <span className="block animate-fade-in">
+                  {t("home.title") ? (
+                    <>
+                      <span className="bg-gradient-to-r from-primary via-blue-600 to-cyan-500 bg-clip-text text-transparent font-black">
+                        Wenze:
+                      </span>
+                      <span className="text-slate-700 dark:text-slate-200 ml-2">
+                        Soko ya kwetu,
+                      </span>
+                      <br className="hidden sm:block" />
+                      <span className="bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500 bg-clip-text text-transparent font-black">
+                        usalama ya biashara yetu
+                      </span>
+                    </>
+                  ) : (
+                    <span className="bg-gradient-to-r from-primary via-blue-600 to-cyan-500 bg-clip-text text-transparent">
+                      {t("home.title")}
+                    </span>
+                  )}
+                </span>
+              </h1>
+
+              {/* Description améliorée avec couleurs - Taille réduite */}
+              <p className="text-base sm:text-lg lg:text-xl max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium text-justify lg:text-left">
+                {t("home.description") ? (
+                  <>
+                    <span className="text-slate-700 dark:text-slate-300">
+                      Achetez, vendez, échangez avec une{' '}
+                    </span>
+                    <span className="text-primary font-semibold">
+                      garantie de sécurité totale
+                    </span>
+                    <span className="text-slate-700 dark:text-slate-300">
+                      {' '}grâce à la{' '}
+                    </span>
+                    <span className="bg-gradient-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent font-semibold">
+                      technologie Blockchain
+                    </span>
+                    <span className="text-slate-700 dark:text-slate-300">.</span>
+                  </>
+                ) : (
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {t("home.description")}
+                  </span>
+                )}
+              </p>
+
+              {/* CTA Principal amélioré */}
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                <Link
+                  to="/products"
+                  className="group inline-flex items-center gap-3 bg-gradient-to-r from-primary via-blue-600 to-cyan-500 text-white px-10 py-5 rounded-2xl font-bold text-lg hover:shadow-2xl hover:shadow-primary/50 hover:scale-105 hover:-translate-y-1 transition-all duration-300 relative overflow-hidden"
+                >
+                  <span className="relative z-10 flex items-center gap-3">
+                    <ShoppingBag className="w-6 h-6 group-hover:rotate-12 transition-transform duration-300" />
+                    Explorer le marché
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 to-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                </Link>
+                
+                <Link
+                  to="/signup"
+                  className="inline-flex items-center gap-2 px-8 py-5 rounded-2xl font-bold text-lg border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all duration-300 hover:scale-105"
+                >
+                  Créer un compte
+                </Link>
+              </div>
+
+              {/* Trust Indicators améliorés - Centrés */}
+              <div className="flex flex-wrap items-center justify-center gap-6 pt-4">
+                <div className="flex items-center gap-2.5 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Escrow Blockchain</span>
+                </div>
+                <div className="flex items-center gap-2.5 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Vendeurs Vérifiés</span>
+                </div>
+                <div className="flex items-center gap-2.5 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Support 24/7</span>
+                </div>
+              </div>
             </div>
 
-            {/* Titre */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-[4.2rem] font-black tracking-tight text-slate-900 dark:text-white mb-6 leading-[1.05]">
-              <span className="block animate-fade-in">
-                {t("home.title") || "Sécurisé & Rapide"}
-              </span>
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-500 to-cyan-400 mt-1 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-                {t("home.subtitle") || "WENZE réinvente l'échange à Goma"}
-              </span>
-            </h1>
-
-            {/* Description */}
-            <p className="text-base sm:text-lg lg:text-xl text-slate-600 dark:text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed font-medium tracking-tight">
-              {t("home.description") ||
-                "Achetez, vendez, échangez avec une garantie de sécurité totale grâce à la technologie blockchain Cardano et à notre système d'escrow."}
-            </p>
-
-            {/* CTA Principal */}
-            <Link
-              to="/products"
-              className="inline-flex items-center gap-3 bg-gradient-to-r from-primary to-blue-600 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:shadow-2xl hover:shadow-primary/40 hover:scale-105 hover:-translate-y-0.5 transition-all duration-300 mb-8 relative overflow-hidden group"
-            >
-              <span className="relative z-10 flex items-center gap-3">
-                <ShoppingBag className="w-6 h-6 group-hover:rotate-12 transition-transform duration-300" />
-                Explorer le marché
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
-              </span>
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </Link>
-
-            {/* Trust Indicators */}
-            <div className="flex items-center justify-center lg:justify-start gap-8 text-sm text-slate-500 dark:text-slate-400">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <span>Escrow Blockchain</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <span>Vendeurs Vérifiés</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <span>Support 24/7</span>
-              </div>
-            </div>
-            </div>
-
-            {/* Image Section */}
-            <div className="hidden lg:block relative">
-              {/* Texte au-dessus de l'image */}
-              <div className="text-center mb-6">
-                <p className="text-4xl sm:text-5xl lg:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-primary via-blue-500 to-cyan-400 tracking-tight leading-tight">
-                  L'innovation made in Goma
-                </p>
-              </div>
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white dark:border-slate-800">
+            {/* Image Section améliorée - Taille ajustée pour ne pas dépasser */}
+            <div className="hidden lg:block relative overflow-hidden">
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white dark:border-slate-800 transform hover:scale-[1.02] transition-transform duration-500">
                 <img
                   src="/image.png"
                   alt="Wenze Marketplace - Commerce sécurisé en RDC"
-                  className="w-full h-auto object-cover"
+                  className="w-full h-auto object-cover max-h-[650px]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/20 to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6">
-                  <div className="bg-white/10 backdrop-blur-xl border border-white/20 p-4 rounded-2xl">
-                    <div className="flex items-center justify-between gap-3 mb-2">
-                      <div className="flex items-center gap-3">
-                        <div className="bg-green-500 p-2 rounded-xl">
-                          <ShieldCheck className="w-5 h-5 text-white" />
+                  <div className="bg-white/15 backdrop-blur-xl border border-white/30 p-5 rounded-2xl shadow-2xl">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className="bg-gradient-to-br from-green-500 to-emerald-600 p-3 rounded-xl shadow-lg">
+                          <ShieldCheck className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                          <p className="font-bold text-white text-sm">
-                            Sécurisé par la blockchain Cardano
+                          <p className="font-bold text-white text-base mb-1">
+                            Sécurisé par Cardano
                           </p>
                           <p className="text-xs text-slate-200">
                             Fonds protégés en escrow
                           </p>
                         </div>
                       </div>
-                      {/* Logo Cardano */}
-                      <div className="flex items-center justify-center">
+                      <div className="flex items-center justify-center bg-white/10 p-2 rounded-xl">
                         <img
                           src="/cardano-logo.png"
                           alt="Cardano"
-                          className="h-12 sm:h-14 w-auto object-contain animate-bounce-subtle"
+                          className="h-14 w-auto object-contain"
                         />
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
+              
+              {/* Badge flottant amélioré */}
+              <div className="absolute -top-4 -right-4 bg-gradient-to-br from-primary to-blue-600 text-white px-6 py-3 rounded-2xl shadow-2xl transform rotate-6 hover:rotate-0 transition-transform duration-300 z-10">
+                <p className="text-sm font-bold">Made in Goma 🌋</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 2. STATS MINIMALISTES */}
-      <div className="container mx-auto px-4 lg:px-8">
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-lg p-8">
+      {/* 2. STATS AMÉLIORÉES */}
+      <div className="container mx-auto px-4 lg:px-8 -mt-12 relative z-20">
+        <div className="bg-white dark:bg-slate-800 rounded-3xl border-2 border-slate-200 dark:border-slate-700 shadow-2xl p-10 backdrop-blur-xl">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="text-4xl font-extrabold text-primary mb-2">
+            <div className="text-center group">
+              <div className="text-5xl font-black bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent mb-3 group-hover:scale-110 transition-transform duration-300">
                 {loadingStats ? "…" : formatStat(stats?.users ?? 0)}
               </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 {t("home.stats.users") || "Utilisateurs"}
               </div>
             </div>
-            <div className="text-center border-l border-r border-slate-200 dark:border-slate-700">
-              <div className="text-4xl font-extrabold text-primary mb-2">
+            <div className="text-center border-l border-r border-slate-200 dark:border-slate-700 group">
+              <div className="text-5xl font-black bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent mb-3 group-hover:scale-110 transition-transform duration-300">
                 {loadingStats ? "…" : formatStat(stats?.orders ?? 0)}
               </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 {t("home.stats.transactions") || "Transactions"}
               </div>
             </div>
-            <div className="text-center">
-              <div className="text-4xl font-extrabold text-primary mb-2">
+            <div className="text-center group">
+              <div className="text-5xl font-black bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent mb-3 group-hover:scale-110 transition-transform duration-300">
                 {loadingStats ? "…" : formatStat(stats?.completedOrders ?? 0)}
               </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <div className="text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                 Escrow complétés
               </div>
             </div>
@@ -251,28 +299,28 @@ const Home = () => {
         </div>
       </div>
 
-      {/* 3. CATÉGORIES POPULAIRES */}
+      {/* 3. CATÉGORIES POPULAIRES - Design amélioré */}
       <div className="container mx-auto px-4 lg:px-8">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-3">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-4 bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-200 bg-clip-text text-transparent">
             Parcourir par catégorie
           </h2>
-          <p className="text-slate-500 dark:text-slate-400">
+          <p className="text-lg text-slate-600 dark:text-slate-400 font-medium">
             Trouvez exactement ce que vous cherchez
           </p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5">
           {categories.map((category, index) => (
             <Link
               key={category.id}
               to={`/products?category=${category.id}`}
-              className="group bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 text-center hover:border-primary hover:shadow-xl hover:-translate-y-1 transition-all duration-300 animate-scale-in"
+              className="group bg-white dark:bg-slate-800 rounded-2xl border-2 border-slate-200 dark:border-slate-700 p-8 text-center hover:border-primary hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2 transition-all duration-300 animate-scale-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <div className={`w-16 h-16 ${category.color} rounded-2xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg`}>
-                <category.icon className="w-8 h-8 text-white" />
+              <div className={`w-20 h-20 ${category.color} rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-xl group-hover:shadow-2xl`}>
+                <category.icon className="w-10 h-10 text-white" />
               </div>
-              <div className="font-semibold text-slate-900 dark:text-white group-hover:text-primary transition-colors">
+              <div className="font-bold text-base text-slate-900 dark:text-white group-hover:text-primary transition-colors">
                 {category.name}
               </div>
             </Link>

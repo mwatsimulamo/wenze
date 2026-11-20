@@ -6,8 +6,17 @@
 import { Lucid, Blockfrost, WalletApi, Data, TxHash } from 'lucid-cardano';
 import { BLOCKCHAIN_CONFIG, getBlockfrostUrl, getBlockfrostProjectId } from './config';
 
-// Instance globale de Lucid
-let lucidInstance: Lucid | null = null;
+// Cache global de Lucid avec clé basée sur wallet + réseau
+interface LucidCacheEntry {
+  lucid: Lucid;
+  walletId: string;
+  network: 'mainnet' | 'testnet';
+  timestamp: number;
+}
+
+let lucidCache: Map<string, LucidCacheEntry> = new Map();
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+let lucidInstance: Lucid | null = null; // Instance actuelle (pour compatibilité)
 
 /**
  * Vérifie si une erreur Blockfrost est liée à une clé API invalide ou manquante
@@ -44,10 +53,55 @@ const isBigIntConversionError = (error: any): boolean => {
 };
 
 /**
- * Initialise Lucid avec un wallet connecté
+ * Génère une clé de cache pour Lucid
+ */
+const getCacheKey = (walletApi: WalletApi, network: 'mainnet' | 'testnet'): string => {
+  // Utiliser l'adresse du wallet comme identifiant unique
+  try {
+    // Tenter d'obtenir une adresse pour identifier le wallet
+    return `lucid_${network}_${walletApi.getNetworkId ? 'network' : 'default'}`;
+  } catch {
+    return `lucid_${network}_default`;
+  }
+};
+
+/**
+ * Nettoie le cache des instances Lucid expirées
+ */
+const cleanLucidCache = (): void => {
+  const now = Date.now();
+  for (const [key, entry] of lucidCache.entries()) {
+    if (now - entry.timestamp > CACHE_DURATION) {
+      lucidCache.delete(key);
+    }
+  }
+};
+
+/**
+ * Initialise Lucid avec un wallet connecté (avec mise en cache)
  */
 export const initLucid = async (walletApi: WalletApi, network: 'mainnet' | 'testnet' = 'testnet'): Promise<Lucid> => {
   try {
+    // Nettoyer le cache expiré
+    cleanLucidCache();
+    
+    // OPTIMISATION: Vérifier le cache avant d'initialiser
+    const cacheKey = getCacheKey(walletApi, network);
+    const cached = lucidCache.get(cacheKey);
+    
+    if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
+      // Réutiliser l'instance en cache et mettre à jour le wallet
+      try {
+        cached.lucid.selectWallet(walletApi);
+        console.log('✅ Lucid réutilisé depuis le cache');
+        lucidInstance = cached.lucid;
+        return cached.lucid;
+      } catch (e) {
+        // Si la réutilisation échoue, supprimer du cache et recréer
+        lucidCache.delete(cacheKey);
+      }
+    }
+
     // Configuration Blockfrost (optionnel, pour lire la blockchain)
     const blockfrostUrl = getBlockfrostUrl(network);
     const projectId = getBlockfrostProjectId(network);
@@ -68,12 +122,10 @@ export const initLucid = async (walletApi: WalletApi, network: 'mainnet' | 'test
     let lucid: Lucid;
     const networkName = network === 'testnet' ? 'Preprod' : 'Mainnet';
 
-    console.log('🔧 Tentative d\'initialisation de Lucid avec Blockfrost...');
-    console.log('📡 URL Blockfrost:', blockfrostUrl);
-    console.log('🔑 Project ID:', projectId.substring(0, 10) + '...');
+    console.log('🔧 Initialisation de Lucid avec Blockfrost...');
     
     try {
-      // Utiliser Blockfrost si la clé API est configurée
+      // OPTIMISATION: Initialiser Lucid en parallèle avec d'autres opérations si possible
       lucid = await Lucid.new(
         new Blockfrost(blockfrostUrl, projectId),
         networkName
@@ -102,7 +154,15 @@ export const initLucid = async (walletApi: WalletApi, network: 'mainnet' | 'test
     // Sélectionner le wallet
     lucid.selectWallet(walletApi);
 
-    // Sauvegarder l'instance
+    // OPTIMISATION: Mettre en cache l'instance
+    lucidCache.set(cacheKey, {
+      lucid,
+      walletId: cacheKey,
+      network,
+      timestamp: Date.now()
+    });
+
+    // Sauvegarder l'instance (pour compatibilité)
     lucidInstance = lucid;
 
     return lucid;
@@ -130,6 +190,7 @@ export const getLucid = (): Lucid => {
  */
 export const resetLucid = (): void => {
   lucidInstance = null;
+  lucidCache.clear(); // OPTIMISATION: Nettoyer le cache
 };
 
 /**

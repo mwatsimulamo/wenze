@@ -8,14 +8,16 @@ interface Toast {
   type: ToastType;
   title: string;
   message?: string;
+  onClick?: () => void;
+  orderId?: string; // Pour les notifications de messages
 }
 
 interface ToastContextType {
-  showToast: (type: ToastType, title: string, message?: string) => void;
-  success: (title: string, message?: string) => void;
-  error: (title: string, message?: string) => void;
-  warning: (title: string, message?: string) => void;
-  info: (title: string, message?: string) => void;
+  showToast: (type: ToastType, title: string, message?: string, options?: { onClick?: () => void; orderId?: string }) => void;
+  success: (title: string, message?: string, options?: { onClick?: () => void }) => void;
+  error: (title: string, message?: string, options?: { onClick?: () => void }) => void;
+  warning: (title: string, message?: string, options?: { onClick?: () => void }) => void;
+  info: (title: string, message?: string, options?: { onClick?: () => void; orderId?: string }) => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -68,6 +70,12 @@ const toastConfig = {
 };
 
 const ToastItem: React.FC<{ toast: Toast; onRemove: (id: string) => void }> = ({ toast, onRemove }) => {
+  const handleClick = () => {
+    if (toast.onClick) {
+      toast.onClick();
+      onRemove(toast.id);
+    }
+  };
   const config = toastConfig[toast.type];
   const Icon = config.icon;
   const [progress, setProgress] = React.useState(100);
@@ -111,10 +119,13 @@ const ToastItem: React.FC<{ toast: Toast; onRemove: (id: string) => void }> = ({
         hover:shadow-3xl
         transition-all duration-300
         group
+        ${toast.onClick ? 'cursor-pointer' : ''}
       `}
       style={{
         animation: 'slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
+      onClick={toast.onClick ? handleClick : undefined}
+      data-order-id={toast.orderId}
     >
       {/* Effet de brillance au hover */}
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 -translate-x-full group-hover:translate-x-full" 
@@ -167,15 +178,15 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  const showToast = useCallback((type: ToastType, title: string, message?: string) => {
+  const showToast = useCallback((type: ToastType, title: string, message?: string, options?: { onClick?: () => void; orderId?: string }) => {
     const id = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    setToasts(prev => [...prev, { id, type, title, message }]);
+    setToasts(prev => [...prev, { id, type, title, message, onClick: options?.onClick, orderId: options?.orderId }]);
   }, []);
 
-  const success = useCallback((title: string, message?: string) => showToast('success', title, message), [showToast]);
-  const error = useCallback((title: string, message?: string) => showToast('error', title, message), [showToast]);
-  const warning = useCallback((title: string, message?: string) => showToast('warning', title, message), [showToast]);
-  const info = useCallback((title: string, message?: string) => showToast('info', title, message), [showToast]);
+  const success = useCallback((title: string, message?: string, options?: { onClick?: () => void }) => showToast('success', title, message, options), [showToast]);
+  const error = useCallback((title: string, message?: string, options?: { onClick?: () => void }) => showToast('error', title, message, options), [showToast]);
+  const warning = useCallback((title: string, message?: string, options?: { onClick?: () => void }) => showToast('warning', title, message, options), [showToast]);
+  const info = useCallback((title: string, message?: string, options?: { onClick?: () => void; orderId?: string }) => showToast('info', title, message, options), [showToast]);
 
   return (
     <ToastContext.Provider value={{ showToast, success, error, warning, info }}>
