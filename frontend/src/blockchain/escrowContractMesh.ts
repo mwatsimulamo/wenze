@@ -13,12 +13,23 @@
 
 import { MeshEscrowContract } from '@meshsdk/contract';
 import { MeshTxBuilder, BlockfrostProvider, Asset } from '@meshsdk/core';
-import { getBlockfrostProjectId } from './config';
+import { getBlockfrostProjectId, getBlockfrostUrl } from './config';
 
 // Instances globales MeshSDK
 let meshContractInstance: MeshEscrowContract | null = null;
 let meshTxBuilderInstance: MeshTxBuilder | null = null;
 let blockfrostProviderInstance: BlockfrostProvider | null = null;
+
+/**
+ * Mesh avec une URL custom n'envoie pas le header project_id.
+ * Demeter accepte alors la clé comme premier label de l'hôte.
+ */
+const buildMeshDemeterUrl = (baseUrl: string, apiKey: string): string => {
+  const parsed = new URL(baseUrl);
+  parsed.hostname = `${apiKey}.${parsed.hostname}`;
+  const path = parsed.pathname.replace(/\/$/, '');
+  return `${parsed.origin}${path}`;
+};
 
 /**
  * Initialise MeshSDK avec Blockfrost et un wallet
@@ -29,13 +40,23 @@ export const initMeshSDK = async (
 ): Promise<MeshEscrowContract> => {
   try {
     const projectId = getBlockfrostProjectId(network);
+    const blockfrostUrl = getBlockfrostUrl(network);
 
     if (!projectId || projectId.trim() === '') {
-      throw new Error('Blockfrost Project ID non configuré. Configurez VITE_BLOCKFROST_PROJECT_ID dans .env');
+      const envHint = network === 'testnet'
+        ? 'VITE_DEMETER_BLOCKFROST_KEY_PREPROD'
+        : 'VITE_BLOCKFROST_MAINNET_PROJECT_ID';
+      throw new Error(`Blockfrost Project ID non configuré. Configurez ${envHint} dans .env`);
     }
 
-    // Initialiser le provider Blockfrost
-    const provider = new BlockfrostProvider(projectId);
+    if (network === 'testnet' && (!blockfrostUrl || blockfrostUrl.trim() === '')) {
+      throw new Error('URL Demeter non configurée. Configurez VITE_DEMETER_BLOCKFROST_URL_PREPROD dans .env');
+    }
+
+    // Preprod (Demeter) : URL + clé. Mainnet : clé Blockfrost seule.
+    const provider = network === 'testnet'
+      ? new BlockfrostProvider(buildMeshDemeterUrl(blockfrostUrl, projectId))
+      : new BlockfrostProvider(projectId);
     blockfrostProviderInstance = provider;
 
     // Initialiser MeshTxBuilder (requis par MeshEscrowContract)
@@ -188,59 +209,61 @@ export const lockFundsInEscrowMesh = async (
 };
 
 /**
- * Libère les fonds de l'escrow (équivalent à releaseFundsFromEscrow)
- * en utilisant le contrat escrow Mesh officiel.
- *
- * IMPORTANT:
- * - Ne fonctionne QUE pour les escrows créés avec Mesh (initiateEscrow)
- * - Si l'UTXO a été créé avec un autre contrat (Aiken/Lucid), il ne sera pas trouvé
- * 
- * @param escrowTxHash - Hash de la transaction qui a créé l'escrow (Mesh)
- * @param wallet - Wallet API CIP-30
- * @param network - Réseau (testnet ou mainnet)
+ * Libère les fonds via le contrat escrow Mesh officiel (completeEscrow).
+ * Chemin secondaire — le flux produit utilise Lucid Evolution + Aiken V3.
  */
-export const releaseFundsFromEscrow = async (
-    escrowUtxo: UTxO,
-    sellerAddress: string,
-    buyerAddress?: string,
-    lucidInstance?: Lucid | null
-  ): Promise<string> => {
-    const lucid = lucidInstance || getLucid();
-  
-    // Vérifier que l'UTXO est valide
-    if (!escrowUtxo || !escrowUtxo.txHash || escrowUtxo.outputIndex === undefined) {
-      throw new Error('UTXO invalide pour la libération');
+export const releaseFundsFromEscrowMesh = async (
+  escrowTxHash: string,
+  wallet: any,
+  network: 'mainnet' | 'testnet' = 'testnet'
+): Promise<EscrowTransactionResult> => {
+  try {
+    let contract = meshContractInstance;
+    if (!contract) {
+      contract = await initMeshSDK(wallet, network);
     }
-  
-    // Vérifier que l'adresse du vendeur est valide
-    if (!sellerAddress || !sellerAddress.startsWith('addr_')) {
-      throw new Error('Adresse du vendeur invalide');
+
+    const utxo = await contract.getUtxoByTxHash(escrowTxHash);
+    if (!utxo) {
+      throw new Error('UTXO de l\'escrow Mesh non trouvé.');
     }
-  
-    // Validateur V2 minimal AlwaysSucceeds
-    const validator = getEscrowValidator();
-    const redeemer = Data.to(''); // redeemer minimal
-  
-    // Signataire acheteur
-    if (!buyerAddress) {
-      buyerAddress = await lucid.wallet.address();
+
+    const tx = await contract.completeEscrow(utxo);
+    const signedTx = await wallet.signTx(tx);
+    const txHash = await wallet.submitTx(signedTx);
+
+    const explorerUrl =
+      network === 'testnet'
+        ? `https://preprod.cardanoscan.io/transaction/${txHash}`
+        : `https://cardanoscan.io/transaction/${txHash}`;
+
+    return {
+      txHash,
+      success: true,
+      message: 'Fonds libérés via Mesh avec succès',
+      explorerUrl,
+    };
+  } catch (error: any) {
+    console.error('❌ Erreur release Mesh:', error);
+    if (
+      error.message?.includes('declined') ||
+      error.message?.includes('user declined') ||
+      error.message?.includes('rejected')
+    ) {
+      return {
+        txHash: '',
+        success: false,
+        message:
+          'Transaction annulée. Vous avez refusé de signer la transaction dans votre wallet.',
+      };
     }
-  
-    console.log('🔎 UTXO sélectionné (release):', escrowUtxo.txHash, escrowUtxo.outputIndex);
-  
-    // Transaction simple : collecter le script UTXO, payer le vendeur, attacher le validateur V2
-    const tx = await lucid
-      .newTx()
-      .collectFrom([escrowUtxo], redeemer)
-      .payToAddress(sellerAddress, escrowUtxo.assets)
-      .attachSpendingValidator(validator)
-      .complete();
-  
-    const signedTx = await tx.sign().complete();
-    const txHash = await signedTx.submit();
-  
-    return txHash;
-  };
+    return {
+      txHash: '',
+      success: false,
+      message: error.message || 'Erreur lors de la libération Mesh',
+    };
+  }
+};
 
 /**
  * Annule l'escrow et récupère les fonds (équivalent à cancelEscrow)

@@ -3,7 +3,7 @@ import { WalletData } from '../components/WalletModal';
 import { parseCborBalance, verifyNetwork } from '../blockchain/walletUtils';
 import { checkNetwork } from '../blockchain/config';
 import { initLucid, resetLucid } from '../blockchain/lucidService';
-import { Lucid } from 'lucid-cardano';
+import type { LucidEvolution } from '@lucid-evolution/lucid';
 import { getWalletConnector, ConnectedWallet } from '../wallet/connector';
 
 interface BlockchainContextType {
@@ -14,7 +14,7 @@ interface BlockchainContextType {
   disconnectWallet: () => void;
   refreshBalance: () => Promise<void>;
   walletApi: any | null; // API CIP-30 du wallet
-  lucid: Lucid | null; // Instance Lucid (null si non initialisé)
+  lucid: LucidEvolution | null; // Instance Lucid Evolution (null si non initialisé)
 }
 
 const BlockchainContext = createContext<BlockchainContextType | undefined>(undefined);
@@ -23,7 +23,7 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [network, setNetwork] = useState<'mainnet' | 'testnet' | null>(null);
   const [walletApi, setWalletApi] = useState<any | null>(null);
-  const [lucid, setLucid] = useState<Lucid | null>(null);
+  const [lucid, setLucid] = useState<LucidEvolution | null>(null);
 
   // Charger le wallet depuis localStorage au démarrage
   useEffect(() => {

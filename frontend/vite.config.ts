@@ -68,6 +68,8 @@ export default defineConfig({
     alias: {
       // Résoudre le problème avec stream-browserify/web
       'stream-browserify/web': 'stream-browserify',
+      // bip39 est CJS ; Lucid Evolution l'importe en ESM nommé → shim
+      bip39: fileURLToPath(new URL('./src/stubs/bip39.ts', import.meta.url)),
       // Résoudre les problèmes avec les modules Node.js pour node-fetch et fetch-blob
       // node:stream et node:stream/web sont gérés par le plugin streamBrowserifyFix
       'node:net': fileURLToPath(new URL('./src/stubs/node-net.ts', import.meta.url)),
@@ -120,8 +122,15 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom', '@supabase/supabase-js', 'stream-browserify'],
-    exclude: ['lucid-cardano', '@aiken-lang/aiken'], // Exclure lucid-cardano et Aiken de l'optimisation (gèrent leurs propres WASM)
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@supabase/supabase-js',
+      'stream-browserify',
+      'bip39',
+    ],
+    exclude: ['@aiken-lang/aiken'],
     esbuildOptions: {
       target: 'es2022', // Support pour top-level await
       define: {

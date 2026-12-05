@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import ChatBox from '../components/ChatBox';
 import { prepareAdaRelease, ReleaseResult } from '../blockchain/prepareAdaRelease';
 import { prepareAdaPayment } from '../blockchain/prepareAdaPayment';
+import { checkEscrowStatus, cancelEscrow } from '../blockchain/escrowContract';
 import { useToast } from '../components/Toast';
 import { useBlockchain } from '../context/BlockchainContext';
 import { convertFCToADA, convertADAToFC, formatFC, formatADA } from '../utils/currencyConverter';
@@ -32,11 +33,48 @@ const OrderDetail = () => {
   const [releaseCode, setReleaseCode] = useState<string>('');
   const [releaseCodeError, setReleaseCodeError] = useState<string>('');
   const [verifyingCode, setVerifyingCode] = useState(false);
+  const [isReleasingFunds, setIsReleasingFunds] = useState(false);
+  const [releaseStepMessage, setReleaseStepMessage] = useState('');
   const [sellerReleaseCode, setSellerReleaseCode] = useState<string | null>(null); // Code affiché au vendeur
+  const [escrowDeadlineMs, setEscrowDeadlineMs] = useState<number | null>(null);
+  const [isRefundingEscrow, setIsRefundingEscrow] = useState(false);
 
   useEffect(() => {
     if (id) fetchOrder();
   }, [id]);
+
+  useEffect(() => {
+    if (!order || !id || !lucid || !user) return;
+    if (order.status !== 'escrow_web2' || order.escrow_status !== 'open') return;
+    // Cardano: buyer OU seller (wallet connecté) peut soumettre le Refund après deadline
+    const isParticipant = user.id === order.buyer_id || user.id === order.seller_id;
+    if (!isParticipant || !walletConnected) return;
+
+    let stopped = false;
+
+    const inspectAndSubmitRefund = async () => {
+      if (stopped || isRefundingEscrow) return;
+      try {
+        const status = await checkEscrowStatus(id, lucid);
+        if (!status.exists || !status.utxo) return;
+        const deadline = status.deadline || null;
+        setEscrowDeadlineMs(deadline || null);
+
+        if (deadline && Date.now() > deadline) {
+          await handleEscrowRefund(status.utxo);
+        }
+      } catch (error) {
+        console.warn('Inspection escrow timeout:', error);
+      }
+    };
+
+    inspectAndSubmitRefund();
+    const interval = setInterval(inspectAndSubmitRefund, 15_000);
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+    };
+  }, [order, id, lucid, user, isRefundingEscrow, walletConnected]);
 
   // Bloquer le scroll du body quand la modal est ouverte
   useEffect(() => {
@@ -96,6 +134,74 @@ const OrderDetail = () => {
     setLoading(false);
   };
 
+  const handleEscrowRefund = async (knownUtxo?: any) => {
+    if (!order || !id || !lucid || !user) return;
+    if (isRefundingEscrow) return;
+    const isParticipant = user.id === order.buyer_id || user.id === order.seller_id;
+    if (!isParticipant) return;
+    if (!walletConnected) {
+      toast.warning(
+        'Wallet requis',
+        'Connectez un wallet pour soumettre la transaction de remboursement on-chain.'
+      );
+      return;
+    }
+
+    setIsRefundingEscrow(true);
+    try {
+      const escrowStatus =
+        knownUtxo
+          ? { exists: true, utxo: knownUtxo, deadline: escrowDeadlineMs || undefined }
+          : await checkEscrowStatus(id, lucid);
+
+      if (!escrowStatus.exists || !escrowStatus.utxo) {
+        toast.warning('Escrow introuvable', "Aucun UTXO escrow actif n'a été trouvé.");
+        return;
+      }
+
+      if (escrowStatus.deadline && Date.now() < escrowStatus.deadline) {
+        toast.info(
+          'Délai non expiré',
+          "Le remboursement devient possible à l'expiration du délai escrow (5 min en testnet)."
+        );
+        return;
+      }
+
+      // Destinataire = buyer mémorisé (DB / datum), pas forcément le wallet qui soumet
+      const preferredBuyerAddress =
+        order.buyer?.wallet_address ||
+        (user.id === order.buyer_id ? wallet?.addressBech32 : undefined);
+
+      const txHash = await cancelEscrow(escrowStatus.utxo, preferredBuyerAddress, lucid);
+
+      await supabase
+        .from('orders')
+        .update({ status: 'pending', escrow_status: 'cancelled' })
+        .eq('id', id);
+
+      if (order?.product_id) {
+        await supabase
+          .from('products')
+          .update({ status: 'available' })
+          .eq('id', order.product_id);
+      }
+
+      toast.success(
+        'Remboursement on-chain',
+        `Escrow expiré: fonds renvoyés à l'acheteur (tx ${txHash.slice(0, 12)}...).`
+      );
+      fetchOrder();
+    } catch (error: any) {
+      console.error('Refund escrow error:', error);
+      toast.error(
+        'Remboursement impossible',
+        error?.message || "La transaction de remboursement n'a pas abouti."
+      );
+    } finally {
+      setIsRefundingEscrow(false);
+    }
+  };
+
   // Fonction pour vérifier le code secret et libérer les fonds
   const handleVerifyReleaseCode = async () => {
     if (!releaseCode || releaseCode.length !== 6) {
@@ -119,11 +225,12 @@ const OrderDetail = () => {
       }
       
       if (data === true) {
-        // Code valide, procéder à la libération des fonds
-        setShowReleaseCodeModal(false);
-        setReleaseCode('');
+        // Code valide, procéder à la libération des fonds avec progression visible
+        setIsReleasingFunds(true);
+        setReleaseStepMessage('Code validé. Préparation de la libération des fonds...');
         
         // Récupérer l'adresse du vendeur pour libérer les fonds
+        setReleaseStepMessage('Vérification de l’adresse du vendeur...');
         const sellerAddress = getSellerAddress();
         
         if (!sellerAddress) {
@@ -131,6 +238,8 @@ const OrderDetail = () => {
             'Erreur', 
             'Impossible de libérer les fonds : adresse du vendeur introuvable. Le vendeur doit connecter son wallet.'
           );
+          setIsReleasingFunds(false);
+          setReleaseStepMessage('');
           fetchOrder();
           return;
         }
@@ -141,58 +250,123 @@ const OrderDetail = () => {
             'Erreur', 
             'Impossible de libérer les fonds : Lucid n\'est pas initialisé. Vérifiez votre connexion.'
           );
+          setIsReleasingFunds(false);
+          setReleaseStepMessage('');
           fetchOrder();
           return;
         }
 
         try {
+          setReleaseStepMessage('Création de la transaction de libération...');
           // Calculer le montant attendu
           const expectedAmountAda = order?.final_price || order?.proposed_price || order?.amount_ada;
           
-          // Récupérer le wallet MeshSDK si disponible
-          let walletApi: any = null;
-          if (walletConnected && wallet) {
-            try {
-              const walletId = wallet.walletId || 'nami';
-              const { BrowserWallet } = await import('@meshsdk/core');
-              const installedWallets = await BrowserWallet.getInstalledWallets();
-              const target = installedWallets.find((w: any) => w.name.toLowerCase() === walletId.toLowerCase());
-              if (target) {
-                walletApi = await BrowserWallet.enable(target.name);
-              } else {
-                walletApi = await BrowserWallet.enable('nami');
-              }
-            } catch (walletError) {
-              console.warn('⚠️ Impossible de récupérer le wallet MeshSDK:', walletError);
-            }
-          }
-          
           // Libérer les fonds de l'escrow
+          setReleaseStepMessage('Signature dans le wallet en cours...');
           const releaseResult: ReleaseResult = await prepareAdaRelease(
             id!, 
             sellerAddress, 
             lucid,
             expectedAmountAda,
-            walletApi,
+            null,
             order?.escrow_hash
           );
           
           if (!releaseResult.success) {
             toast.error('Erreur de libération', releaseResult.message);
+            setIsReleasingFunds(false);
+            setReleaseStepMessage('');
             fetchOrder();
           } else {
-            // Mettre à jour le statut de la commande
-            await supabase
+            setReleaseStepMessage('Transaction envoyée. Finalisation on-chain et sécurisation du code...');
+
+            // Consommer le code uniquement après succès blockchain
+            const { data: consumeOk, error: consumeError } = await supabase.rpc(
+              'consume_release_code_after_release',
+              {
+                p_order_id: id,
+                p_code: releaseCode,
+                p_user_id: user?.id,
+                p_tx_hash: releaseResult.txHash || null,
+              }
+            );
+
+            if (consumeError) {
+              console.error('Erreur consommation code après succès on-chain:', consumeError);
+              toast.warning(
+                'Code de libération',
+                'Les fonds sont libérés, mais la confirmation finale du code a rencontré un souci. Rafraîchissez la page.'
+              );
+            } else if (consumeOk !== true) {
+              toast.warning(
+                'Code de libération',
+                'Les fonds sont libérés, mais le code n’a pas pu être marqué comme utilisé automatiquement.'
+              );
+            }
+
+            setReleaseStepMessage('Transaction envoyée. Finalisation de la commande...');
+
+            // Mise à jour immédiate de l'UI pour marquer l'étape "Reçue" visible
+            setOrder((prev: any) => (prev ? { ...prev, status: 'completed' } : prev));
+
+            const { error: orderUpdateError } = await supabase
               .from('orders')
               .update({ status: 'completed' })
               .eq('id', id);
-            
-            toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
+            if (orderUpdateError) {
+              console.error('Erreur update commande après release:', orderUpdateError);
+              toast.warning(
+                'Transaction réussie',
+                'Les fonds ont été libérés sur la blockchain, mais la mise à jour locale prend un peu de temps.'
+              );
+            }
+
+            if (order?.product_id) {
+              const { error: productUpdateError } = await supabase
+                .from('products')
+                .update({ status: 'sold' })
+                .eq('id', order.product_id);
+              if (productUpdateError) {
+                console.warn('Erreur update produit après release:', productUpdateError);
+              }
+            }
+
+            const amountAda =
+              order?.final_price || order?.proposed_price || order?.amount_ada || 0;
+            if (order?.buyer_id && order?.seller_id && amountAda > 0) {
+              const wzpResult = await distributeWZPAfterTransaction(
+                id!,
+                order.buyer_id,
+                order.seller_id,
+                amountAda
+              );
+              if (wzpResult.success && wzpResult.buyerWZP) {
+                toast.success(
+                  'Fonds libérés !',
+                  `Transférés au vendeur. ${wzpResult.buyerWZP.toFixed(2)} WZP distribués.`
+                );
+              } else {
+                toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
+              }
+            } else {
+              toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
+            }
+
+            if (releaseResult.explorerUrl) {
+              console.log('🔗 Explorateur:', releaseResult.explorerUrl);
+            }
+            setShowReleaseCodeModal(false);
+            setReleaseCode('');
+            setReleaseCodeError('');
+            setIsReleasingFunds(false);
+            setReleaseStepMessage('');
             fetchOrder();
           }
         } catch (releaseError: any) {
           console.error('Erreur lors de la libération:', releaseError);
           toast.error('Erreur', releaseError.message || 'Impossible de libérer les fonds.');
+          setIsReleasingFunds(false);
+          setReleaseStepMessage('');
           fetchOrder();
         }
       } else {
@@ -222,137 +396,102 @@ const OrderDetail = () => {
     return order.seller?.wallet_address;
   };
 
+  /** Récupère le code secret de libération (vendeur uniquement) */
+  const fetchReleaseCode = async (orderId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('order_release_codes')
+        .select('release_code, is_used, expires_at')
+        .eq('order_id', orderId)
+        .eq('is_used', false)
+        .order('generated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erreur récupération code de libération:', error);
+        return;
+      }
+
+      if (data?.release_code) {
+        setSellerReleaseCode(data.release_code);
+      }
+    } catch (err) {
+      console.error('fetchReleaseCode:', err);
+    }
+  };
+
+  /**
+   * Vendeur confirme la commande (escrow → shipped).
+   * Exige un wallet Cardano configuré pour recevoir les fonds à la libération.
+   */
+  const handleSellerConfirmOrder = async () => {
+    if (!order || !user || user.id !== order.seller_id) return;
+    if (processing) return;
+
+    let sellerAddress = getSellerAddress();
+
+    if (walletConnected && wallet?.addressBech32) {
+      sellerAddress = wallet.addressBech32;
+      if (sellerAddress !== order.seller?.wallet_address) {
+        try {
+          await supabase
+            .from('profiles')
+            .update({ wallet_address: sellerAddress })
+            .eq('id', user.id);
+        } catch (error) {
+          console.warn('Erreur sauvegarde wallet vendeur:', error);
+        }
+      }
+    }
+
+    if (!sellerAddress) {
+      toast.warning(
+        'Wallet requis pour confirmer',
+        'Connectez votre wallet Cardano (barre de navigation) pour recevoir les fonds à la libération de l’escrow, puis confirmez à nouveau.'
+      );
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'shipped' })
+        .eq('id', id);
+
+      if (error) {
+        console.error('Erreur confirmation commande:', error);
+        toast.error('Erreur', error.message || 'Impossible de confirmer la commande.');
+        return;
+      }
+
+      toast.success(
+        'Commande confirmée',
+        'Communiquez le code secret à l’acheteur lors de la livraison. Les fonds seront libérés vers votre wallet après confirmation de réception.'
+      );
+      await fetchOrder();
+    } catch (error: any) {
+      console.error(error);
+      toast.error('Erreur', error.message || 'Impossible de confirmer la commande.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const updateStatus = async (newStatus: string) => {
     const { error } = await supabase
         .from('orders')
         .update({ status: newStatus })
         .eq('id', id);
     
-    if (!error) {
-        fetchOrder();
-        
-        // Libérer les fonds de l'escrow si complété
-        if (newStatus === 'completed') {
-            // CORRECTION: Demander le code secret avant de libérer les fonds
-            // Seul l'acheteur doit entrer le code
-            if (user && user.id === order?.buyer_id) {
-              setShowReleaseCodeModal(true);
-              return; // Ne pas continuer, attendre le code
-            }
-            
-            // Si ce n'est pas l'acheteur, continuer normalement (ne devrait pas arriver)
-            fetchOrder();
-            return;
-        }
-              // Calculer le montant attendu (final_price ou proposed_price ou amount_ada)
-              const expectedAmountAda = order?.final_price || order?.proposed_price || order?.amount_ada;
-              
-            // Récupérer le wallet MeshSDK (BrowserWallet) pour l'escrow Mesh
-            let walletApi: any = null;
-            if (walletConnected && wallet) {
-              try {
-                const walletId = wallet.walletId || 'nami';
-                const { BrowserWallet } = await import('@meshsdk/core');
-                const installedWallets = await BrowserWallet.getInstalledWallets();
-                const target = installedWallets.find((w: any) => w.name.toLowerCase() === walletId.toLowerCase());
-                if (target) {
-                  walletApi = await BrowserWallet.enable(target.name);
-                } else {
-                  console.warn('⚠️ Wallet Mesh introuvable pour id:', walletId, ' - tentative avec Nami par défaut');
-                  walletApi = await BrowserWallet.enable('nami');
-                }
-              } catch (walletError) {
-                console.warn('⚠️ Impossible de récupérer le wallet MeshSDK (BrowserWallet):', walletError);
-              }
-            }
-              
-              // Libérer les fonds de l'escrow
-              // Passer le wallet et le hash de transaction escrow pour le fallback MeshSDK
-              const releaseResult: ReleaseResult = await prepareAdaRelease(
-                id!, 
-                sellerAddress, 
-                lucid,
-                expectedAmountAda,
-                walletApi, // Wallet API pour MeshSDK fallback
-                order?.escrow_hash // Hash de transaction escrow pour MeshSDK
-              );
-              
-              if (!releaseResult.success) {
-                // Message spécifique pour les anciens escrows (Aiken/Lucid) non compatibles Mesh
-                if (
-                  releaseResult.message?.includes('ancien contrat') ||
-                  releaseResult.message?.includes('Aiken/Lucid')
-                ) {
-                  toast.info(
-                    'Ancien escrow non compatible',
-                    releaseResult.message
-                  );
-                } else {
-                toast.error('Erreur de libération', releaseResult.message);
-                }
-                // Annuler la mise à jour du statut si la libération a échoué
-                fetchOrder();
-                return;
-              }
-
-              toast.success(
-                'Fonds libérés !', 
-                releaseResult.message + (releaseResult.explorerUrl ? ` Hash: ${releaseResult.txHash?.substring(0, 16)}...` : '')
-              );
-              
-              if (releaseResult.explorerUrl) {
-                console.log('🔗 Explorateur:', releaseResult.explorerUrl);
-              }
-            } catch (error: any) {
-              console.error('Erreur lors de la libération des fonds:', error);
-              toast.error('Erreur de libération', error.message || 'Une erreur est survenue lors de la libération des fonds.');
-              // Annuler la mise à jour du statut
-              fetchOrder();
-              return;
-            }
-            
-            // Marquer le produit comme vendu (retirer du marché)
-            if (order?.product_id) {
-              const { error: productError } = await supabase
-                .from('products')
-                .update({ status: 'sold' })
-                .eq('id', order.product_id);
-              
-              if (productError) {
-                console.error('Error updating product status:', productError);
-              } else {
-                console.log('Product marked as sold:', order.product_id);
-              }
-            }
-            
-            // Distribuer les WZP après transaction complétée
-            if (order?.buyer_id && order?.seller_id) {
-              const amountAda = order.final_price || order.proposed_price || order.amount_ada || 0;
-              
-              if (amountAda > 0) {
-                const wzpResult = await distributeWZPAfterTransaction(
-                  id!,
-                  order.buyer_id,
-                  order.seller_id,
-                  amountAda
-                );
-                
-                if (wzpResult.success && wzpResult.buyerWZP) {
-                  toast.success(
-                    'Commande terminée !', 
-                    `Les fonds ont été libérés, le produit a été retiré du marché. ${wzpResult.buyerWZP.toFixed(2)} WZP distribués à chaque partie.`
-                  );
-                } else {
-                  toast.success('Commande terminée !', 'Les fonds ont été libérés, le produit a été retiré du marché.');
-                }
-              } else {
-                toast.success('Commande terminée !', 'Les fonds ont été libérés, le produit a été retiré du marché.');
-              }
-            } else {
-              toast.success('Commande terminée !', 'Les fonds ont été libérés, le produit a été retiré du marché.');
-            }
-        }
+    if (error) {
+      console.error('Erreur updateStatus:', error);
+      toast.error('Erreur', error.message || 'Mise à jour du statut impossible.');
+      return;
     }
+
+    fetchOrder();
   };
 
   // Accepter la proposition de négociation (vendeur)
@@ -557,17 +696,17 @@ const OrderDetail = () => {
 
       if (updateError) throw updateError;
 
-      // Marquer le produit comme vendu (retirer du marché)
+      // Marquer le produit en cours d'escrow (visible sur le marché mais réservé)
       if (order?.product_id) {
         const { error: productError } = await supabase
           .from('products')
-          .update({ status: 'sold' })
+          .update({ status: 'escrow_web2' })
           .eq('id', order.product_id);
         
         if (productError) {
           console.error('Error updating product status:', productError);
         } else {
-          console.log('✅ Produit marqué comme vendu:', order.product_id);
+          console.log('✅ Produit marqué en cours d’escrow:', order.product_id);
         }
       }
 
@@ -1087,7 +1226,7 @@ const OrderDetail = () => {
                     </div>
                 )}
 
-                {/* Escrow ouvert - Vendeur peut confirmer */}
+                {/* Escrow ouvert - Vendeur peut confirmer si wallet de réception configuré */}
                 {order.status === 'escrow_web2' && isSeller && (
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-5 rounded-xl border-2 border-blue-200 dark:border-blue-800">
                         <div className="flex items-start gap-3 mb-4">
@@ -1097,7 +1236,7 @@ const OrderDetail = () => {
                                     Argent en escrow
                                 </h4>
                                 <p className="text-sm text-blue-700 dark:text-blue-300 mb-3">
-                                    L'acheteur a payé. Les fonds sont sécurisés en escrow. Confirmez que vous avez accepté cette transaction.
+                                    L'acheteur a payé. Les fonds sont sécurisés en escrow. Confirmez la commande une fois votre wallet de réception prêt — les fonds iront vers ce wallet à la libération.
                                 </p>
                                 <div className="bg-white dark:bg-gray-800 p-3 rounded-lg border border-blue-200 dark:border-blue-700 space-y-2">
                                     <div className="flex items-center justify-between">
@@ -1105,6 +1244,19 @@ const OrderDetail = () => {
                                         <span className="text-lg font-bold text-primary">
                                             {formatADA(order.final_price || order.amount_ada)} ADA
                                         </span>
+                                    </div>
+                                    <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">Wallet de réception :</span>
+                                        {getSellerAddress() ? (
+                                            <code className="mt-1 block text-xs bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-200 px-2 py-1 rounded font-mono break-all">
+                                                {getSellerAddress()}
+                                            </code>
+                                        ) : (
+                                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-1">
+                                                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                                                Aucun wallet configuré. Connectez votre wallet Cardano pour pouvoir confirmer.
+                                            </p>
+                                        )}
                                     </div>
                                     {order.escrow_hash && (
                                         <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
@@ -1127,20 +1279,52 @@ const OrderDetail = () => {
                                                     )}
                                                 </div>
                                             </div>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                Cette transaction devrait apparaître dans votre wallet sous peu. Si elle n'apparaît pas, vérifiez l'explorateur.
-                                            </p>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         </div>
                         <button 
-                            onClick={() => updateStatus('shipped')} 
-                            className="w-full bg-primary text-white py-3 rounded-xl hover:bg-primary/90 transition font-medium"
+                            onClick={handleSellerConfirmOrder}
+                            disabled={processing || !getSellerAddress()}
+                            className="w-full bg-primary text-white py-3 rounded-xl hover:bg-primary/90 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            Confirmer la commande
+                            {processing
+                              ? 'Confirmation...'
+                              : !getSellerAddress()
+                                ? 'Connectez votre wallet pour confirmer'
+                                : 'Confirmer la commande'}
                         </button>
+                    </div>
+                )}
+
+                {/* Escrow ouvert - Acheteur voit le délai et peut récupérer automatiquement après expiration */}
+                {order.status === 'escrow_web2' && (isBuyer || isSeller) && (
+                    <div className="bg-indigo-50 dark:bg-indigo-900/20 p-5 rounded-xl border-2 border-indigo-200 dark:border-indigo-800">
+                        <div className="flex items-start gap-3 mb-4">
+                            <Clock className="w-6 h-6 text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-1" />
+                            <div className="flex-1">
+                                <h4 className="font-bold text-indigo-900 dark:text-indigo-100 mb-1">
+                                    Escrow en attente d'accord
+                                </h4>
+                                <p className="text-sm text-indigo-700 dark:text-indigo-300">
+                                    Après 5 minutes (testnet), n'importe quel wallet participant peut soumettre le Refund : les fonds reviennent toujours à l'acheteur mémorisé dans le datum.
+                                </p>
+                                {escrowDeadlineMs && (
+                                    <p className="text-xs text-indigo-600 dark:text-indigo-300 mt-2">
+                                        Délai escrow: {new Date(escrowDeadlineMs).toLocaleTimeString()}
+                                    </p>
+                                )}
+                                <p className="text-xs text-indigo-600 dark:text-indigo-300 mt-2">
+                                    Le script Cardano ne pousse pas l'argent seul : dès que le délai est passé, la page soumet la tx avec le wallet connecté (acheteur ou vendeur).
+                                </p>
+                            </div>
+                        </div>
+                        {isRefundingEscrow && (
+                            <div className="w-full bg-indigo-600/10 text-indigo-700 dark:text-indigo-300 py-3 rounded-xl border border-indigo-300 dark:border-indigo-700 text-center text-sm font-medium">
+                                Remboursement automatique en cours...
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -1159,7 +1343,11 @@ const OrderDetail = () => {
                             </div>
                         </div>
                         <button 
-                            onClick={() => updateStatus('completed')} 
+                            onClick={() => {
+                              setReleaseCode('');
+                              setReleaseCodeError('');
+                              setShowReleaseCodeModal(true);
+                            }}
                             className="w-full bg-green-600 text-white py-3 rounded-xl hover:bg-green-700 transition font-medium shadow-lg shadow-green-500/30"
                         >
                             Confirmer la réception (Libérer Escrow)
@@ -1221,7 +1409,7 @@ const OrderDetail = () => {
                                 Commande terminée
                             </p>
                             <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-                                Les fonds ont été libérés.
+                                Les fonds ont été libérés et envoyés au wallet du vendeur.
                             </p>
                         </div>
                         
@@ -1724,17 +1912,38 @@ const OrderDetail = () => {
               </h3>
               <button
                 onClick={() => {
+                  if (isReleasingFunds) return;
                   setShowReleaseCodeModal(false);
                   setReleaseCode('');
                   setReleaseCodeError('');
                 }}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 disabled:opacity-50"
+                disabled={isReleasingFunds}
               >
                 <X className="w-6 h-6" />
               </button>
             </div>
             
             <div className="space-y-4">
+              {isReleasingFunds && (
+                <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border-2 border-green-200 dark:border-green-700">
+                  <div className="flex items-start gap-3">
+                    <svg className="animate-spin h-5 w-5 text-green-600 dark:text-green-400 mt-0.5" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                    </svg>
+                    <div>
+                      <p className="text-sm font-semibold text-green-900 dark:text-green-100">
+                        Libération en cours...
+                      </p>
+                      <p className="text-xs text-green-700 dark:text-green-300 mt-1">
+                        {releaseStepMessage || 'Traitement en cours, veuillez patienter.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border-2 border-blue-200 dark:border-blue-700">
                 <p className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">
                   ⚠️ Attention : Action irréversible
@@ -1777,19 +1986,19 @@ const OrderDetail = () => {
               <div className="flex gap-3">
                 <button
                   onClick={() => {
+                    if (isReleasingFunds) return;
                     setShowReleaseCodeModal(false);
                     setReleaseCode('');
                     setReleaseCodeError('');
-                    fetchOrder(); // Annuler la mise à jour du statut
                   }}
                   className="flex-1 px-4 py-3 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 transition font-medium"
-                  disabled={verifyingCode}
+                  disabled={verifyingCode || isReleasingFunds}
                 >
                   Annuler
                 </button>
                 <button
                   onClick={handleVerifyReleaseCode}
-                  disabled={releaseCode.length !== 6 || verifyingCode}
+                  disabled={releaseCode.length !== 6 || verifyingCode || isReleasingFunds}
                   className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {verifyingCode ? (
@@ -1800,6 +2009,8 @@ const OrderDetail = () => {
                       </svg>
                       Vérification...
                     </>
+                  ) : isReleasingFunds ? (
+                    'Libération en cours...'
                   ) : (
                     'Libérer les fonds'
                   )}

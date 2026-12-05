@@ -66,7 +66,7 @@ const Home = () => {
             *,
             profiles:seller_id(full_name, avatar_url, reputation_score, is_verified)
           `)
-          .eq("status", "available")
+          .in("status", ["available", "escrow_web2"])
           .order("created_at", { ascending: false })
           .limit(8);
 

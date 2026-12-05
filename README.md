@@ -31,8 +31,8 @@
 - **Framework** : React 18 + TypeScript
 - **Build Tool** : Vite
 - **Styling** : TailwindCSS
-- **Blockchain** : Lucid-Cardano (v0.10.11)
-- **Smart Contracts** : Aiken (Plutus V2/V3)
+- **Blockchain** : Lucid Evolution (`@lucid-evolution/lucid` 0.8.9) + Demeter (Preprod)
+- **Smart Contracts** : Aiken Plutus V3 (escrow)
 - **Routing** : React Router v6
 
 ### Backend & Infrastructure
@@ -267,16 +267,15 @@ Les migrations SQL sont disponibles dans `supabase/migrations/`. Exécutez-les d
 - Interface moderne et responsive
 
 ### 🚧 En Développement
-- Support complet Plutus V3 (actuellement limitation avec lucid-cardano 0.10.11)
-- Annulation automatique après délai
+- Annulation automatique après délai (Refund on-chain déjà supporté)
 - Optimisations de performance
 - Tests automatisés
 
 ### 📝 Notes Techniques
 
-- **Réseau** : Actuellement sur **Preprod Testnet** (Cardano)
-- **Lucid Version** : 0.10.11 (limitations connues avec Plutus V3)
-- **Smart Contract** : Script de test Plutus V2 utilisé en fallback
+- **Réseau** : Actuellement sur **Preprod Testnet** (Cardano) via Demeter
+- **Lucid** : `@lucid-evolution/lucid` 0.8.9 (Plutus V3)
+- **Smart Contract** : Escrow Aiken V3 (`escrow.ak`, hash `d5c214c9…`)
 
 ## 🔧 Configuration Avancée
 

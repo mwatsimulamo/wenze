@@ -132,7 +132,7 @@ const ProductDetail = () => {
             .from('products')
             .select('*', { count: 'exact', head: true })
             .eq('seller_id', productResult.data.seller_id)
-            .eq('status', 'available'),
+            .in('status', ['available', 'escrow_web2']),
           supabase
             .from('seller_verification')
             .select('verification_level, max_transaction_amount')
@@ -204,8 +204,9 @@ const ProductDetail = () => {
       toast.error(
         'Configuration requise',
         'Blockfrost n\'est pas configuré ou Lucid n\'est pas initialisé. ' +
-        'Les transactions nécessitent VITE_BLOCKFROST_PROJECT_ID dans les variables d\'environnement. ' +
-        'Sur Vercel, ajoutez cette variable dans Settings > Environment Variables pour tous les environnements.'
+        'Variables recommandées: VITE_DEMETER_BLOCKFROST_URL_PREPROD et VITE_DEMETER_BLOCKFROST_KEY_PREPROD ' +
+        '(fallback accepté: VITE_BLOCKFROST_PROJECT_ID). ' +
+        'Sur Vercel, ajoutez ces variables dans Settings > Environment Variables, puis redeployez.'
       );
       return;
     }
@@ -246,7 +247,7 @@ const ProductDetail = () => {
           .from('products')
           .select('id')
           .eq('seller_id', product.seller_id)
-          .eq('status', 'available');
+          .in('status', ['available', 'escrow_web2']);
         
         if (!productsError && activeProducts && activeProducts.length >= (sellerVerification.max_active_products || 3)) {
           toast.error(
@@ -343,17 +344,17 @@ const ProductDetail = () => {
         throw updateOrderError;
       }
       
-      // Marquer le produit comme vendu pour le retirer du marché (uniquement si transaction réussie)
+      // Marquer le produit en cours d'escrow (reste visible sur le marché)
       const { error: productError } = await supabase
         .from('products')
-        .update({ status: 'sold' })
+        .update({ status: 'escrow_web2' })
         .eq('id', product.id);
       
       if (productError) {
         console.error('Error updating product status:', productError);
         // Ne pas bloquer le flux si la mise à jour du produit échoue, mais logger l'erreur
       } else {
-        console.log('✅ Produit marqué comme vendu:', product.id);
+        console.log('✅ Produit marqué en cours d’escrow:', product.id);
       }
 
       // Distribuer les WZP uniquement pour les transactions RÉELLES réussies
@@ -912,7 +913,7 @@ const ProductDetail = () => {
               </div>
             )}
 
-            {product.status === 'available' ? (
+            {(product.status === 'available' || product.status === 'escrow_web2') ? (
               NO_ESCROW_CATEGORIES.includes(product.category) ? (
                 // Catégories sans escrow - Bouton Contact
                 <>
@@ -934,6 +935,7 @@ const ProductDetail = () => {
                   {/* Bouton Négocier - En premier */}
                   <button 
                     onClick={handleStartNegotiation}
+                    disabled={product.status === 'escrow_web2'}
                     className="w-full flex items-center justify-center gap-2 bg-white dark:bg-gray-700 border-2 border-primary text-primary font-semibold py-3 rounded-xl hover:bg-primary/5 dark:hover:bg-primary/10 active:scale-[0.98] transition-all mb-4"
                   >
                     <Hand className="w-4 h-4" />
@@ -949,7 +951,7 @@ const ProductDetail = () => {
                     {/* Payer avec ADA - Escrow sécurisé */}
                     <button 
                       onClick={handleBuy}
-                      disabled={processing}
+                      disabled={processing || product.status === 'escrow_web2'}
                       className="w-full flex items-center justify-between gap-3 bg-gradient-to-r from-primary via-blue-600 to-violet-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 active:scale-[0.98] transition-all disabled:opacity-50"
                     >
                       <div className="flex items-center gap-3">
@@ -1051,6 +1053,14 @@ const ProductDetail = () => {
                         <span>Mobile Money : Contact direct avec le vendeur - Pas d'escrow</span>
                       </div>
                     </div>
+                    {product.status === 'escrow_web2' && (
+                      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-2.5">
+                        <div className="flex items-start gap-2 text-xs text-blue-700 dark:text-blue-300">
+                          <Shield className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <span>Produit en cours d'escrow. Achat temporairement verrouillé (auto-retour au marché après 5 min en testnet si non finalisé).</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </>
               )
@@ -1613,7 +1623,7 @@ const SimilarProductsSection: React.FC<{ currentProductId: string; category: str
             *,
             profiles:seller_id(full_name, avatar_url, reputation_score, is_verified)
           `)
-          .eq('status', 'available')
+          .in('status', ['available', 'escrow_web2'])
           .eq('category', category)
           .neq('id', currentProductId)
           .order('created_at', { ascending: false })

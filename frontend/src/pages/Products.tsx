@@ -40,7 +40,7 @@ interface Product {
   category: string;
   location: string;
   condition?: 'new' | 'used'; // État du produit : nouveau ou occasion
-  status?: string; // 'available', 'sold', 'suspended'
+  status?: string; // 'available', 'escrow_web2', 'sold', 'suspended'
   created_at: string;
   profiles?: {
     full_name: string;
@@ -100,14 +100,16 @@ const Products = () => {
           *,
           profiles (full_name, avatar_url, reputation_score)
         `)
-        .eq('status', 'available') // Uniquement les produits disponibles
+        .in('status', ['available', 'escrow_web2'])
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       
       // Filtrage supplémentaire côté client pour garantir qu'aucun produit vendu ou suspendu n'apparaisse
-      const availableProducts = (data || []).filter(product => 
-        product.status === 'available' && product.status !== 'sold' && product.status !== 'suspended'
+      const availableProducts = (data || []).filter(product =>
+        (product.status === 'available' || product.status === 'escrow_web2') &&
+        product.status !== 'sold' &&
+        product.status !== 'suspended'
       );
       
       setProducts(availableProducts);
@@ -203,7 +205,9 @@ const Products = () => {
     let filtered = [...products];
 
     // Exclusion explicite des produits vendus (double sécurité)
-    filtered = filtered.filter(p => p.status === 'available' || !p.status);
+    filtered = filtered.filter(
+      (p) => p.status === 'available' || p.status === 'escrow_web2' || !p.status
+    );
 
     // Category filter
     if (selectedCategory !== 'all') {
@@ -480,6 +484,7 @@ const Products = () => {
                   condition={product.condition}
                   created_at={product.created_at}
                   seller={product.profiles}
+                  status={product.status}
                   isNew={isNew}
                   isTrending={index < 4}
                 />

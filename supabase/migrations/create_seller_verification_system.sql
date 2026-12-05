@@ -61,13 +61,13 @@ CREATE POLICY "Seller verification is viewable by everyone" ON seller_verificati
 CREATE POLICY "Users can view their own verification" ON seller_verification
   FOR SELECT USING (auth.uid() = user_id);
 
--- Policies pour order_release_codes
-CREATE POLICY "Release codes viewable by order participants" ON order_release_codes
+-- Policies pour order_release_codes (lecture vendeur uniquement — l'acheteur reçoit le code hors bande)
+CREATE POLICY "Sellers can view own order release codes" ON order_release_codes
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM orders 
       WHERE orders.id = order_release_codes.order_id 
-      AND (orders.buyer_id = auth.uid() OR orders.seller_id = auth.uid())
+      AND orders.seller_id = auth.uid()
     )
   );
 
@@ -160,8 +160,13 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Fonction pour créer un code de libération quand le vendeur confirme l'envoi
+-- SECURITY DEFINER : l'INSERT doit passer RLS (pas de policy INSERT côté client)
 CREATE OR REPLACE FUNCTION create_release_code_on_shipment()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 DECLARE
   v_release_code TEXT;
 BEGIN
@@ -177,7 +182,7 @@ BEGIN
   
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 -- Trigger pour générer automatiquement le code quand le vendeur confirme l'envoi
 CREATE TRIGGER generate_release_code_on_shipment
