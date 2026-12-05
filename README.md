@@ -9,7 +9,7 @@
 [![Cardano](https://img.shields.io/badge/Cardano-Plutus-0033AD?logo=cardano)](https://cardano.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)](https://supabase.com/)
 
-[Fonctionnalités](#-fonctionnalités) • [Installation](#-installation--démarrage) • [Architecture](#-architecture) • [Contribution](#-contribution)
+[Fonctionnalités](#-fonctionnalités) • [Installation](#-installation--démarrage) • [Escrow](#-escrow-cardano) • [Contribution](#-contribution)
 
 </div>
 
@@ -17,13 +17,13 @@
 
 ## 🌟 Caractéristiques Principales
 
-- 🔐 **Escrow Blockchain Cardano** : Les fonds sont verrouillés dans un smart contract jusqu'à confirmation de réception
-- 💰 **Paiements en ADA** : Transactions sécurisées sur la blockchain Cardano (Preprod Testnet)
-- 🎯 **Système de Points WZP** : Récompenses pour chaque transaction réussie
-- 💬 **Négociation de Prix** : Système de chat intégré avec propositions de prix
-- 🌍 **Multi-langue** : Support Français et Swahili
-- 📊 **Statistiques en Temps Réel** : Données réelles depuis la base de données
-- 🎨 **Interface Moderne** : Design fluide et intuitif optimisé pour mobile
+- 🔐 **Escrow Blockchain Cardano** : fonds verrouillés dans un smart contract Aiken (Plutus V3)
+- 💰 **Paiements en ADA** : Preprod Testnet via **Demeter** (API compatible Blockfrost)
+- 🧾 **Code secret de libération** : consommé uniquement après succès on-chain
+- 🎯 **Système de Points WZP** : récompenses après transaction réussie
+- 💬 **Négociation de Prix** : chat intégré + propositions
+- 🌍 **Multi-langue** : Français et Swahili
+- 🎨 **Interface Moderne** : design fluide, optimisé mobile
 
 ## 🏗 Architecture
 
@@ -31,15 +31,16 @@
 - **Framework** : React 18 + TypeScript
 - **Build Tool** : Vite
 - **Styling** : TailwindCSS
-- **Blockchain** : Lucid Evolution (`@lucid-evolution/lucid` 0.8.9) + Demeter (Preprod)
-- **Smart Contracts** : Aiken Plutus V3 (escrow)
+- **Blockchain** : Lucid Evolution (`@lucid-evolution/lucid`) + Demeter Preprod
+- **Smart Contracts** : Aiken Plutus V3 (`frontend/contracts/escrow`)
 - **Routing** : React Router v6
 
 ### Backend & Infrastructure
 - **Database** : Supabase (PostgreSQL)
 - **Authentication** : Supabase Auth (Email/Password, Google OAuth)
-- **API** : Supabase REST API + Node.js/Express (pour logiques complexes)
-- **Blockchain Provider** : Blockfrost API (Preprod Testnet)
+- **API** : Supabase REST API + RPC
+- **Blockchain Provider (testnet)** : Demeter Blockfrost-compatible endpoint
+- **Blockchain Provider (mainnet)** : Blockfrost (optionnel)
 
 ## 🚀 Installation & Démarrage
 
@@ -47,108 +48,152 @@
 
 - Node.js (v18+)
 - npm ou yarn
-- Un compte [Supabase](https://supabase.com) (Gratuit)
-- Un compte [Blockfrost](https://blockfrost.io) pour Preprod Testnet (Gratuit)
-- Un wallet Cardano compatible CIP-30 (Nami, Eternl, Lace, etc.)
+- Un compte [Supabase](https://supabase.com)
+- Un projet **Demeter** (Preprod) pour l’API Cardano
+- Un wallet Cardano CIP-30 (Nami, Eternl, Lace, etc.) sur **Preprod**
 
 ### 1. Configuration Supabase
 
-1. Créez un nouveau projet Supabase
-2. Allez dans l'éditeur SQL de Supabase
-3. Exécutez le contenu du fichier `supabase_schema.sql` (à la racine du projet)
-   - Cela créera toutes les tables nécessaires : `profiles`, `products`, `orders`, `messages`, `wzp_balances`, etc.
-4. Récupérez vos clés API (Settings → API) :
-   - `Project URL` (VITE_SUPABASE_URL)
-   - `anon public key` (VITE_SUPABASE_ANON_KEY)
+1. Créez un projet Supabase
+2. Appliquez les migrations dans `supabase/migrations/` (éditeur SQL ou CLI)
+3. Récupérez :
+   - `Project URL` → `VITE_SUPABASE_URL`
+   - `anon public key` → `VITE_SUPABASE_ANON_KEY`
 
-### 2. Configuration Blockfrost
+Migrations escrow / codes secrets importantes :
+- `fix_order_release_codes_rls.sql`
+- `mark_release_code_used_only_after_onchain_success.sql`
+- `expire_stale_escrows_testnet.sql` (support applicatif testnet)
 
-1. Créez un compte sur [Blockfrost](https://blockfrost.io)
-2. Créez un nouveau projet pour **Preprod Testnet**
-3. Récupérez votre `Project ID` (clé API)
+### 2. Configuration Demeter (Preprod)
+
+1. Créez / ouvrez votre projet Demeter Preprod
+2. Récupérez :
+   - URL Blockfrost-compatible → `VITE_DEMETER_BLOCKFROST_URL_PREPROD`
+   - Clé API → `VITE_DEMETER_BLOCKFROST_KEY_PREPROD`
+
+Exemple d’URL :
+```text
+https://cardano-preprod.blockfrost-m1.demeter.run
+```
+
+Fallback accepté côté app : `VITE_BLOCKFROST_PROJECT_ID` (compatibilité ancienne config).
 
 ### 3. Configuration Frontend
 
-1. Clonez le repository :
-   ```bash
-   git clone <repository-url>
-   cd wenze/frontend
-   ```
+```bash
+git clone <repository-url>
+cd wenze/frontend
+npm install
+cp .env.example .env   # ou créez .env manuellement
+```
 
-2. Installez les dépendances :
-   ```bash
-   npm install
-   ```
+Variables `.env` recommandées :
 
-3. Créez le fichier `.env` :
-   ```bash
-   cp .env.example .env
-   ```
+```env
+# Supabase
+VITE_SUPABASE_URL=https://votre-projet.supabase.co
+VITE_SUPABASE_ANON_KEY=votre-cle-publique-supabase
 
-4. Remplissez `.env` avec vos clés :
-   ```env
-   # Supabase
-   VITE_SUPABASE_URL=https://votre-projet.supabase.co
-   VITE_SUPABASE_ANON_KEY=votre-cle-publique-supabase
+# Demeter Preprod (recommandé)
+VITE_DEMETER_BLOCKFROST_URL_PREPROD=https://cardano-preprod.blockfrost-m1.demeter.run
+VITE_DEMETER_BLOCKFROST_KEY_PREPROD=votre-cle-demeter
 
-   # Blockfrost (Preprod Testnet)
-   VITE_BLOCKFROST_PROJECT_ID=votre-project-id-blockfrost
+# Fallback optionnel
+# VITE_BLOCKFROST_PROJECT_ID=preprod...
 
-   # Adresse du Smart Contract Escrow (Preprod)
-   VITE_ESCROW_ADDRESS_TESTNET=addr_test1...
-   ```
+# Adresse escrow (optionnelle / info)
+VITE_ESCROW_ADDRESS_TESTNET=addr_test1...
+```
 
-5. Lancez le serveur de développement :
-   ```bash
-   npm run dev
-   ```
-
-L'application sera accessible sur `http://localhost:5173`
-
-### 4. Configuration Backend (Optionnel)
-
-Le frontend communique principalement avec Supabase. Le backend Node.js est disponible pour des logiques complexes futures.
+Lancer l’app :
 
 ```bash
-cd backend
-npm install
-# Configurez .env si nécessaire
-npm start
+npm run dev
 ```
+
+Accessible sur `http://localhost:5173`
+
+> Important : lancez les commandes git / npm depuis la **racine du monorepo** ou `frontend/` selon le cas.  
+> Le dépôt Git principal est à la racine `wenze/` (pas le `.git` éventuel dans `frontend/`).
 
 ## 📱 Fonctionnalités
 
 ### Authentification
-- Inscription/Connexion avec email et mot de passe
-- Authentification Google OAuth
-- Gestion automatique des profils utilisateurs
+- Email / mot de passe
+- Google OAuth
+- Profils utilisateurs automatiques
 
 ### Gestion des Produits
-- Création de produits avec images, prix (en ADA ou FC), catégories
-- Recherche et filtrage par catégorie
-- Affichage des produits avec prix en temps réel
-- Types de prix : fixe ou négociable avec plage min-max
-- Catégories : Électronique, Mode, Aliments, Beauté, Bricolage, Services, Immobilier, Auto, Autres
+- Création, édition, suppression
+- Prix en ADA / FC
+- Catégories multiples
+- Statut marché :
+  - `available` : achetable
+  - `escrow_web2` : visible mais réservé (badge **En escrow**)
+  - `sold` : vendu après libération réussie
 
 ### Transactions & Escrow
-- **Achat** : L'acheteur connecte son wallet et verrouille les fonds dans l'escrow blockchain
-- **Négociation** : Système de chat avec propositions de prix
-- **Livraison** : Le vendeur confirme l'expédition
-- **Libération** : L'acheteur confirme la réception → fonds libérés automatiquement via smart contract
-- **Suivi** : États de commande (pending → escrow_web2 → shipped → completed)
+1. **Paiement** : l’acheteur verrouille les ADA dans le script (`Lock`)
+2. **Confirmation vendeur** : statut `shipped` + génération du code secret
+3. **Réception acheteur** : saisie du code → `Release` on-chain → fonds au vendeur
+4. **Timeout testnet (5 min)** : `Refund` possible après deadline → fonds renvoyés à l’acheteur du datum
+5. **Produit** : reste visible en escrow pendant le lock ; revient `available` si refund
 
 ### Système de Points WZP
-- Distribution automatique de points WZP après chaque transaction complétée
-- 50% des points pour l'acheteur, 50% pour le vendeur
-- Affichage du solde WZP dans le profil utilisateur
-- Système d'administration pour envoyer des récompenses manuelles
+- Distribution après transaction réelle réussie
+- Solde visible dans le profil
 
 ### Messagerie
-- Chat intégré dans chaque commande
-- Notifications en temps réel
-- Support des négociations de prix
-- Statut de lecture (simple = envoyé, double = lu)
-- Présence en ligne (indicateur online/offline)
+- Chat par commande
+- Négociation de prix
+- Présence / lecture
+
+## 🔐 Escrow Cardano
+
+### Logique smart contract (Aiken / Plutus V3)
+
+| Redeemer | Règles on-chain |
+|---|---|
+| `Release` | signature du **buyer** + paiement au **seller** (payment credential du datum) |
+| `Refund` | `validity_range` après **deadline** + paiement au **buyer** du datum |
+
+Notes Cardano importantes :
+- Un script **ne pousse pas** l’argent tout seul.
+- Après deadline, **n’importe quel wallet** peut soumettre `Refund` (payer les frais), tant que les fonds vont au buyer mémorisé dans le datum.
+- Sur testnet, le deadline de lock est **5 minutes**.
+
+### Flux applicatif
+
+```text
+Lock (acheteur)
+  → produit: escrow_web2
+  → commande: escrow_web2 / open
+
+  ├─ Accord + livraison
+  │    → code secret
+  │    → verify_release_code (sans consommer)
+  │    → Release on-chain
+  │    → consume_release_code_after_release
+  │    → commande: completed / produit: sold
+  │
+  └─ Pas d’accord / délai expiré
+       → Refund on-chain vers buyer du datum
+       → commande: cancelled / produit: available
+```
+
+### Compilation du contrat
+
+```bash
+cd frontend/contracts/escrow
+aiken build
+```
+
+Puis synchroniser :
+- `compiledCode` + `hash` dans `frontend/src/blockchain/escrowContract.ts`
+- `plutus.json` → `frontend/public/contracts/escrow.plutus.json`
+
+Hash actuel (V3) : `1cc78f36bad778e1e0956de3ad2d481148709669896138d78334864f`
 
 ## 📂 Structure du Projet
 
@@ -156,177 +201,78 @@ npm start
 wenze/
 ├── frontend/
 │   ├── src/
-│   │   ├── blockchain/          # Intégration Cardano
-│   │   │   ├── escrowContract.ts # Logique smart contract escrow
-│   │   │   ├── lucidService.ts  # Configuration Lucid
-│   │   │   ├── prepareAdaPayment.ts  # Verrouillage fonds
-│   │   │   └── prepareAdaRelease.ts   # Libération fonds
-│   │   ├── components/          # Composants réutilisables
-│   │   │   ├── Navbar.tsx
-│   │   │   ├── Footer.tsx
-│   │   │   ├── ChatBox.tsx
-│   │   │   └── WalletModal.tsx
-│   │   ├── context/             # Contextes React
-│   │   │   ├── AuthContext.tsx
-│   │   │   ├── BlockchainContext.tsx
-│   │   │   ├── LanguageContext.tsx
-│   │   │   └── ThemeContext.tsx
-│   │   ├── pages/               # Pages de l'application
-│   │   │   ├── Home.tsx
-│   │   │   ├── Products.tsx
-│   │   │   ├── ProductDetail.tsx
-│   │   │   ├── Orders.tsx
-│   │   │   ├── OrderDetail.tsx
-│   │   │   └── Dashboard.tsx
-│   │   └── utils/               # Utilitaires
-│   ├── public/
-│   │   └── contracts/           # Smart contracts compilés
-│   │       ├── escrow.plutus.json
-│   │       └── escrow_v2_test.plutus.json
-│   └── contracts/              # Code source Aiken
-│       └── escrow/
-│           └── validators/
-│               └── escrow.ak
+│   │   ├── blockchain/          # Lucid + escrow
+│   │   │   ├── escrowContract.ts
+│   │   │   ├── lucidService.ts
+│   │   │   ├── prepareAdaPayment.ts
+│   │   │   ├── prepareAdaRelease.ts
+│   │   │   └── config.ts        # Demeter / Blockfrost
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── utils/
+│   ├── public/contracts/        # Artefacts Plutus
+│   └── contracts/escrow/        # Source Aiken
 ├── backend/                     # API Express (optionnel)
 ├── supabase/
-│   ├── migrations/              # Migrations SQL
-│   └── functions/               # Edge Functions
-│       └── send-reward-notification/
-└── supabase_schema.sql          # Schéma complet de la base
+│   ├── migrations/
+│   └── functions/
+└── README.md
 ```
 
-## 🔗 Intégration Blockchain
+## 🌐 Déploiement (Vercel)
 
-### Smart Contract Escrow
-
-L'application utilise un smart contract Plutus (compilé avec Aiken) pour gérer l'escrow :
-
-- **Lock** : Verrouillage des fonds ADA dans le contrat
-- **Release** : Libération des fonds vers le vendeur après confirmation
-- **Cancel** : Annulation et retour des fonds à l'acheteur (en développement)
-
-### Wallets Supportés
-
-- Nami
-- Eternl (Gero)
-- Lace
-- Flint
-- Vespr
-- Yoroi
-
-Tous les wallets compatibles CIP-30 sont supportés.
-
-### Compilation du Smart Contract
-
-Pour compiler le smart contract escrow :
-
-```bash
-cd frontend/contracts/escrow
-aiken build
-```
-
-Le contrat compilé sera disponible dans `frontend/public/contracts/`.
-
-## 🌐 Déploiement
-
-### Vercel (Recommandé)
-
-1. Poussez votre code sur GitHub
-2. Importez le projet sur [Vercel](https://vercel.com)
-3. Configurez le **Root Directory** : `frontend`
-4. Ajoutez les variables d'environnement :
+1. Root Directory : `frontend`
+2. Variables d’environnement (tous les environnements) :
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_BLOCKFROST_PROJECT_ID`
-   - `VITE_ESCROW_ADDRESS_TESTNET`
-5. Déployez !
-
-### Migrations de Base de Données
-
-Les migrations SQL sont disponibles dans `supabase/migrations/`. Exécutez-les dans l'ordre dans l'éditeur SQL de Supabase :
-
-1. `01_consolidate_all_product_columns.sql` - Colonnes consolidées pour produits
-2. `add_is_admin_to_profiles.sql` - Système d'administration
-3. `create_wzp_rewards_system.sql` - Système de récompenses WZP
-4. `create_wzp_leaderboard.sql` - Tableau des leaders
-5. Autres migrations selon vos besoins
+   - `VITE_DEMETER_BLOCKFROST_URL_PREPROD`
+   - `VITE_DEMETER_BLOCKFROST_KEY_PREPROD`
+   - (optionnel) `VITE_BLOCKFROST_PROJECT_ID`
+3. Redeploy après toute modification des variables `VITE_*`
 
 ## ⚠️ État Actuel & Limitations
 
 ### ✅ Fonctionnel
-- Authentification complète (Email/Password, Google OAuth)
-- Gestion des produits (publication, édition, suppression)
-- Types de prix (fixe ou négociable avec plage min-max)
-- Disponibilité des services (disponible/indisponible)
-- Transactions avec escrow blockchain Cardano (Preprod Testnet)
-- Système de points WZP (distribution automatique)
-- Chat intégré avec statut de lecture et présence en ligne
-- Négociation de prix
-- Multi-langue (Français/Swahili)
-- Statistiques en temps réel
-- Interface moderne et responsive
+- Auth Supabase
+- Produits + négociation + chat
+- Escrow Lock / Release / Refund (Preprod via Demeter)
+- Code secret consommé seulement après succès on-chain
+- Badge / statut produit `escrow_web2`
+- Deadline testnet 5 minutes
 
-### 🚧 En Développement
-- Annulation automatique après délai (Refund on-chain déjà supporté)
-- Optimisations de performance
-- Tests automatisés
+### 🚧 À améliorer
+- Keeper backend dédié pour soumettre les `Refund` même sans page ouverte
+- Optimisations perf / tests automatisés
+- Passage mainnet (clés Blockfrost mainnet)
 
-### 📝 Notes Techniques
-
-- **Réseau** : Actuellement sur **Preprod Testnet** (Cardano) via Demeter
-- **Lucid** : `@lucid-evolution/lucid` 0.8.9 (Plutus V3)
-- **Smart Contract** : Escrow Aiken V3 (`escrow.ak`, hash `d5c214c9…`)
-
-## 🔧 Configuration Avancée
-
-### Edge Functions Supabase
-
-Le projet inclut une Edge Function pour l'envoi d'emails de notification :
-
-- **Fonction** : `send-reward-notification`
-- **Service** : Resend API
-- **Configuration** : Voir `supabase/functions/send-reward-notification/README.md`
-
-### Système d'Administration
-
-Pour créer un compte administrateur et gérer les récompenses WZP :
-
-1. Exécutez la migration `add_is_admin_to_profiles.sql`
-2. Mettez à jour un profil avec `is_admin = true` dans Supabase
-3. Accédez à `/admin/rewards` pour gérer les récompenses
+### Notes techniques
+- Réseau courant : **Preprod**
+- Lucid Evolution + Aiken Plutus V3
+- Les anciens UTXO locked avec un **ancien hash de script** ne sont pas compatibles : refaire un paiement escrow après mise à jour du contrat
 
 ## 🤝 Contribution
 
-Les contributions sont les bienvenues ! Voici comment contribuer :
-
-1. Fork le projet
-2. Créez une branche pour votre fonctionnalité (`git checkout -b feature/AmazingFeature`)
-3. Committez vos changements (`git commit -m 'Add some AmazingFeature'`)
-4. Push vers la branche (`git push origin feature/AmazingFeature`)
-5. Ouvrez une Pull Request
-
-### Guidelines
-
-- Suivez les conventions de code existantes
-- Ajoutez des commentaires pour le code complexe
-- Testez vos modifications
-- Mettez à jour la documentation si nécessaire
+1. Fork
+2. Branche feature
+3. Commit clair (ex. `feat: migrer Blockfrost vers Demeter et corriger l'escrow Cardano`)
+4. PR
 
 ## 📄 Licence
 
-Ce projet est propriétaire. Tous droits réservés.
+Projet propriétaire. Tous droits réservés.
 
 ## 🙏 Remerciements
 
-- [Cardano](https://cardano.org/) - Pour la blockchain
-- [Supabase](https://supabase.com/) - Pour l'infrastructure backend
-- [Lucid](https://github.com/spacebudz/lucid) - Pour l'intégration Cardano
-- [Aiken](https://aiken-lang.org/) - Pour les smart contracts
+- [Cardano](https://cardano.org/)
+- [Demeter](https://demeter.run/)
+- [Supabase](https://supabase.com/)
+- [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution)
+- [Aiken](https://aiken-lang.org/)
 
 ---
 
 <div align="center">
-
 
 *WENZE - L'avenir du commerce sécurisé en RDC*
 
