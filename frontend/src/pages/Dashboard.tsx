@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { ListingPhoto } from '../components/uhakika/ListingCard';
+import HiddenNotice from '../components/uhakika/HiddenNotice';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import { useStockAction } from '../components/uhakika/StockActions';
 import OrderRow from '../components/uhakika/OrderRow';
@@ -13,6 +14,7 @@ import { convertADAToFC, formatFC } from '../utils/currencyConverter';
 import { Listing, listingPrice } from '../utils/listings';
 import { confirmAvailable, isExpired, markSold, needsConfirmation, putBackOnSale, quantityOf } from '../utils/stock';
 import { useCached } from '../utils/liveData';
+import { fetchSuspension } from '../utils/moderation';
 import { fetchShopOf, shopOfKey } from '../utils/shops';
 
 const HEADING = `${TITLE} text-[26px] leading-tight text-basalte dark:text-white`;
@@ -56,7 +58,9 @@ const MyListing = ({ listing, onChange }: ListingProps) => {
         <span className="mt-3 block truncate font-titre text-[19px] font-bold leading-tight tracking-tight text-basalte underline-offset-4 group-hover:underline dark:text-white">{listing.title}</span>
         <span className="mt-1 block font-semibold text-basalte dark:text-white">{listingPrice(listing)}{listing.status === 'available' && quantity > 1 && <span className="font-normal text-gris dark:text-gray-300"> · {quantity} en stock</span>}</span>
       </Link>
-      {listing.status === 'available' ? (
+      {listing.hidden_at ? (
+        <p className="py-2.5 text-[15px] text-gris dark:text-gray-300">Masquée</p>
+      ) : listing.status === 'available' ? (
         <p className="flex flex-wrap gap-x-4">
           <Link to={`/products/${listing.id}/edit`} className={LINK}>Modifier</Link>
           <a href={share} target="_blank" rel="noopener noreferrer" className={LINK}>Partager</a>
@@ -78,6 +82,7 @@ const Dashboard = () => {
   const { data, failed } = useCached(accountKey(userId), () => fetchAccount(userId));
 
   const { data: shop } = useCached(shopOfKey(userId), () => fetchShopOf(userId));
+  const { data: suspended } = useCached(`suspension-${userId}`, () => fetchSuspension(userId));
 
   const [changes, setChanges] = useState<Record<string, Partial<Listing>>>({});
   const [showAll, setShowAll] = useState(false);
@@ -97,7 +102,8 @@ const Dashboard = () => {
   const purchases = orders.filter((order) => order.buyer_id === userId && order.status === 'completed');
   const revenue = sales.reduce((sum, order) => sum + (order.amount_ada || 0), 0);
   const toConfirm = listings.filter(needsConfirmation);
-  const online = listings.filter((listing) => listing.status === 'available');
+  const online = listings.filter((listing) => listing.status === 'available' && !listing.hidden_at);
+  const hidden = listings.filter((listing) => listing.hidden_at);
 
   return (
     <div className="mx-auto max-w-[1240px] text-[17px]">
@@ -109,14 +115,23 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {suspended && (
+        <div role="alert" className="mt-8 rounded-2xl border-2 border-brique p-5 text-basalte dark:text-white">
+          <p className="font-semibold">Votre compte est suspendu</p>
+          <p className="mt-1 break-words">Raison : {suspended}</p>
+          <p className="mt-1">Vos annonces ne sont plus visibles. Vous ne pouvez plus publier ni envoyer d’offre.</p>
+        </div>
+      )}
+
       <section className="mt-9 rounded-[20px] bg-sable p-4 dark:bg-gray-800/60 sm:p-6">
         <h2 className={HEADING}>À faire</h2>
-        {actions.length + advices.length + toConfirm.length === 0 ? (
+        {actions.length + advices.length + toConfirm.length + hidden.length === 0 ? (
           <p className="mt-2 text-basalte dark:text-gray-200">
             {listings.length ? 'Rien pour le moment. Vos annonces et vos commandes sont à jour.' : 'Publiez votre première annonce : une photo, un prix, et c’est en ligne.'}
           </p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-2.5">
+            {hidden.map((listing) => <li key={`masquee-${listing.id}`}><HiddenNotice listing={listing} titled onChange={(next) => change(listing.id, next)} /></li>)}
             {actions.slice(0, 5).map(({ order, action }) => <li key={order.id}><OrderRow order={order} userId={userId} action={action} /></li>)}
             {toConfirm.slice(0, 5).map((listing) => <li key={`confirmer-${listing.id}`}><ToConfirm listing={listing} onChange={change} /></li>)}
             {advices.slice(0, 3).map(({ listing, advice }) => (
@@ -145,7 +160,7 @@ const Dashboard = () => {
           <p className="mt-2 text-gris dark:text-gray-300">Aucune annonce pour l’instant. Publier est gratuit.</p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {[...online, ...listings.filter((listing) => listing.status !== 'available')].slice(0, showAll ? undefined : 8).map((listing) => <MyListing key={listing.id} listing={listing} onChange={change} />)}
+            {[...online, ...listings.filter((listing) => !online.includes(listing))].slice(0, showAll ? undefined : 8).map((listing) => <MyListing key={listing.id} listing={listing} onChange={change} />)}
           </ul>
         )}
       </section>

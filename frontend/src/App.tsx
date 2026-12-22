@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppSkeleton, PageSkeleton } from './components/uhakika/Loading';
 import PublicLayout from './components/uhakika/PublicLayout';
 import {
-  AdminProducts, AdminRewards, BlockchainProvider, CardanoOption, Cart, CollectionPage, CreateProduct, Dashboard, EditProduct, ForgotPassword,
+  Admin, AdminRewards, BlockchainProvider, CardanoOption, Cart, CollectionPage, CreateProduct, Dashboard, EditProduct, ForgotPassword,
   Home, Layout, Leaderboard, ListingDetail, Listings, Login, MyCollections, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
   ResetPassword, RewardsClaim, SellerProfile, ShopForm, ShopPage, Shops, Signup,
 } from './utils/pages';
@@ -140,11 +140,12 @@ function App() {
                             <OrderDetail />
                           </ProtectedRoute>
                         } />
-                        <Route path="/admin/products" element={
+                        <Route path="/admin" element={
                           <ProtectedRoute>
-                            <AdminProducts />
+                            <Admin />
                           </ProtectedRoute>
                         } />
+                        <Route path="/admin/products" element={<Navigate to="/admin?vue=annonces" replace />} />
                         <Route path="/admin/rewards" element={
                           <ProtectedRoute>
                             <AdminRewards />

@@ -99,6 +99,7 @@ Terminez par ces scripts, dans cet ordre :
 | `add_stock_and_collections.sql` | Quantités et collections |
 | `add_dollar_price_and_places.sql` | Prix en dollars, marchés et carte |
 | `add_listing_details.sql` | Questions de chaque catégorie |
+| `create_moderation.sql` | Signalements, annonces masquées, comptes suspendus et journal |
 
 `repair_shop_access.sql` sert à réparer les droits des boutiques et les profils manquants. Exécutez-le si `create_shops.sql` a été relancé après les autres.
 
@@ -110,7 +111,7 @@ Sur [Vercel](https://vercel.com), choisissez `frontend` comme **Root Directory**
 
 ### Administration
 
-Mettez `is_admin = true` sur un profil dans Supabase. Cette personne peut alors ouvrir `/admin/products` et `/admin/rewards`, et marquer une boutique comme visitée.
+Mettez `is_admin = true` sur un profil dans Supabase. Un lien « Administration » apparaît alors dans son menu. Elle peut traiter les signalements, masquer une annonce, suspendre un compte et marquer une boutique comme visitée. Chaque décision entre dans un journal.
 
 ## Option Cardano (bientôt)
 

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useReturnState } from '../../utils/returnTo';
 import { Listing, listingPriceFC, sendOffer } from '../../utils/listings';
+import { saveError } from '../../utils/saveErrors';
 import { Dots } from './Loading';
 import { BUTTON_MAIN, TITLE } from './styles';
 
@@ -28,7 +29,7 @@ const OfferForm = ({ listing, choice }: { listing: Listing; choice: string }) =>
       navigate(`/orders/${await sendOffer(listing, user.id, amount, choice)}`);
     } catch (cause) {
       console.error('Proposition non envoyée :', cause);
-      setError('Votre message n’est pas parti. Vérifiez votre connexion, puis réessayez.');
+      setError(`Votre message n’est pas parti. ${saveError(cause)}`);
       setSending(false);
     }
   };

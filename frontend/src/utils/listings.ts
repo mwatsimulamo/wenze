@@ -38,6 +38,10 @@ export interface Listing extends Partial<Terms>, Partial<Place> {
   place?: Place | null;
   /** Réponses aux questions de la catégorie. */
   details?: Details | null;
+  /** Masquée par l'équipe du site. Seuls le vendeur, ses acheteurs et les admins la voient encore. */
+  hidden_at?: string | null;
+  hidden_reason?: string | null;
+  review_requested_at?: string | null;
   seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
 }
 
@@ -63,7 +67,7 @@ const withShopTerms = async (request: PromiseLike<{ data: unknown; error: unknow
 };
 
 const fetchAvailable = async (): Promise<Listing[]> => {
-  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => {
+  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details', 'moderation'], (columns) => {
     const request = supabase.from('products').select(columns).eq('status', 'available');
     // « now » est l'heure de la base, pas celle du téléphone. Les démonstrations n'expirent pas.
     return (hasColumns('stock') ? request.or('online_until.gt.now,title.ilike.d*mo*') : request)
@@ -74,22 +78,22 @@ const fetchAvailable = async (): Promise<Listing[]> => {
 
 /** Annonces précises, vendues comprises : pour le panier. */
 export const fetchListingsById = (ids: string[]): Promise<Listing[]> =>
-  withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).in('id', ids)));
+  withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details', 'moderation'], (columns) => supabase.from('products').select(columns).in('id', ids)));
 
-export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
+export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item) && !item.hidden_at);
 /** Clé des annonces gardées en mémoire (voir liveData). */
 export const LISTINGS_KEY = 'annonces';
 export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable()).filter(isDemo);
 
 /** Toutes les annonces d'une personne, vendues comprises. */
 export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> => {
-  const { data, error } = await selectWith(COLUMNS, ['stock', 'usd', 'details'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
+  const { data, error } = await selectWith(COLUMNS, ['stock', 'usd', 'details', 'moderation'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
   if (error) throw error;
   return data as unknown as Listing[];
 };
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
-  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details', 'moderation'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
   // 22P02 : l'adresse ne contient pas un identifiant valide.
   if (error && error.code !== '22P02') throw error;
   return (data ?? null) as unknown as Listing | null;
