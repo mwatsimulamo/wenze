@@ -74,11 +74,16 @@ export const listingPrice = (listing: Listing): string =>
 export const conditionLabel = (listing: Listing): string | null =>
   listing.category === 'service' || !listing.condition ? null : listing.condition === 'new' ? 'Neuf' : 'Occasion';
 
-/** Lien WhatsApp vers le vendeur, ou null si son numéro est absent ou incomplet. */
-export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string): string | null => {
-  // wa.me attend l'indicatif du pays : 0991234567 devient 243991234567.
-  const number = (listing.contact_whatsapp ?? '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=\d{9}$)/, '243');
-  if (number.length < 11) return null;
+/** Numéro au format wa.me, avec l'indicatif du pays : 0991234567 devient 243991234567. Null s'il est absent ou incomplet. */
+export const whatsAppNumber = (text: string | null | undefined): string | null => {
+  const number = (text ?? '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=\d{9}$)/, '243');
+  return number.length < 11 ? null : number;
+};
+
+/** Lien WhatsApp vers le vendeur, ou vers sa boutique si l'annonce n'a pas de numéro. */
+export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string, shopNumber?: string | null): string | null => {
+  const number = whatsAppNumber(listing.contact_whatsapp) ?? whatsAppNumber(shopNumber);
+  if (!number) return null;
   const text = `Bonjour, votre annonce « ${listing.title} » à ${listingPrice(listing)} est-elle encore disponible ? Je veux voir et vérifier avant de payer.\n${pageUrl}`;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 };

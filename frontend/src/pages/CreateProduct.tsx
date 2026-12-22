@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { accountKey } from '../utils/account';
+import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY } from '../utils/listings';
 import { forget } from '../utils/liveData';
 import { Dots } from '../components/uhakika/Loading';
@@ -104,23 +105,9 @@ const CreateProduct = () => {
     }
   };
 
-  const uploadImage = async (file: File): Promise<string | null> => {
+  const uploadPhoto = async (file: File): Promise<string | null> => {
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Math.random().toString(36).substring(2)}_${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
-
-      return data.publicUrl;
+      return await uploadImage(file);
     } catch (error) {
       console.error('Error uploading image:', error);
       toast.error('Erreur d\'upload', 'Impossible de télécharger l\'image. Réessayez.');
@@ -185,7 +172,7 @@ const CreateProduct = () => {
       let finalImageUrl = '';
 
       if (imageFile) {
-        const url = await uploadImage(imageFile);
+        const url = await uploadPhoto(imageFile);
         if (url) finalImageUrl = url;
         else {
           setLoading(false);

@@ -5,10 +5,12 @@ import Hero from '../components/uhakika/Hero';
 import { Mark } from '../components/uhakika/Logo';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
+import ShopCard from '../components/uhakika/ShopCard';
 import { BUTTON_MAIN, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
 import { fetchListings, Listing, LISTINGS_KEY } from '../utils/listings';
 import { useCached } from '../utils/liveData';
+import { fetchShops, SHOPS_KEY } from '../utils/shops';
 import { getRecentlyViewed } from '../utils/recentlyViewed';
 
 const STEPS = [
@@ -33,6 +35,11 @@ const Home = () => {
   const { data, failed } = useCached(LISTINGS_KEY, fetchListings);
   // Un titre de moins de 4 lettres vient presque toujours d'une annonce d'essai.
   const listings = useMemo<Listing[] | null>(() => data?.filter(({ title }) => title.trim().length >= 4) ?? null, [data]);
+  // Une boutique sans produit attend d'en avoir avant d'être mise en avant.
+  const shops = (useCached(SHOPS_KEY, fetchShops).data ?? [])
+    .map((shop) => ({ shop, count: listings?.filter((listing) => listing.seller_id === shop.owner_id).length ?? 0 }))
+    .filter(({ count }) => count > 0)
+    .slice(0, 4);
   const [guide, setGuide] = useState(CATEGORIES[0]);
 
   useEffect(() => { document.title = 'Uhakika, acheter et vendre à Goma'; }, []);
@@ -88,6 +95,16 @@ const Home = () => {
         </div>
       </section>
 
+      {shops.length > 0 && (
+        <section className="px-5 pb-12 lg:px-16 lg:pb-16">
+          <div className={WRAP}>
+            <h2 className={H2}>Boutiques</h2>
+            <div className={`${GRID} mt-6`}>{shops.map(({ shop, count }) => <ShopCard key={shop.id} shop={shop} count={count} />)}</div>
+            <Link to="/boutiques" className={`${BUTTON_MAIN} mt-9`}>Voir toutes les boutiques</Link>
+          </div>
+        </section>
+      )}
+
       <section className={`${SECTION} bg-sable`}>
         <div className={WRAP}>
           <h2 className={`${H2} max-w-[18ch]`}>L’argent sort de votre poche en dernier</h2>
@@ -140,7 +157,10 @@ const Home = () => {
           <Mark className="absolute -right-6 top-1/2 hidden h-[125%] -translate-y-1/2 text-white md:right-10 md:block md:h-[74%]" />
           <h2 className={`${TITLE} relative text-[clamp(32px,4vw,52px)] leading-[1.05]`}>Vendez sans commission</h2>
           <p className="relative mt-3 max-w-[40ch] text-[19px]">Prenez les photos, fixez votre prix, puis partagez l’annonce sur WhatsApp.</p>
-          <Link to="/products/new" className={`${BUTTON_LIGHT} relative mt-7`}>Publier une annonce</Link>
+          <div className="relative mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <Link to="/products/new" className={BUTTON_LIGHT}>Publier une annonce</Link>
+            <Link to="/ma-boutique" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">Ouvrir ma boutique</Link>
+          </div>
         </div>
       </section>
 

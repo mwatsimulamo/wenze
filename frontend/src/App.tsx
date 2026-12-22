@@ -7,7 +7,7 @@ import PublicLayout from './components/uhakika/PublicLayout';
 import {
   AdminProducts, AdminRewards, BlockchainProvider, CardanoOption, CreateProduct, Dashboard, EditProduct, ForgotPassword,
   Home, Layout, Leaderboard, ListingDetail, Listings, Login, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
-  ResetPassword, RewardsClaim, SellerProfile, Signup,
+  ResetPassword, RewardsClaim, SellerProfile, ShopForm, ShopPage, Shops, Signup,
 } from './utils/pages';
 import { ToastProvider } from './components/Toast';
 import { ExchangeRateProvider } from './context/ExchangeRateContext';
@@ -80,6 +80,9 @@ function App() {
                   <Route path="/" element={<Home />} />
                   <Route path="/annonces" element={<Listings />} />
                   <Route path="/annonces/:id" element={<ListingDetail />} />
+                  <Route path="/boutiques" element={<Shops />} />
+                  <Route path="/boutique/:slug" element={<ShopPage />} />
+                  <Route path="/ma-boutique" element={<ProtectedRoute><ShopForm /></ProtectedRoute>} />
                   <Route path="/cardano" element={<CardanoOption />} />
                 </Route>
 
