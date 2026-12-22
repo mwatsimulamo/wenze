@@ -156,7 +156,7 @@ const ResetPassword = () => {
             <div className="inline-flex items-center justify-center p-6 sm:p-8 bg-white/95 dark:bg-white/95 backdrop-blur-xl rounded-3xl border-2 border-white/50 shadow-[0_8px_32px_0_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.1)] mb-6 relative">
               {/* Glow effect */}
               <div className="absolute inset-0 bg-gradient-to-br from-violet-500/20 via-transparent to-fuchsia-500/20 rounded-3xl blur-xl -z-10" />
-              <img src="/logo.png" alt="Wenze" className="h-14 sm:h-16 w-auto drop-shadow-lg relative z-10" />
+              <img src="/uhakika.svg" alt="Uhakika" className="h-14 sm:h-16 w-auto drop-shadow-lg relative z-10" />
             </div>
 
             {!success ? (

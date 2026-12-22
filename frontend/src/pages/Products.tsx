@@ -300,7 +300,7 @@ const Products = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur rounded-full text-xs sm:text-sm text-violet-200 mb-3 sm:mb-4">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Marketplace Wenze</span>
+                <span>Marché Uhakika</span>
               </div>
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-1 sm:mb-2">
                 {t('products.title')}

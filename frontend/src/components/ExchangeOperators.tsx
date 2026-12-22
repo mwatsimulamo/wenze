@@ -76,8 +76,8 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
 
   const handleWhatsApp = (phone: string) => {
     const message = language === 'fr' 
-      ? 'Bonjour, je souhaite échanger des ADA contre des FC via WENZE.'
-      : 'Hujambo, nataka kubadilisha ADA na FC kupitia WENZE.';
+      ? 'Bonjour, je souhaite échanger des ADA contre des FC via Uhakika.'
+      : 'Hujambo, nataka kubadilisha ADA na FC kupitia Uhakika.';
     const url = `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
     window.open(url, '_blank');
   };

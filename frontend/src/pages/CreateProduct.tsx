@@ -15,6 +15,8 @@ const CreateProduct = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
   const NO_ESCROW_CATEGORIES = ['service', 'real_estate', 'auto'];
+  // Contact affiché à l'acheteur : obligatoire sans escrow, facultatif pour les téléphones.
+  const CONTACT_CATEGORIES = [...NO_ESCROW_CATEGORIES, 'electronics'];
   
   const [formData, setFormData] = useState({
     title: '',
@@ -59,7 +61,7 @@ const CreateProduct = () => {
       if (value !== 'other') {
         newData.custom_category = '';
       }
-      if (!NO_ESCROW_CATEGORIES.includes(value)) {
+      if (!CONTACT_CATEGORIES.includes(value)) {
         newData.contact_whatsapp = '';
         newData.contact_email = '';
       }
@@ -248,8 +250,8 @@ const CreateProduct = () => {
         // (ne pas les envoyer du tout si la catégorie n'est pas fashion)
       }
 
-      // Ajouter les contacts pour les catégories sans escrow
-      if (NO_ESCROW_CATEGORIES.includes(formData.category)) {
+      // Ajouter les contacts visibles par l'acheteur
+      if (CONTACT_CATEGORIES.includes(formData.category)) {
         if (formData.contact_whatsapp?.trim()) {
           productData.contact_whatsapp = formData.contact_whatsapp.trim();
         }
@@ -684,13 +686,13 @@ const CreateProduct = () => {
             )}
 
             {/* Champs de contact - Compact avec layout 2 colonnes */}
-            {NO_ESCROW_CATEGORIES.includes(formData.category) && (
+            {CONTACT_CATEGORIES.includes(formData.category) && (
               <div className="p-3.5 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
                 <div className="flex items-start gap-2 text-green-700 dark:text-green-400">
                   <Phone className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="font-semibold text-xs">Informations de contact</p>
-                    <p className="text-[10px] text-green-600 dark:text-green-500 mt-0.5">Au moins un moyen de contact est obligatoire</p>
+                    <p className="text-[10px] text-green-600 dark:text-green-500 mt-0.5">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif. Pour un téléphone, WhatsApp permet aux acheteurs de vous écrire. Le numéro sera visible par tous.'}</p>
                   </div>
                 </div>
 
@@ -726,10 +728,10 @@ const CreateProduct = () => {
                   </div>
                 </div>
 
-                <p className="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-2 rounded-lg flex items-start gap-1.5">
+                {NO_ESCROW_CATEGORIES.includes(formData.category) && (<p className="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-2 rounded-lg flex items-start gap-1.5">
                   <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-0.5" />
                   <span>Cette catégorie n'utilise pas l'escrow. Les acheteurs vous contacteront directement.</span>
-                </p>
+                </p>)}
               </div>
             )}
           </div>
