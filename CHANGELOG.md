@@ -25,6 +25,8 @@ Première version numérotée. Wenze devient Uhakika, un marché pour tous les p
 - Connexion, inscription et espace personnel refaits, avec des messages clairs
 
 ### Administration
+- Interface séparée du marché, avec sa propre fenêtre de connexion, un menu et une recherche
+- Repérage automatique des annonces qui ressemblent à des essais, et conseils pour faire grandir le marché
 - Espace pour traiter les signalements, masquer une annonce, suspendre un compte et suivre les visites de boutiques
 - Le vendeur lit la raison, corrige son annonce et demande une nouvelle vérification
 - Journal de toutes les décisions

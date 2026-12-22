@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppSkeleton, PageSkeleton } from './components/uhakika/Loading';
 import PublicLayout from './components/uhakika/PublicLayout';
 import {
-  Admin, AdminRewards, BlockchainProvider, CardanoOption, Cart, CollectionPage, CreateProduct, Dashboard, EditProduct, ForgotPassword,
+  Admin, BlockchainProvider, CardanoOption, Cart, CollectionPage, CreateProduct, Dashboard, EditProduct, ForgotPassword,
   Home, Layout, Leaderboard, ListingDetail, Listings, Login, MyCollections, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
   ResetPassword, RewardsClaim, SellerProfile, ShopForm, ShopPage, Shops, Signup,
 } from './utils/pages';
@@ -93,6 +93,9 @@ function App() {
                 <Route path="/telephones/:id" element={<ToListing />} />
                 <Route path="/products" element={<Navigate to="/annonces" replace />} />
                 {/* All other pages with Layout */}
+                {/* L'équipe a sa propre interface, sans rien du marché. */}
+                <Route path="/admin/*" element={<Admin />} />
+
                 <Route path="/*" element={
                   <WaitForAuth>
                   <BlockchainProvider>
@@ -138,17 +141,6 @@ function App() {
                         <Route path="/orders/:id" element={
                           <ProtectedRoute>
                             <OrderDetail />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/admin" element={
-                          <ProtectedRoute>
-                            <Admin />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/admin/products" element={<Navigate to="/admin?vue=annonces" replace />} />
-                        <Route path="/admin/rewards" element={
-                          <ProtectedRoute>
-                            <AdminRewards />
                           </ProtectedRoute>
                         } />
                       </Routes>
