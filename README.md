@@ -66,7 +66,8 @@ Migrations escrow / codes secrets importantes :
 - `mark_release_code_used_only_after_onchain_success.sql`
 - `expire_stale_escrows_testnet.sql` (support applicatif testnet)
 - `restrict_expire_stale_escrows_testnet.sql` (à exécuter juste après : réserve la fonction au backend)
-- `harden_access_control.sql` (à exécuter en dernier, après la mise en ligne du frontend correspondant : protège les emails, les droits admin, les commandes et les notes)
+- `harden_access_control.sql` (à exécuter après la mise en ligne du frontend correspondant : protège les emails, les droits admin, les commandes et les notes)
+- `harden_rewards_and_messages.sql` (à exécuter en dernier, après la mise en ligne du frontend correspondant : protège les points WZP, les réclamations et les messages)
 
 ### 2. Configuration Demeter (Preprod)
 
@@ -144,7 +145,7 @@ Accessible sur `http://localhost:5173`
 5. **Produit** : reste visible en escrow pendant le lock ; revient `available` si refund
 
 ### Système de Points WZP
-- Distribution après transaction réelle réussie
+- Points attribués par la base, une seule fois, quand la commande est terminée
 - Solde visible dans le profil
 
 ### Messagerie

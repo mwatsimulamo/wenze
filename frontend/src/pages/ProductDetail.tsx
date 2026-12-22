@@ -6,7 +6,6 @@ import { useToast } from '../components/Toast';
 import { prepareAdaPayment } from '../blockchain/prepareAdaPayment';
 import { convertADAToFC, convertFCToADA, formatFC, formatADA } from '../utils/currencyConverter';
 import { useBlockchain } from '../context/BlockchainContext';
-import { distributeWZPAfterTransaction } from '../utils/distributeWZP';
 import ImageGallery from '../components/ImageGallery';
 import ProductCard from '../components/ProductCard';
 import { 
@@ -349,21 +348,6 @@ const ProductDetail = () => {
         // Ne pas bloquer le flux si la mise à jour du produit échoue, mais logger l'erreur
       } else {
         console.log('✅ Produit marqué en cours d’escrow:', product.id);
-      }
-
-      // Distribuer les WZP uniquement pour les transactions RÉELLES réussies
-      if (paymentPrep.status === 'success' && !paymentPrep.txHash.startsWith('simulated_')) {
-        const wzpResult = await distributeWZPAfterTransaction(
-          orderData.id,
-          user.id,
-          product.seller_id,
-          currentPriceInADA
-        );
-        
-        if (wzpResult.success && wzpResult.buyerWZP) {
-          console.log(`✅ ${wzpResult.buyerWZP.toFixed(2)} WZP distribués pour cette transaction réelle`);
-          toast.success('WZP distribués !', `${wzpResult.buyerWZP.toFixed(2)} WZP ont été attribués pour cette transaction.`);
-        }
       }
 
       // Afficher le résultat de la transaction (seulement si succès, car les erreurs sont déjà gérées plus haut)
