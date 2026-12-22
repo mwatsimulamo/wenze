@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../utils/checkAdmin';
 import { fetchListings, LISTINGS_KEY } from '../utils/listings';
 import { forget, useCached } from '../utils/liveData';
+import { deliveryLabel, paymentNames, termsReady } from '../utils/terms';
 import { whatsAppShareUrl } from '../utils/share';
 import { fetchShop, setShopVisited, Shop, shopMessage, SHOPS_KEY, shopUrl, shopWhatsAppUrl } from '../utils/shops';
 
@@ -86,6 +87,7 @@ const ShopPage = () => {
                     <Link to="/ma-boutique" className={BUTTON_OUTLINE}>Modifier</Link>
                     <Link to="/products/new" className={BUTTON_OUTLINE}>Ajouter un produit</Link>
                   </div>
+                  {termsReady() && !shop.payments && <p className="mt-5 rounded-[14px] bg-sable p-4"><strong className="block">Dites comment on peut vous payer</strong>Ajoutez aussi la livraison si vous en faites. <Link to="/ma-boutique" className="font-semibold underline underline-offset-4">Compléter ma boutique</Link></p>}
                   <p className="mt-3 text-gris">Le message contient votre boutique et vos 6 derniers produits, chacun avec son lien.</p>
                 </>
               ) : (
@@ -103,6 +105,7 @@ const ShopPage = () => {
                   {shop.addresses.map((address) => <dd key={address}><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, Goma`)}`} target="_blank" rel="noopener noreferrer" className={LINK}>{address}</a></dd>)}</div>
               )}
               {shop.hours && <div><dt className="font-bold">Horaires</dt><dd>{shop.hours}</dd></div>}
+              {shop.payments && <div><dt className="font-bold">Paiement et livraison</dt><dd>{paymentNames(shop)}</dd><dd>{deliveryLabel(shop)}</dd></div>}
               {shop.phones.length + (shop.email ? 1 : 0) > 0 && (
                 <div><dt className="font-bold">Contacts</dt>
                   {shop.phones.map((phone) => <dd key={phone}><a href={`tel:${phone.replace(/\s/g, '')}`} className={LINK}>{phone}</a></dd>)}

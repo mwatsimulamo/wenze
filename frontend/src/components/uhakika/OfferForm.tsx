@@ -7,7 +7,7 @@ import { Dots } from './Loading';
 import { BUTTON_MAIN, TITLE } from './styles';
 
 /** Écrire au vendeur sur le site, avec un prix. Marche même s'il n'a pas indiqué de WhatsApp. */
-const OfferForm = ({ listing }: { listing: Listing }) => {
+const OfferForm = ({ listing, choice }: { listing: Listing; choice: string }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const returnState = useReturnState();
@@ -25,7 +25,7 @@ const OfferForm = ({ listing }: { listing: Listing }) => {
     setSending(true);
     setError('');
     try {
-      navigate(`/orders/${await sendOffer(listing, user.id, amount)}`);
+      navigate(`/orders/${await sendOffer(listing, user.id, amount, choice)}`);
     } catch (cause) {
       console.error('Proposition non envoyée :', cause);
       setError('Votre message n’est pas parti. Vérifiez votre connexion, puis réessayez.');

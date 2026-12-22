@@ -7,6 +7,7 @@ import { CATEGORIES, categoryOf } from '../utils/categories';
 import { fetchListings, LISTINGS_KEY, listingPriceFC } from '../utils/listings';
 import { useCached } from '../utils/liveData';
 import { closestListings, parseQuery, searchListings } from '../utils/search';
+import { PAYMENTS } from '../utils/terms';
 import { formatFC } from '../utils/currencyConverter';
 
 const FIELD = 'mt-1.5 min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 placeholder:text-gris focus:border-basalte focus:outline-none';
@@ -16,6 +17,8 @@ const Listings = () => {
   const query = params.get('q') ?? '';
   const category = CATEGORIES.find(({ id }) => id === params.get('categorie'));
   const condition = params.get('etat') ?? '';
+  const payment = PAYMENTS.find(({ id }) => id === params.get('paiement'))?.id;
+  const delivery = params.get('livraison') === 'oui';
   const sort = params.get('tri') ?? '';
   const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
 
@@ -32,22 +35,24 @@ const Listings = () => {
   const results = useMemo(() => {
     const found = searchListings(listings ?? [], query).filter((item) =>
       (!category || categoryOf(item).id === category.id)
-      && (!condition || item.condition === condition));
+      && (!condition || item.condition === condition)
+      && (!payment || item.terms?.payments?.includes(payment))
+      && (!delivery || item.terms?.delivery));
     if (sort === 'prix') found.sort((a, b) => listingPriceFC(a) - listingPriceFC(b));
     if (sort === 'prix-haut') found.sort((a, b) => listingPriceFC(b) - listingPriceFC(a));
     return found;
-  }, [listings, query, category, condition, sort]);
+  }, [listings, query, category, condition, payment, delivery, sort]);
 
   const { min, max } = parseQuery(query);
   const closest = results.length === 0 && query ? closestListings(listings ?? [], query) : [];
-  const filtered = Boolean(query || category || condition);
+  const filtered = Boolean(query || category || condition || payment || delivery);
 
   return (
     <section className={SECTION}>
       <div className={WRAP}>
         <h1 className={`${TITLE} text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>{heading}</h1>
 
-        <div className="mt-7 grid gap-4 grid-cols-2 sm:grid-cols-3">
+        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <label className="col-span-2 block font-medium sm:col-span-1">
             Catégorie
             <select value={category?.id ?? ''} onChange={(event) => setFilter('categorie', event.target.value)} className={FIELD}>
@@ -61,6 +66,20 @@ const Listings = () => {
               <option value="">Tous</option>
               <option value="new">Neuf</option>
               <option value="used">Occasion</option>
+            </select>
+          </label>
+          <label className="block font-medium">
+            Paiement
+            <select value={payment ?? ''} onChange={(event) => setFilter('paiement', event.target.value)} className={FIELD}>
+              <option value="">Tous</option>
+              {PAYMENTS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label className="block font-medium">
+            Livraison
+            <select value={delivery ? 'oui' : ''} onChange={(event) => setFilter('livraison', event.target.value)} className={FIELD}>
+              <option value="">Avec ou sans</option>
+              <option value="oui">Possible</option>
             </select>
           </label>
           <label className="block font-medium">

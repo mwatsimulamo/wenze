@@ -1,8 +1,11 @@
 import { supabase } from '../lib/supabase';
 import { categoryOf } from './categories';
 import { convertADAToFC, convertFCToADA, formatFC } from './currencyConverter';
+import { load } from './liveData';
+import { fetchShops, SHOPS_KEY } from './shops';
+import { selectWithTerms, Terms, termsOf } from './terms';
 
-export interface Listing {
+export interface Listing extends Partial<Terms> {
   id: string;
   title: string;
   description: string | null;
@@ -21,6 +24,8 @@ export interface Listing {
   status: string;
   seller_id: string;
   created_at: string;
+  /** Conditions réelles, boutique comprise. Remplies par les listes. */
+  terms?: Terms | null;
   seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
 }
 
@@ -35,14 +40,19 @@ export const isDemo = (item: { title?: string | null }): boolean =>
   /^\s*d[ée]mo(nstration)?(?!\p{L})/iu.test(item.title ?? '');
 
 const fetchAvailable = async (): Promise<Listing[]> => {
-  const { data, error } = await supabase
-    .from('products')
-    .select(COLUMNS)
-    .eq('status', 'available')
-    .order('created_at', { ascending: false })
-    .limit(500);
+  const [{ data, error }, shops] = await Promise.all([
+    selectWithTerms(COLUMNS, (columns) => supabase
+      .from('products')
+      .select(columns)
+      .eq('status', 'available')
+      .order('created_at', { ascending: false })
+      .limit(500)),
+    // Sans les boutiques, les annonces restent utiles.
+    load(SHOPS_KEY, fetchShops).catch(() => []),
+  ]);
   if (error) throw error;
-  return data as unknown as Listing[];
+  const shopOf = new Map(shops.map((shop) => [shop.owner_id, shop]));
+  return (data as unknown as Listing[]).map((item) => ({ ...item, terms: termsOf(item, shopOf.get(item.seller_id)) }));
 };
 
 export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
@@ -58,7 +68,7 @@ export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> 
 };
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
-  const { data, error } = await supabase.from('products').select(COLUMNS).eq('id', id).maybeSingle();
+  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
   // 22P02 : l'adresse ne contient pas un identifiant valide.
   if (error && error.code !== '22P02') throw error;
   return (data ?? null) as unknown as Listing | null;
@@ -81,15 +91,15 @@ export const whatsAppNumber = (text: string | null | undefined): string | null =
 };
 
 /** Lien WhatsApp vers le vendeur, ou vers sa boutique si l'annonce n'a pas de numéro. */
-export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string, shopNumber?: string | null): string | null => {
+export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string, shopNumber?: string | null, choice = ''): string | null => {
   const number = whatsAppNumber(listing.contact_whatsapp) ?? whatsAppNumber(shopNumber);
   if (!number) return null;
-  const text = `Bonjour, votre annonce « ${listing.title} » à ${listingPrice(listing)} est-elle encore disponible ? Je veux voir et vérifier avant de payer.\n${pageUrl}`;
+  const text = `Bonjour, votre annonce « ${listing.title} » à ${listingPrice(listing)} est-elle encore disponible ? Je veux voir et vérifier avant de payer.${choice && ` ${choice}`}\n${pageUrl}`;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 };
 
 /** Envoie une proposition au vendeur et renvoie l'identifiant de la conversation. */
-export const sendOffer = async (listing: Listing, buyerId: string, priceFC: number): Promise<string> => {
+export const sendOffer = async (listing: Listing, buyerId: string, priceFC: number, choice = ''): Promise<string> => {
   const priceADA = convertFCToADA(priceFC);
   const { data, error } = await supabase
     .from('orders')
@@ -110,7 +120,7 @@ export const sendOffer = async (listing: Listing, buyerId: string, priceFC: numb
   const { error: messageError } = await supabase.from('messages').insert([{
     order_id: data.id,
     sender_id: buyerId,
-    content: `Bonjour, je suis intéressé(e) par « ${listing.title} » à ${formatFC(priceFC)} FC. Je veux voir et vérifier avant de payer.`,
+    content: `Bonjour, je suis intéressé(e) par « ${listing.title} » à ${formatFC(priceFC)} FC. Je veux voir et vérifier avant de payer.${choice && ` ${choice}`}`,
   }]);
   if (messageError) console.error('Message non envoyé :', messageError);
   return data.id;

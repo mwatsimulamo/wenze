@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import { Dots, PageSkeleton } from '../components/uhakika/Loading';
+import TermsFields from '../components/uhakika/TermsFields';
 import { BUTTON_MAIN, BUTTON_OUTLINE, TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { uploadImage } from '../utils/images';
-import { whatsAppNumber } from '../utils/listings';
+import { LISTINGS_KEY, whatsAppNumber } from '../utils/listings';
+import { DEFAULT_TERMS, Terms, termsReady } from '../utils/terms';
 import { forget, useCached } from '../utils/liveData';
 import { cleanGroupUrl, fetchShopOf, saveShop, Shop, shopOfKey, SHOPS_KEY } from '../utils/shops';
 
@@ -44,6 +46,9 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
   const [phones, setPhones] = useState(orOneEmpty(shop?.phones));
   const [groups, setGroups] = useState(shop?.whatsapp_groups.length ? shop.whatsapp_groups : [{ name: '', url: '' }]);
   const [logo, setLogo] = useState<{ file: File; url: string } | null>(null);
+  const [terms, setTerms] = useState<Terms>(shop?.payments
+    ? { payments: shop.payments, delivery: shop.delivery, delivery_fee_fc: shop.delivery_fee_fc, delivery_area: shop.delivery_area }
+    : DEFAULT_TERMS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -57,6 +62,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
     if (!filled(addresses).length) return 'Ajoutez au moins une adresse : les acheteurs doivent savoir où voir les produits.';
     if (!whatsAppNumber(whatsapp) || !/^[0-9+ ]{9,20}$/.test(whatsapp.trim())) return 'Vérifiez le numéro WhatsApp. Exemple : 0991 234 567.';
     if (filled(phones).some((phone) => !/^[0-9+ ]{9,20}$/.test(phone))) return 'Un numéro de téléphone n’est pas correct. Écrivez seulement des chiffres.';
+    if (!terms.payments?.length) return 'Choisissez au moins un moyen de paiement.';
     const wrong = groups.find((group) => group.url.trim() && !cleanGroupUrl(group.url));
     if (wrong) return 'Un lien de groupe n’est pas correct. Il doit commencer par https://chat.whatsapp.com/';
     if (groups.some((group) => group.name.trim() && !group.url.trim())) return 'Ajoutez le lien d’invitation du groupe, ou effacez son nom.';
@@ -81,8 +87,9 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
         email: email.trim() || null,
         whatsapp_groups: groups.filter((group) => group.url.trim()).map((group, i) => ({ name: group.name.trim() || `le groupe ${i + 1}`, url: cleanGroupUrl(group.url)! })),
         hours: hours.trim() || null,
+        ...terms,
       }, shop);
-      [SHOPS_KEY, shopOfKey(userId), `boutique-${saved.slug}`].forEach(forget);
+      [SHOPS_KEY, LISTINGS_KEY, shopOfKey(userId), `boutique-${saved.slug}`].forEach(forget);
       navigate(`/boutique/${saved.slug}`);
     } catch (cause) {
       console.error('Boutique non enregistrée :', cause);
@@ -114,6 +121,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
         <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={3} placeholder="Chaussures et sacs pour femmes, neufs et occasion" className={FIELD} />
       </label>
       <Lines legend="Adresses" hint="Écrivez l’avenue, le quartier et un repère connu." values={addresses} onChange={setAddresses} max={5} add="Ajouter une adresse" placeholder="Av. du Commerce, à côté de la pharmacie" />
+      {termsReady() && <TermsFields value={terms} onChange={setTerms} />}
       <label className={LABEL}>Horaires <span className="font-normal text-gris">(facultatif)</span>
         <input value={hours} onChange={(event) => setHours(event.target.value)} maxLength={120} placeholder="Lundi à samedi, 8 h à 18 h" className={FIELD} />
       </label>
