@@ -11,6 +11,7 @@ import { CategoryBar, NAV_BAR, NAV_LINK, TopBar } from "./uhakika/SiteChrome";
 import { SoonBadge } from "./uhakika/Badges";
 import ExchangeOperators from "./ExchangeOperators";
 import { logger } from "../utils/logger";
+import { useIsAdmin } from "../hooks/useIsAdmin";
 import { useMessageNotifications } from "../hooks/useMessageNotifications";
 
 const PANEL_BUTTON = "inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 px-4 font-semibold";
@@ -19,6 +20,7 @@ const pressed = (on: boolean) => `${PANEL_BUTTON} ${on ? "border-white bg-white 
 /** Haut de page du compte : le même que le marché, avec les liens de la personne et ses réglages. */
 const Navbar = () => {
   const { user, signOut } = useAuth();
+  const admin = useIsAdmin(user?.id);
   const { theme, toggleTheme } = useTheme();
   const { language, setLanguage } = useLanguage();
   const { wallet: connectedWallet, connectWallet, disconnectWallet } = useBlockchain();
@@ -209,6 +211,7 @@ const Navbar = () => {
     { to: "/orders", name: "Mes échanges", count: notificationCount },
     { to: "/ma-boutique", name: "Ma boutique" },
     { to: "/profile", name: "Mon profil" },
+    ...(admin ? [{ to: "/admin", name: "Administration" }] : []),
   ];
 
   return (

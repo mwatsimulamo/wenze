@@ -13,6 +13,7 @@ Première version numérotée. Wenze devient Uhakika, un marché pour tous les p
 - Carte, marchés de Goma et contact direct du vendeur sur WhatsApp
 - Liste de contrôle à suivre avant de payer en cash ou par mobile money
 - Panier rangé par boutique
+- Bouton « Signaler cette annonce », avec ou sans compte
 
 ### Vendre
 - Publication gratuite, avec un formulaire adapté à chaque catégorie
@@ -23,7 +24,14 @@ Première version numérotée. Wenze devient Uhakika, un marché pour tous les p
 - Nouvelle marque, nouvelle page d'accueil et vidéo de présentation en français
 - Connexion, inscription et espace personnel refaits, avec des messages clairs
 
+### Administration
+- Espace pour traiter les signalements, masquer une annonce, suspendre un compte et suivre les visites de boutiques
+- Le vendeur lit la raison, corrige son annonce et demande une nouvelle vérification
+- Journal de toutes les décisions
+- L'ancienne page de suppression des produits est retirée : elle annonçait une réussite sans rien supprimer
+
 ### Sécurité
+- Droits d'administration vérifiés par la base de données
 - Profils, commandes, notes, messages et points mieux protégés dans la base de données
 - Contrat escrow corrigé contre la double satisfaction et les faux paiements
 

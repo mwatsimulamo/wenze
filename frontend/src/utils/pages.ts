@@ -22,7 +22,7 @@ const loaders = {
   SellerProfile: () => import('../pages/SellerProfile'),
   Orders: () => import('../pages/Orders'),
   OrderDetail: () => import('../pages/OrderDetail'),
-  AdminProducts: () => import('../pages/AdminProducts'),
+  Admin: () => import('../pages/Admin'),
   AdminRewards: () => import('../pages/AdminRewards'),
   EditProduct: () => import('../pages/EditProduct'),
   Leaderboard: () => import('../pages/Leaderboard'),
@@ -54,7 +54,7 @@ export const ProductDetail = lazy(loaders.ProductDetail);
 export const SellerProfile = lazy(loaders.SellerProfile);
 export const Orders = lazy(loaders.Orders);
 export const OrderDetail = lazy(loaders.OrderDetail);
-export const AdminProducts = lazy(loaders.AdminProducts);
+export const Admin = lazy(loaders.Admin);
 export const AdminRewards = lazy(loaders.AdminRewards);
 export const EditProduct = lazy(loaders.EditProduct);
 export const Leaderboard = lazy(loaders.Leaderboard);
@@ -84,6 +84,7 @@ const ACCOUNT: [RegExp, () => Promise<unknown>][] = [
   [/^\/products\/new$/, loaders.CreateProduct],
   [/^\/products\/[^/]+\/edit$/, loaders.EditProduct],
   [/^\/seller\/[^/]+$/, loaders.SellerProfile],
+  [/^\/admin$/, loaders.Admin],
   [/^\/leaderboard$/, loaders.Leaderboard],
 ];
 

@@ -9,6 +9,8 @@ const GROUPS = {
   place: { columns: 'market, lat, lng', ready: true },
   /** add_listing_details.sql */
   details: { columns: 'details', ready: true },
+  /** create_moderation.sql */
+  moderation: { columns: 'hidden_at, hidden_reason, review_requested_at', ready: true },
 };
 export type ColumnGroup = keyof typeof GROUPS;
 

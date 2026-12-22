@@ -77,7 +77,7 @@ export const nextAction = (order: Order, userId: string): string | null => {
 
 /** Ce qui manque à une annonce en ligne pour que les acheteurs répondent. */
 export const listingAdvice = (listing: Listing): string | null => {
-  if (listing.status !== 'available') return null;
+  if (listing.status !== 'available' || listing.hidden_at) return null;
   if (!listing.image_url) return 'Ajoutez une photo';
   if (!listing.contact_whatsapp) return 'Ajoutez votre numéro WhatsApp';
   return null;

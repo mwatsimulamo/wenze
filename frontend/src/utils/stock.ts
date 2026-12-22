@@ -11,7 +11,7 @@ export const quantityOf = (listing: Pick<Listing, 'quantity'>): number => listin
 /** Demande à la base quelles colonnes facultatives elle connaît. Vrai si elle suit les quantités. */
 export const STOCK_KEY = 'colonnes-stock';
 export const checkStock = async (): Promise<boolean> => {
-  const { error } = await selectWith('id', ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).limit(1));
+  const { error } = await selectWith('id', ['terms', 'stock', 'usd', 'place', 'details', 'moderation'], (columns) => supabase.from('products').select(columns).limit(1));
   if (error) throw error;
   return hasColumns('stock');
 };
@@ -21,7 +21,7 @@ const daysLeft = (listing: Listing): number =>
 /** L'annonce a quitté les listes : le vendeur ne l'a pas confirmée depuis 30 jours. */
 export const isExpired = (listing: Listing): boolean => listing.status === 'available' && daysLeft(listing) <= 0;
 /** À confirmer par le vendeur, dès la dernière semaine. */
-export const needsConfirmation = (listing: Listing): boolean => listing.status === 'available' && daysLeft(listing) <= 7;
+export const needsConfirmation = (listing: Listing): boolean => listing.status === 'available' && !listing.hidden_at && daysLeft(listing) <= 7;
 
 // La base remplace cette date par « dans 30 jours » : il suffit qu'elle change.
 const renewed = (): Change => (hasColumns('stock') ? { online_until: new Date().toISOString() } : {});

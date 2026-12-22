@@ -12,6 +12,8 @@ import { detailFacts } from '../utils/details';
 import { addToCart, cartTotal, useCart } from '../utils/cart';
 import { isExpired, quantityOf } from '../utils/stock';
 import OfferForm from '../components/uhakika/OfferForm';
+import HiddenNotice from '../components/uhakika/HiddenNotice';
+import ReportBox from '../components/uhakika/ReportBox';
 import ShareBox, { CopyLink } from '../components/uhakika/ShareBox';
 import { ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
 import { fetchShopOf, Shop, shopOfKey } from '../utils/shops';
@@ -22,6 +24,7 @@ import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../
 import { supabase } from '../lib/supabase';
 import { accountKey } from '../utils/account';
 import { categoryOf } from '../utils/categories';
+import { hasColumns } from '../utils/columns';
 import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, LISTINGS_KEY, listingPrice, listingPriceFC, sellerWhatsAppUrl, similarListings } from '../utils/listings';
 import { forget, load, peek } from '../utils/liveData';
 import { rememberViewed } from '../utils/recentlyViewed';
@@ -67,7 +70,7 @@ const OwnerActions = ({ listing, onChange }: { listing: Listing; onChange: (chan
   return (
     <>
       <Link to={`/products/${listing.id}/edit`} className={`${BUTTON_MAIN} flex-[1_1_100%]`}>Modifier mon annonce</Link>
-      <StockActions listing={listing} onChange={onChange} />
+      {!listing.hidden_at && <StockActions listing={listing} onChange={onChange} />}
       <button type="button" onClick={handleDelete} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Supprimer</button>
       {error && <p role="alert" className="w-full font-semibold">{error}</p>}
     </>
@@ -130,7 +133,7 @@ const ListingDetail = () => {
   if (isDemo(listing) && !isOwner) return <Navigate to={`/annonces/${listing.id}/cardano`} replace />;
 
   const pageUrl = `${window.location.origin}/annonces/${listing.id}`;
-  const available = listing.status === 'available';
+  const available = listing.status === 'available' && !listing.hidden_at;
   const terms = termsOf(listing, shop);
   const chosen = terms && (payment && terms.payments!.includes(payment) ? payment : terms.payments![0]);
   const delivered = Boolean(terms?.delivery && wantsDelivery);
@@ -154,6 +157,7 @@ const ListingDetail = () => {
     <>
       <section className="px-5 pb-14 pt-6 lg:px-16 lg:pt-8">
         <div className={WRAP}>
+          {isOwner && listing.hidden_at && <div className="mb-6"><HiddenNotice listing={listing} onChange={(change) => setListing({ ...listing, ...change })} /></div>}
           {isOwner && available && <ShareBox listing={listing} place={shop ? [shop.name, shop.addresses[0]].filter(Boolean).join(', ') : null} published={published} />}
           <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
             <ListingPhoto listing={listing} alt={`Photo de l’annonce : ${listing.title}`} className="aspect-square rounded-[22px] sm:aspect-[4/3] lg:sticky lg:top-36 lg:aspect-square" />
@@ -222,6 +226,7 @@ const ListingDetail = () => {
                   <SoonBadge /><Link to="/cardano" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Paiement protégé sur Cardano</Link>
                 </p>
               )}
+              {canContact && hasColumns('moderation') && <ReportBox key={listing.id} listingId={listing.id} />}
             </div>
           </div>
         </div>
