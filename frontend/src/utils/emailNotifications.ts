@@ -4,28 +4,20 @@
 
 import { supabase } from '../lib/supabase';
 
-export interface RewardNotificationData {
-  email: string;
-  userName: string;
-  rewardAmount: number;
-  txHash?: string;
-  month: number;
-  year: number;
-}
-
 /**
  * Envoie une notification par email lorsqu'une récompense est envoyée
- * @param data - Données de la notification
+ * La fonction serveur lit elle-même l'email et le montant dans la base.
+ * @param claimId - ID de la réclamation, déjà au statut « sent »
  * @returns Succès ou échec
  */
 export const sendRewardNotification = async (
-  data: RewardNotificationData
+  claimId: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
     // Option 1: Utiliser une Edge Function Supabase (recommandé pour la production)
     try {
       const { data: result, error } = await supabase.functions.invoke('send-reward-notification', {
-        body: data,
+        body: { claimId },
       });
 
       if (error) {
@@ -35,7 +27,7 @@ export const sendRewardNotification = async (
       }
 
       if (result?.success) {
-        console.log('✅ Notification email envoyée avec succès à', data.email);
+        console.log('✅ Notification email envoyée avec succès');
         return { success: true };
       }
 
@@ -67,36 +59,3 @@ export const sendRewardNotification = async (
     };
   }
 };
-
-/**
- * Envoie des notifications pour plusieurs récompenses
- * @param notifications - Array de données de notification
- * @returns Résultats de l'envoi
- */
-export const sendBulkRewardNotifications = async (
-  notifications: RewardNotificationData[]
-): Promise<{ success: boolean; sent: number; failed: number; errors?: string[] }> => {
-  let sent = 0;
-  let failed = 0;
-  const errors: string[] = [];
-
-  for (const notification of notifications) {
-    const result = await sendRewardNotification(notification);
-    if (result.success) {
-      sent++;
-    } else {
-      failed++;
-      if (result.error) {
-        errors.push(`${notification.email}: ${result.error}`);
-      }
-    }
-  }
-
-  return {
-    success: failed === 0,
-    sent,
-    failed,
-    errors: errors.length > 0 ? errors : undefined,
-  };
-};
-

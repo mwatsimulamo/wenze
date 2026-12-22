@@ -69,6 +69,9 @@ La fonction est appelée **automatiquement** depuis le frontend quand :
 
 **Aucune action manuelle nécessaire !**
 
+La fonction reçoit seulement `claimId`. Elle vérifie que l'appelant est admin, puis lit
+l'email, le montant et la transaction dans la base. La réclamation doit être au statut `sent`.
+
 ## 🧪 Tester
 
 1. Envoyez une récompense depuis `/admin/rewards`

@@ -9,6 +9,15 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const jsonResponse = (body: unknown, status: number) =>
+  new Response(JSON.stringify(body), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status,
+  })
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -16,18 +25,59 @@ serve(async (req) => {
   }
 
   try {
-    // Récupérer les paramètres de la requête
-    const { email, userName, rewardAmount, txHash, month, year } = await req.json()
-
-    if (!email) {
-      throw new Error('Email requis')
-    }
-
     // Créer le client Supabase avec les clés d'admin
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
+
+    // Réservé aux administrateurs. La clé publique du site ne suffit pas :
+    // il faut la session d'un utilisateur dont le profil est admin.
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+    const { data: auth } = await supabaseAdmin.auth.getUser(token)
+    if (!auth?.user) {
+      return jsonResponse({ success: false, error: 'Connexion requise' }, 401)
+    }
+
+    const { data: caller } = await supabaseAdmin
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', auth.user.id)
+      .maybeSingle()
+    if (caller?.is_admin !== true) {
+      return jsonResponse({ success: false, error: 'Accès réservé aux administrateurs' }, 403)
+    }
+
+    // Le contenu de l'email vient de la base, jamais de la requête
+    const { claimId } = await req.json()
+    if (typeof claimId !== 'string') {
+      return jsonResponse({ success: false, error: 'claimId requis' }, 400)
+    }
+
+    const { data: claim, error: claimError } = await supabaseAdmin
+      .from('wzp_rewards_claims')
+      .select('user_id, month, year, reward_ada, tx_hash, profiles:user_id(full_name, username)')
+      .eq('id', claimId)
+      .eq('status', 'sent')
+      .maybeSingle()
+    if (claimError) throw claimError
+    if (!claim) {
+      return jsonResponse({ success: false, error: 'Récompense envoyée introuvable' }, 404)
+    }
+
+    const { data: recipient, error: recipientError } =
+      await supabaseAdmin.auth.admin.getUserById(claim.user_id)
+    if (recipientError) throw recipientError
+    const email = recipient.user?.email
+    if (!email) {
+      throw new Error('Email introuvable pour cet utilisateur')
+    }
+
+    const { month, year } = claim
+    const profile = claim.profiles as { full_name?: string; username?: string } | null
+    const userName = escapeHtml(profile?.full_name || profile?.username || 'Utilisateur')
+    const rewardAmount = Number(claim.reward_ada)
+    const txHash = escapeHtml(claim.tx_hash ?? '')
 
     // Nom du mois en français
     const monthNames = [
@@ -56,7 +106,7 @@ serve(async (req) => {
   </div>
   
   <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; border: 1px solid #e0e0e0;">
-    <p style="font-size: 16px;">Bonjour ${userName || 'Utilisateur'},</p>
+    <p style="font-size: 16px;">Bonjour ${userName},</p>
     
     <p style="font-size: 16px;">
       Nous sommes heureux de vous informer que votre récompense mensuelle WZP pour <strong>${monthName} ${year}</strong> a été envoyée avec succès !
