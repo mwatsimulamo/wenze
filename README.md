@@ -66,6 +66,7 @@ Migrations escrow / codes secrets importantes :
 - `mark_release_code_used_only_after_onchain_success.sql`
 - `expire_stale_escrows_testnet.sql` (support applicatif testnet)
 - `restrict_expire_stale_escrows_testnet.sql` (à exécuter juste après : réserve la fonction au backend)
+- `harden_access_control.sql` (à exécuter en dernier, après la mise en ligne du frontend correspondant : protège les emails, les droits admin, les commandes et les notes)
 
 ### 2. Configuration Demeter (Preprod)
 

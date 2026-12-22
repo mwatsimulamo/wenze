@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
 import { convertADAToFC, convertFCToADA, formatFC, formatADA } from '../utils/currencyConverter';
 import { getWZPTotal } from '../utils/getWZPTotal';
 import { 
@@ -71,7 +72,7 @@ const SellerProfile = () => {
       ] = await Promise.all([
         supabase
           .from('profiles')
-          .select('*')
+          .select(PUBLIC_PROFILE_COLUMNS)
           .eq('id', id)
           .single(),
         supabase

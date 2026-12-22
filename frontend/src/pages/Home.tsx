@@ -37,7 +37,7 @@ const Home = () => {
       try {
         const [{ count: usersCount }, { count: ordersCount }, { count: completedCount }] =
           await Promise.all([
-            supabase.from("profiles").select("*", { count: "exact", head: true }),
+            supabase.from("profiles").select("id", { count: "exact", head: true }),
             supabase.from("orders").select("*", { count: "exact", head: true }),
             supabase
               .from("orders")
