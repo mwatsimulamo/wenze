@@ -115,9 +115,9 @@ const AdminRewards = () => {
   if (!user) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
-          <h2 className="text-xl font-bold text-dark mb-2">Accès non autorisé</h2>
-          <p className="text-gray-500">Vous devez être connecté pour accéder à cette page.</p>
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center dark:bg-gray-800 dark:border-gray-700">
+          <h2 className="text-xl font-bold text-dark mb-2 dark:text-white">Accès non autorisé</h2>
+          <p className="text-gray-500 dark:text-gray-400">Vous devez être connecté pour accéder à cette page.</p>
         </div>
       </div>
     );
@@ -126,9 +126,9 @@ const AdminRewards = () => {
   if (isUserAdmin === false) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-6 text-center">
-          <h2 className="text-xl font-bold text-red-600 mb-2">Accès refusé</h2>
-          <p className="text-gray-500">Vous n'avez pas les permissions nécessaires pour accéder à cette page.</p>
+        <div className="bg-white rounded-2xl shadow-sm border border-red-200 p-6 text-center dark:bg-gray-800 dark:border-red-800">
+          <h2 className="text-xl font-bold text-red-600 mb-2 dark:text-red-300">Accès refusé</h2>
+          <p className="text-gray-500 dark:text-gray-400">Vous n'avez pas les permissions nécessaires pour accéder à cette page.</p>
           <p className="text-sm text-gray-400 mt-2">Cette page est réservée aux administrateurs.</p>
         </div>
       </div>
@@ -396,28 +396,28 @@ const AdminRewards = () => {
     switch (status) {
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium dark:bg-yellow-900/30 dark:text-yellow-300">
             <Clock className="w-3 h-3" />
             En attente
           </span>
         );
       case 'processing':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium dark:bg-blue-900/30 dark:text-blue-300">
             <Loader2 className="w-3 h-3 animate-spin" />
             En traitement
           </span>
         );
       case 'sent':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium dark:bg-green-900/30 dark:text-green-300">
             <CheckCircle className="w-3 h-3" />
             Envoyée
           </span>
         );
       case 'failed':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-1 bg-red-100 text-red-700 rounded-full text-xs font-medium dark:bg-red-900/30 dark:text-red-300">
             <XCircle className="w-3 h-3" />
             Échouée
           </span>
@@ -450,10 +450,10 @@ const AdminRewards = () => {
           </div>
           <div className="flex items-center gap-4">
             {wallet ? (
-              <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2">
-                <div className="text-sm text-green-700 font-medium">Wallet connecté</div>
-                <div className="text-xs text-green-600 font-mono">{wallet.addressBech32?.substring(0, 20)}...</div>
-                <div className="text-xs text-green-600">Solde: {wallet.balance?.toFixed(2) || '0.00'} ADA</div>
+              <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2 dark:bg-green-900/30 dark:border-green-800">
+                <div className="text-sm text-green-700 font-medium dark:text-green-300">Wallet connecté</div>
+                <div className="text-xs text-green-600 font-mono dark:text-green-300">{wallet.addressBech32?.substring(0, 20)}...</div>
+                <div className="text-xs text-green-600 dark:text-green-300">Solde: {wallet.balance?.toFixed(2) || '0.00'} ADA</div>
               </div>
             ) : (
               <button
@@ -514,7 +514,7 @@ const AdminRewards = () => {
       {!showStats && (
         <button
           onClick={() => setShowStats(true)}
-          className="mb-4 text-purple-600 hover:text-purple-700 flex items-center gap-1 text-sm font-medium"
+          className="mb-4 text-purple-600 hover:text-purple-700 flex items-center gap-1 text-sm font-medium dark:text-purple-300 dark:hover:text-purple-300"
         >
           <ChevronDown className="w-4 h-4" />
           Afficher les statistiques
@@ -522,7 +522,7 @@ const AdminRewards = () => {
       )}
 
       {/* Filtres et recherche */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 dark:bg-gray-800 dark:border-gray-700">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Recherche */}
           <div className="md:col-span-2">
@@ -533,7 +533,7 @@ const AdminRewards = () => {
                 placeholder="Rechercher par nom, email, adresse..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-gray-700"
               />
             </div>
           </div>
@@ -543,7 +543,7 @@ const AdminRewards = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-gray-700"
             >
               <option value="all">Tous les statuts</option>
               <option value="pending">En attente</option>
@@ -558,7 +558,7 @@ const AdminRewards = () => {
             <select
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm dark:border-gray-700"
             >
               <option value="all">Tous les mois</option>
               {monthNames.map((month, index) => (
@@ -570,7 +570,7 @@ const AdminRewards = () => {
             <select
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+              className="flex-1 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm dark:border-gray-700"
             >
               <option value="all">Toutes les années</option>
               {years.map((year) => (
@@ -585,9 +585,9 @@ const AdminRewards = () => {
 
       {/* Actions en batch */}
       {showBulkActions && selectedClaims.size > 0 && (
-        <div className="bg-purple-50 border-2 border-purple-200 rounded-xl p-4 mb-6">
+        <div className="bg-purple-50 border-2 border-purple-200 rounded-xl p-4 mb-6 dark:bg-purple-900/30 dark:border-purple-800">
           <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="text-purple-900 font-medium">
+            <div className="text-purple-900 font-medium dark:text-purple-300">
               {selectedClaims.size} réclamation{selectedClaims.size > 1 ? 's' : ''} sélectionnée{selectedClaims.size > 1 ? 's' : ''}
             </div>
             <div className="flex gap-2 flex-wrap">
@@ -637,7 +637,7 @@ const AdminRewards = () => {
                   setSelectedClaims(new Set());
                   setShowBulkActions(false);
                 }}
-                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm font-medium"
+                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 text-sm font-medium dark:bg-gray-700 dark:text-gray-200"
               >
                 Annuler
               </button>
@@ -647,95 +647,95 @@ const AdminRewards = () => {
       )}
 
       {/* Liste des réclamations */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden dark:bg-gray-800 dark:border-gray-700">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-50 border-b border-gray-200 dark:bg-gray-900 dark:border-gray-700">
               <tr>
                 <th className="px-6 py-4 text-left">
                   <input
                     type="checkbox"
                     checked={selectedClaims.size === filteredClaims.length && filteredClaims.length > 0}
                     onChange={toggleSelectAll}
-                    className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500"
+                    className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 dark:text-purple-300"
                   />
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Utilisateur
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Période
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Rang
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   WZP
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Récompense
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Adresse Cardano
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Statut
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-200">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-gray-200 dark:bg-gray-800">
               {filteredClaims.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={9} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                     Aucune réclamation trouvée
                   </td>
                 </tr>
               ) : (
                 filteredClaims.map((claim) => (
-                  <tr key={claim.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={claim.id} className="hover:bg-gray-50 transition-colors dark:hover:bg-gray-700">
                     <td className="px-6 py-4">
                       <input
                         type="checkbox"
                         checked={selectedClaims.has(claim.id)}
                         onChange={() => toggleClaimSelection(claim.id)}
-                        className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500"
+                        className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 dark:text-purple-300"
                       />
                     </td>
                     <td className="px-6 py-4">
                       <div>
-                        <div className="font-medium text-gray-900">
+                        <div className="font-medium text-gray-900 dark:text-white">
                           {claim.user?.full_name || claim.user?.username || 'Utilisateur inconnu'}
                         </div>
                         {claim.user?.email && (
-                          <div className="text-sm text-gray-500">{claim.user.email}</div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">{claim.user.email}</div>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
+                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                       {monthNames[claim.month - 1]} {claim.year}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
+                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                       <span className="font-medium">#{claim.rank_position}</span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
+                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                       {claim.wzp_points.toFixed(1)}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="font-semibold text-green-600">
+                      <span className="font-semibold text-green-600 dark:text-green-300">
                         {claim.reward_ada.toFixed(2)} ADA
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2 max-w-xs">
-                        <span className="text-xs font-mono text-gray-700 truncate">
+                        <span className="text-xs font-mono text-gray-700 truncate dark:text-gray-200">
                           {claim.cardano_address}
                         </span>
                         <button
                           onClick={() => copyToClipboard(claim.cardano_address, `addr-${claim.id}`)}
-                          className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
+                          className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0 dark:hover:text-gray-300"
                           title="Copier l'adresse"
                         >
                           {copiedId === `addr-${claim.id}` ? (
@@ -754,7 +754,7 @@ const AdminRewards = () => {
                             <button
                               onClick={() => handleUpdateStatus(claim.id, 'processing')}
                               disabled={updating === claim.id}
-                              className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 disabled:opacity-50 text-xs font-medium"
+                              className="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 disabled:opacity-50 text-xs font-medium dark:bg-blue-900/30 dark:text-blue-300"
                               title="Marquer comme en traitement"
                             >
                               {updating === claim.id ? (
@@ -771,7 +771,7 @@ const AdminRewards = () => {
                                 onChange={(e) =>
                                   setTxHashInputs({ ...txHashInputs, [claim.id]: e.target.value })
                                 }
-                                className="w-32 px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono"
+                                className="w-32 px-2 py-1 text-xs border border-gray-200 rounded focus:outline-none focus:ring-1 focus:ring-purple-500 font-mono dark:border-gray-700"
                                 onKeyPress={(e) => {
                                   if (e.key === 'Enter' && txHashInputs[claim.id]) {
                                     handleUpdateStatus(claim.id, 'sent', txHashInputs[claim.id]);
@@ -804,7 +804,7 @@ const AdminRewards = () => {
                               }
                             }}
                             disabled={updating === claim.id}
-                            className="px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 disabled:opacity-50 text-xs font-medium"
+                            className="px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 disabled:opacity-50 text-xs font-medium dark:bg-green-900/30 dark:text-green-300"
                           >
                             {updating === claim.id ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
@@ -818,7 +818,7 @@ const AdminRewards = () => {
                             href={`https://preprod.cardanoscan.io/transaction/${claim.tx_hash}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-purple-600 hover:text-purple-700"
+                            className="text-purple-600 hover:text-purple-700 dark:text-purple-300 dark:hover:text-purple-300"
                             title="Voir la transaction"
                           >
                             <ExternalLink className="w-4 h-4" />
@@ -836,7 +836,7 @@ const AdminRewards = () => {
 
       {/* Pagination (optionnel pour l'instant) */}
       {filteredClaims.length > 0 && (
-        <div className="mt-4 text-center text-sm text-gray-600">
+        <div className="mt-4 text-center text-sm text-gray-600 dark:text-gray-300">
           {filteredClaims.length} réclamation{filteredClaims.length > 1 ? 's' : ''} affichée{filteredClaims.length > 1 ? 's' : ''}
         </div>
       )}

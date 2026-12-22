@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { convertFCToADA, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
+import { categoryOf, suggestStoredCategory } from '../utils/categories';
 import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Shirt, Footprints, TrendingUp, AlertTriangle, CheckCircle, X, Minus, Plus } from 'lucide-react';
 
 const CreateProduct = () => {
@@ -15,9 +16,8 @@ const CreateProduct = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
   const NO_ESCROW_CATEGORIES = ['service', 'real_estate', 'auto'];
-  // Contact affiché à l'acheteur : obligatoire sans escrow, facultatif pour les téléphones.
-  const CONTACT_CATEGORIES = [...NO_ESCROW_CATEGORIES, 'electronics'];
   
+  const [categoryChosen, setCategoryChosen] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -47,25 +47,24 @@ const CreateProduct = () => {
     return 0;
   }, [formData.price_fc, formData.price_type, formData.price_min, formData.price_max]);
 
+  const withCategory = (data: typeof formData, category: string): typeof formData => ({
+    ...data,
+    category,
+    ...(category !== 'fashion' && { fashion_type: '', size: '', shoe_number: '' }),
+    ...(category !== 'other' && { custom_category: '' }),
+  });
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
     // Réinitialiser les champs selon les changements
     if (name === 'category') {
-      const newData: any = { ...formData, [name]: value };
-      if (value !== 'fashion') {
-        newData.fashion_type = '';
-        newData.size = '';
-        newData.shoe_number = '';
-      }
-      if (value !== 'other') {
-        newData.custom_category = '';
-      }
-      if (!CONTACT_CATEGORIES.includes(value)) {
-        newData.contact_whatsapp = '';
-        newData.contact_email = '';
-      }
-      setFormData(newData);
+      setCategoryChosen(true);
+      setFormData(withCategory(formData, value));
+    } else if (name === 'title') {
+      // Tant que la personne n'a pas choisi la catégorie, le titre la propose.
+      const suggestion = categoryChosen ? null : suggestStoredCategory(value);
+      setFormData({ ...(suggestion ? withCategory(formData, suggestion) : formData), title: value });
     } else if (name === 'fashion_type') {
       const newData: any = { ...formData, [name]: value };
       // Réinitialiser taille et numéro selon le type
@@ -251,13 +250,11 @@ const CreateProduct = () => {
       }
 
       // Ajouter les contacts visibles par l'acheteur
-      if (CONTACT_CATEGORIES.includes(formData.category)) {
-        if (formData.contact_whatsapp?.trim()) {
-          productData.contact_whatsapp = formData.contact_whatsapp.trim();
-        }
-        if (formData.contact_email?.trim()) {
-          productData.contact_email = formData.contact_email.trim();
-        }
+      if (formData.contact_whatsapp?.trim()) {
+        productData.contact_whatsapp = formData.contact_whatsapp.trim();
+      }
+      if (formData.contact_email?.trim()) {
+        productData.contact_email = formData.contact_email.trim();
       }
 
       const { error, data } = await supabase
@@ -443,6 +440,11 @@ const CreateProduct = () => {
                   'Ex: Entrez le titre de votre annonce...'
                 }
               />
+              {!categoryChosen && suggestStoredCategory(formData.title) && (
+                <p aria-live="polite" className="mt-1.5 text-sm text-gray-600 dark:text-gray-300">
+                  Catégorie choisie d'après le titre : <strong>{categoryOf({ category: formData.category, title: formData.title }).name}</strong>. Vous pouvez la changer.
+                </p>
+              )}
             </div>
 
             {/* Description - Compact */}
@@ -686,13 +688,12 @@ const CreateProduct = () => {
             )}
 
             {/* Champs de contact - Compact avec layout 2 colonnes */}
-            {CONTACT_CATEGORIES.includes(formData.category) && (
               <div className="p-3.5 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
                 <div className="flex items-start gap-2 text-green-700 dark:text-green-400">
                   <Phone className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <div>
                     <p className="font-semibold text-xs">Informations de contact</p>
-                    <p className="text-[10px] text-green-600 dark:text-green-500 mt-0.5">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif. Pour un téléphone, WhatsApp permet aux acheteurs de vous écrire. Le numéro sera visible par tous.'}</p>
+                    <p className="text-[10px] text-green-600 dark:text-green-500 mt-0.5">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif, mais WhatsApp aide les acheteurs à vous écrire. Ces informations seront visibles par tous.'}</p>
                   </div>
                 </div>
 
@@ -733,7 +734,6 @@ const CreateProduct = () => {
                   <span>Cette catégorie n'utilise pas l'escrow. Les acheteurs vous contacteront directement.</span>
                 </p>)}
               </div>
-            )}
           </div>
         </div>
 

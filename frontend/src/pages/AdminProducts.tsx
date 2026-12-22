@@ -49,9 +49,9 @@ const AdminProducts = () => {
   if (!user) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
-          <h2 className="text-xl font-bold text-dark mb-2">Accès non autorisé</h2>
-          <p className="text-gray-500">Vous devez être connecté pour accéder à cette page.</p>
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center dark:bg-gray-800 dark:border-gray-700">
+          <h2 className="text-xl font-bold text-dark mb-2 dark:text-white">Accès non autorisé</h2>
+          <p className="text-gray-500 dark:text-gray-400">Vous devez être connecté pour accéder à cette page.</p>
         </div>
       </div>
     );
@@ -271,7 +271,7 @@ const AdminProducts = () => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
           </svg>
-          <p className="text-gray-500">Chargement...</p>
+          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
         </div>
       </div>
     );
@@ -306,14 +306,14 @@ const AdminProducts = () => {
               placeholder="Rechercher un produit ou vendeur..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary"
+              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary dark:border-gray-700"
             />
           </div>
           
           <select
             value={selectedSeller}
             onChange={(e) => setSelectedSeller(e.target.value)}
-            className="px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary"
+            className="px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary dark:border-gray-700"
           >
             <option value="">Tous les vendeurs</option>
             {sellers.map(seller => (
@@ -325,28 +325,28 @@ const AdminProducts = () => {
         {/* Products Table */}
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-gray-50 border-b border-gray-200 dark:bg-gray-900 dark:border-gray-700">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Produit</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Vendeur</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Prix</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Date</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Produit</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Vendeur</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Prix</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Date</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredProducts.map(product => (
-                <tr key={product.id} className="hover:bg-gray-50">
+                <tr key={product.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-dark">{product.title}</div>
-                    <div className="text-xs text-gray-500">{product.category}</div>
+                    <div className="font-medium text-dark dark:text-white">{product.title}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{product.category}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-gray-700">{product.seller.full_name}</div>
-                    <div className="text-xs text-gray-500">{product.seller.email}</div>
+                    <div className="font-medium text-gray-700 dark:text-gray-200">{product.seller.full_name}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{product.seller.email}</div>
                   </td>
                   <td className="px-4 py-3 font-medium text-primary">{product.price_ada} ADA</td>
-                  <td className="px-4 py-3 text-sm text-gray-500">
+                  <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                     {new Date(product.created_at).toLocaleDateString('fr-FR')}
                   </td>
                   <td className="px-4 py-3">
@@ -357,7 +357,7 @@ const AdminProducts = () => {
                         sellerName: product.seller.full_name
                       })}
                       disabled={deleting === product.id}
-                      className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition disabled:opacity-50 flex items-center gap-2"
+                      className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition disabled:opacity-50 flex items-center gap-2 dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/30"
                     >
                       {deleting === product.id ? (
                         <>
@@ -383,7 +383,7 @@ const AdminProducts = () => {
 
         {filteredProducts.length === 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500">Aucun produit trouvé</p>
+            <p className="text-gray-500 dark:text-gray-400">Aucun produit trouvé</p>
           </div>
         )}
       </div>
@@ -391,25 +391,25 @@ const AdminProducts = () => {
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl dark:bg-gray-800">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center dark:bg-red-900/30">
                 <AlertTriangle className="w-6 h-6 text-red-500" />
               </div>
               <div>
-                <h3 className="font-bold text-lg text-dark">Confirmer la suppression</h3>
-                <p className="text-sm text-gray-500">Cette action est irréversible</p>
+                <h3 className="font-bold text-lg text-dark dark:text-white">Confirmer la suppression</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Cette action est irréversible</p>
               </div>
             </div>
 
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-              <p className="text-sm text-amber-800">
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 dark:bg-amber-900/30 dark:border-amber-800">
+              <p className="text-sm text-amber-800 dark:text-amber-300">
                 <strong>Produit:</strong> {showDeleteConfirm.productTitle}
               </p>
-              <p className="text-sm text-amber-800 mt-1">
+              <p className="text-sm text-amber-800 mt-1 dark:text-amber-300">
                 <strong>Vendeur:</strong> {showDeleteConfirm.sellerName}
               </p>
-              <p className="text-xs text-amber-700 mt-2 flex items-start gap-1.5">
+              <p className="text-xs text-amber-700 mt-2 flex items-start gap-1.5 dark:text-amber-300">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span>Toutes les commandes, messages et ratings associés seront également supprimés.</span>
               </p>
@@ -418,7 +418,7 @@ const AdminProducts = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDeleteConfirm(null)}
-                className="flex-1 px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition dark:border-gray-700 dark:hover:bg-gray-700"
               >
                 Annuler
               </button>
@@ -437,21 +437,21 @@ const AdminProducts = () => {
       {/* Bulk Delete Modal */}
       {showBulkDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl dark:bg-gray-800">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-lg text-dark">Suppression en masse</h3>
+              <h3 className="font-bold text-lg text-dark dark:text-white">Suppression en masse</h3>
               <button
                 onClick={() => {
                   setShowBulkDelete(false);
                   setBulkSellerName('');
                 }}
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
+                className="p-2 hover:bg-gray-100 rounded-lg transition dark:hover:bg-gray-700"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-gray-600 mb-4">
+            <p className="text-gray-600 mb-4 dark:text-gray-300">
               Entrez le nom du vendeur pour supprimer tous ses produits :
             </p>
 
@@ -460,11 +460,11 @@ const AdminProducts = () => {
               placeholder="Ex: Olivier M, Kaota..."
               value={bulkSellerName}
               onChange={(e) => setBulkSellerName(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary mb-4"
+              className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-primary mb-4 dark:border-gray-700"
             />
 
-            <div className="bg-red-50 border border-red-200 rounded-xl p-3 mb-4">
-              <p className="text-xs text-red-700 flex items-start gap-1.5">
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 mb-4 dark:bg-red-900/30 dark:border-red-800">
+              <p className="text-xs text-red-700 flex items-start gap-1.5 dark:text-red-300">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
                 <span>Tous les produits, commandes, messages et ratings de ce vendeur seront supprimés définitivement.</span>
               </p>
@@ -476,7 +476,7 @@ const AdminProducts = () => {
                   setShowBulkDelete(false);
                   setBulkSellerName('');
                 }}
-                className="flex-1 px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition"
+                className="flex-1 px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50 transition dark:border-gray-700 dark:hover:bg-gray-700"
               >
                 Annuler
               </button>

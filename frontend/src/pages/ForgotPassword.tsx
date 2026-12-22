@@ -28,7 +28,7 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-[#0a0a0a] px-4 py-8 sm:px-6">
+    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte px-4 py-8 sm:px-6">
       {/* Animated gradient background */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-br from-violet-950/40 via-transparent to-cyan-950/30" />
@@ -60,7 +60,7 @@ const ForgotPassword = () => {
         <div 
           className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-2xl animate-slide-up"
           style={{ 
-            boxShadow: '0 0 60px -20px rgba(139, 92, 246, 0.15), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
+            boxShadow: '0 0 60px -20px rgba(207, 227, 234, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
           }}
         >
           {/* Logo */}
@@ -104,7 +104,7 @@ const ForgotPassword = () => {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-[10px] sm:text-xs font-medium text-white/60 mb-1.5 sm:mb-2 uppercase tracking-wider">
+                  <label className="block text-sm font-medium text-white/60 mb-1.5 sm:mb-2">
                     Adresse email
                   </label>
                   <input
@@ -120,7 +120,7 @@ const ForgotPassword = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-violet-500/25 text-sm sm:text-base"
+                  className="w-full bg-kivu text-basalte font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-white active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -155,7 +155,7 @@ const ForgotPassword = () => {
 
               <Link
                 to="/login"
-                className="block w-full text-center bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-300 shadow-lg shadow-violet-500/25"
+                className="block w-full text-center bg-kivu text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
               >
                 Retour à la connexion
               </Link>

@@ -154,11 +154,11 @@ const Dashboard = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-200';
-      case 'escrow_web2': return 'bg-blue-50 text-blue-600 border-blue-200';
-      case 'shipped': return 'bg-violet-50 text-violet-600 border-violet-200';
-      case 'completed': return 'bg-green-50 text-green-600 border-green-200';
-      default: return 'bg-gray-50 text-gray-600 border-gray-200';
+      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800';
+      case 'escrow_web2': return 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800';
+      case 'shipped': return 'bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800';
+      case 'completed': return 'bg-green-50 text-green-600 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800';
+      default: return 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700';
     }
   };
 
@@ -170,7 +170,7 @@ const Dashboard = () => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
           </svg>
-          <p className="text-gray-500">Chargement...</p>
+          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
         </div>
       </div>
     );
@@ -183,7 +183,7 @@ const Dashboard = () => {
         <div className="flex items-center justify-between mb-2">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-2">
-              <span className="bg-gradient-to-r from-primary via-blue-600 to-cyan-500 bg-clip-text text-transparent">
+              <span className="text-basalte dark:text-white">
                 Tableau de bord
               </span>
             </h1>
@@ -238,13 +238,13 @@ const Dashboard = () => {
 
         <Link
           to="/profile"
-          className="group bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg shadow-amber-500/20 hover:shadow-xl hover:shadow-amber-500/30 transition-all hover:-translate-y-1"
+          className="group bg-gradient-to-br from-primary-600 to-primary-600 rounded-2xl p-6 text-white shadow-lg shadow-primary-500/20 hover:shadow-xl hover:shadow-primary-500/30 transition-all hover:-translate-y-1"
         >
           <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
             <Award className="w-6 h-6" />
           </div>
           <h3 className="font-bold text-lg mb-1">Profil</h3>
-          <p className="text-amber-100 text-sm">Mon compte</p>
+          <p className="text-primary-100 text-sm">Mon compte</p>
         </Link>
       </div>
 

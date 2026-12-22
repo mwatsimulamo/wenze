@@ -1,0 +1,115 @@
+import { supabase } from '../lib/supabase';
+import { categoryOf } from './categories';
+import { convertADAToFC, convertFCToADA, formatFC } from './currencyConverter';
+
+export interface Listing {
+  id: string;
+  title: string;
+  description: string | null;
+  price_ada: number;
+  price_fc: number | null;
+  price_type: 'fixed' | 'negotiable' | null;
+  price_min: number | null;
+  price_max: number | null;
+  image_url: string | null;
+  condition: 'new' | 'used' | null;
+  size: string | null;
+  shoe_number: string | null;
+  contact_whatsapp: string | null;
+  contact_email: string | null;
+  category: string;
+  status: string;
+  seller_id: string;
+  created_at: string;
+  seller: { full_name: string | null; username: string | null } | null;
+}
+
+const COLUMNS =
+  'id, title, description, price_ada, price_fc, price_type, price_min, price_max, image_url, condition, size, shoe_number, contact_whatsapp, contact_email, category, status, seller_id, created_at, seller:seller_id(full_name, username)';
+
+/**
+ * Annonce de démonstration : son titre commence par « Démo ». Elle seule peut être payée en ADA,
+ * car les ADA de test n'ont aucune valeur et ne doivent jamais servir à obtenir un vrai produit.
+ */
+export const isDemo = (item: { title?: string | null }): boolean =>
+  /^\s*d[ée]mo(nstration)?(?!\p{L})/iu.test(item.title ?? '');
+
+const fetchAvailable = async (): Promise<Listing[]> => {
+  const { data, error } = await supabase
+    .from('products')
+    .select(COLUMNS)
+    .eq('status', 'available')
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return data as unknown as Listing[];
+};
+
+export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
+export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable()).filter(isDemo);
+
+export const fetchListing = async (id: string): Promise<Listing | null> => {
+  const { data, error } = await supabase.from('products').select(COLUMNS).eq('id', id).maybeSingle();
+  // 22P02 : l'adresse ne contient pas un identifiant valide.
+  if (error && error.code !== '22P02') throw error;
+  return (data ?? null) as unknown as Listing | null;
+};
+
+export const listingPriceFC = (listing: Listing): number => listing.price_fc || convertADAToFC(listing.price_ada);
+
+export const listingPrice = (listing: Listing): string =>
+  listing.price_type === 'negotiable' && listing.price_min && listing.price_max && listing.price_min < listing.price_max
+    ? `${formatFC(listing.price_min)} à ${formatFC(listing.price_max)} FC`
+    : `${formatFC(listingPriceFC(listing))} FC`;
+
+export const conditionLabel = (listing: Listing): string | null =>
+  listing.category === 'service' || !listing.condition ? null : listing.condition === 'new' ? 'Neuf' : 'Occasion';
+
+/** Lien WhatsApp vers le vendeur, ou null si son numéro est absent ou incomplet. */
+export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string): string | null => {
+  // wa.me attend l'indicatif du pays : 0991234567 devient 243991234567.
+  const number = (listing.contact_whatsapp ?? '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=\d{9}$)/, '243');
+  if (number.length < 11) return null;
+  const text = `Bonjour, votre annonce « ${listing.title} » à ${listingPrice(listing)} est-elle encore disponible ? Je veux voir et vérifier avant de payer.\n${pageUrl}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+};
+
+/** Envoie une proposition au vendeur et renvoie l'identifiant de la conversation. */
+export const sendOffer = async (listing: Listing, buyerId: string, priceFC: number): Promise<string> => {
+  const priceADA = convertFCToADA(priceFC);
+  const { data, error } = await supabase
+    .from('orders')
+    .insert([{
+      buyer_id: buyerId,
+      seller_id: listing.seller_id,
+      product_id: listing.id,
+      amount_ada: priceADA,
+      proposed_price: priceADA,
+      status: 'pending',
+      order_mode: 'negotiation',
+      escrow_status: null,
+    }])
+    .select('id')
+    .single();
+  if (error) throw error;
+
+  const { error: messageError } = await supabase.from('messages').insert([{
+    order_id: data.id,
+    sender_id: buyerId,
+    content: `Bonjour, je suis intéressé(e) par « ${listing.title} » à ${formatFC(priceFC)} FC. Je veux voir et vérifier avant de payer.`,
+  }]);
+  if (messageError) console.error('Message non envoyé :', messageError);
+  return data.id;
+};
+
+/** Autres annonces à montrer : même catégorie d'abord, puis prix le plus proche. */
+export const similarListings = (listing: Listing, all: Listing[], count = 4): Listing[] => {
+  const category = categoryOf(listing).id;
+  const price = listingPriceFC(listing);
+  const distance = (item: Listing) => Math.abs(Math.log((listingPriceFC(item) + 1) / (price + 1)));
+  return all
+    .filter((item) => item.id !== listing.id && item.title.trim().length >= 4)
+    .sort((a, b) =>
+      Number(categoryOf(b).id === category) - Number(categoryOf(a).id === category) || distance(a) - distance(b))
+    .slice(0, count);
+};

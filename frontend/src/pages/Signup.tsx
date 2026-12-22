@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
+import Logo from '../components/uhakika/Logo';
+import { Volcano } from '../components/uhakika/MarketStall';
 
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -83,14 +85,12 @@ const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-gray-50 px-4 py-8 sm:px-6">
-      {/* Subtle gradient background */}
-      <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-violet-50/50 via-white to-cyan-50/30" />
-      </div>
+    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte px-4 py-8 sm:px-6">
+      <Volcano />
 
       {/* Main content */}
       <div className="relative z-10 w-full max-w-[400px] sm:max-w-[420px]">
+        <Link to="/" aria-label="Uhakika, accueil" className="mb-6 flex justify-center"><Logo onDark /></Link>
 
         {/* Form Card */}
         <div 
@@ -117,7 +117,7 @@ const Signup = () => {
             type="button"
             onClick={handleGoogleSignup}
             disabled={googleLoading}
-            className="w-full flex items-center justify-center gap-2.5 sm:gap-3 bg-white text-gray-800 font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg text-sm sm:text-base mb-5 sm:mb-6"
+            className="w-full flex items-center justify-center gap-2.5 sm:gap-3 bg-white border border-gray-300 text-gray-800 font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base mb-5 sm:mb-6"
           >
             <GoogleIcon />
             {googleLoading ? 'Connexion...' : 'Continuer avec Google'}
@@ -136,7 +136,7 @@ const Signup = () => {
           <form onSubmit={handleSignup} className="space-y-4 sm:space-y-5">
             {/* Nom */}
             <div>
-              <label className="block text-[10px] sm:text-xs font-medium text-gray-700 mb-1.5 sm:mb-2 uppercase tracking-wider">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                 Nom complet
               </label>
               <input
@@ -151,7 +151,7 @@ const Signup = () => {
 
             {/* Email */}
             <div>
-              <label className="block text-[10px] sm:text-xs font-medium text-gray-700 mb-1.5 sm:mb-2 uppercase tracking-wider">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                 Email
               </label>
               <input
@@ -166,7 +166,7 @@ const Signup = () => {
 
             {/* Password */}
             <div>
-              <label className="block text-[10px] sm:text-xs font-medium text-gray-700 mb-1.5 sm:mb-2 uppercase tracking-wider">
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 sm:mb-2">
                 Mot de passe
               </label>
               <div className="relative">
@@ -234,11 +234,11 @@ const Signup = () => {
         </div>
 
         {/* Footer */}
-        <p className="mt-6 sm:mt-8 text-center text-[10px] sm:text-xs text-gray-400 px-4">
+        <p className="mt-6 sm:mt-8 text-center text-sm text-gray-300 px-4">
           En continuant, vous acceptez nos{' '}
-          <a href="#" className="text-gray-500 hover:text-gray-700 transition-colors">Conditions</a>
+          <a href="#" className="text-white underline underline-offset-2 transition-colors">Conditions</a>
           {' '}et{' '}
-          <a href="#" className="text-gray-500 hover:text-gray-700 transition-colors">Confidentialité</a>
+          <a href="#" className="text-white underline underline-offset-2 transition-colors">Confidentialité</a>
         </p>
       </div>
     </div>

@@ -69,7 +69,7 @@ const ResetPassword = () => {
   // Loading state
   if (isValidSession === null) {
     return (
-      <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-[#0a0a0a]">
+      <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte">
         <div className="text-center relative z-10">
           <svg className="animate-spin h-10 w-10 text-violet-400 mx-auto mb-4" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
@@ -84,7 +84,7 @@ const ResetPassword = () => {
   // Invalid or expired link
   if (!isValidSession) {
     return (
-      <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-[#0a0a0a] px-4 py-8 sm:px-6">
+      <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte px-4 py-8 sm:px-6">
         {/* Animated gradient background */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-violet-950/40 via-transparent to-cyan-950/30" />
@@ -96,7 +96,7 @@ const ResetPassword = () => {
           <div 
             className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] rounded-2xl shadow-2xl p-8 text-center"
             style={{ 
-              boxShadow: '0 0 60px -20px rgba(139, 92, 246, 0.15), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
+              boxShadow: '0 0 60px -20px rgba(207, 227, 234, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
             }}
           >
             <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -108,7 +108,7 @@ const ResetPassword = () => {
             </p>
             <Link
               to="/forgot-password"
-              className="block w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-300 shadow-lg shadow-violet-500/25"
+              className="block w-full bg-kivu text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
             >
               Demander un nouveau lien
             </Link>
@@ -125,7 +125,7 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-[#0a0a0a] px-4 py-8 sm:px-6">
+    <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte px-4 py-8 sm:px-6">
       {/* Animated gradient background */}
       <div className="absolute inset-0">
         <div className="absolute inset-0 bg-gradient-to-br from-violet-950/40 via-transparent to-cyan-950/30" />
@@ -148,7 +148,7 @@ const ResetPassword = () => {
         <div 
           className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] rounded-2xl shadow-2xl p-6 sm:p-8 animate-slide-up"
           style={{ 
-            boxShadow: '0 0 60px -20px rgba(139, 92, 246, 0.15), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
+            boxShadow: '0 0 60px -20px rgba(207, 227, 234, 0.12), 0 25px 50px -12px rgba(0, 0, 0, 0.5)' 
           }}
         >
           {/* Logo */}
@@ -192,7 +192,7 @@ const ResetPassword = () => {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block text-[10px] sm:text-xs font-medium text-white/60 mb-1.5 sm:mb-2 uppercase tracking-wider">
+                  <label className="block text-sm font-medium text-white/60 mb-1.5 sm:mb-2">
                     Nouveau mot de passe
                   </label>
                   <div className="relative">
@@ -217,7 +217,7 @@ const ResetPassword = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] sm:text-xs font-medium text-white/60 mb-1.5 sm:mb-2 uppercase tracking-wider">
+                  <label className="block text-sm font-medium text-white/60 mb-1.5 sm:mb-2">
                     Confirmer le mot de passe
                   </label>
                   <div className="relative">
@@ -259,7 +259,7 @@ const ResetPassword = () => {
                 <button
                   type="submit"
                   disabled={loading || password !== confirmPassword}
-                  className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-violet-500/25 text-sm sm:text-base"
+                  className="w-full bg-kivu text-basalte font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-white active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -287,7 +287,7 @@ const ResetPassword = () => {
 
               <Link
                 to="/login"
-                className="block w-full text-center bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 transition-all duration-300 shadow-lg shadow-violet-500/25"
+                className="block w-full text-center bg-kivu text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
               >
                 Se connecter maintenant
               </Link>

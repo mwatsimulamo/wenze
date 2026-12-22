@@ -153,7 +153,7 @@ const SellerProfile = () => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
           </svg>
-          <p className="text-gray-500">Chargement...</p>
+          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
         </div>
       </div>
     );
@@ -162,7 +162,7 @@ const SellerProfile = () => {
   if (!seller) {
     return (
       <div className="text-center py-16">
-        <h2 className="text-xl font-bold text-dark mb-2">Vendeur introuvable</h2>
+        <h2 className="text-xl font-bold text-dark mb-2 dark:text-white">Vendeur introuvable</h2>
         <Link to="/products" className="text-primary hover:underline">
           Retour au marché
         </Link>
@@ -175,14 +175,14 @@ const SellerProfile = () => {
       {/* Back Button */}
       <Link 
         to="/products" 
-        className="inline-flex items-center gap-2 text-gray-500 hover:text-dark mb-4 sm:mb-6 text-sm sm:text-base"
+        className="inline-flex items-center gap-2 text-gray-500 hover:text-dark mb-4 sm:mb-6 text-sm sm:text-base dark:text-gray-400 dark:hover:text-white"
       >
         <ArrowLeft className="w-4 h-4" />
         Retour au marché
       </Link>
 
       {/* Seller Header */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 overflow-hidden mb-6 sm:mb-8">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 overflow-hidden mb-6 sm:mb-8 dark:bg-gray-800 dark:border-gray-700">
         {/* Cover */}
         <div className="h-24 sm:h-32 bg-gradient-to-r from-primary via-blue-500 to-violet-500"></div>
         
@@ -194,7 +194,7 @@ const SellerProfile = () => {
                 <img
                   src={seller.avatar_url}
                   alt={seller.full_name}
-                  className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl border-4 border-white shadow-xl object-cover bg-white"
+                  className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl border-4 border-white shadow-xl object-cover bg-white dark:bg-gray-800"
                 />
               ) : (
                 <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl border-4 border-white shadow-xl bg-gradient-to-br from-primary to-violet-500 flex items-center justify-center">
@@ -212,71 +212,71 @@ const SellerProfile = () => {
 
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-xl sm:text-2xl font-bold text-dark">
+                <h1 className="text-xl sm:text-2xl font-bold text-dark dark:text-white">
                   {seller.full_name || 'Vendeur'}
                 </h1>
                 {seller.is_verified && (
-                  <span className="px-2 py-0.5 bg-green-100 text-green-600 text-[10px] sm:text-xs font-medium rounded-full">
+                  <span className="px-2 py-0.5 bg-green-100 text-green-600 text-[10px] sm:text-xs font-medium rounded-full dark:bg-green-900/30 dark:text-green-300">
                     Vérifié
                   </span>
                 )}
               </div>
               {seller.username && (
-                <p className="text-gray-500 text-sm">@{seller.username}</p>
+                <p className="text-gray-500 text-sm dark:text-gray-400">@{seller.username}</p>
               )}
             </div>
           </div>
 
           {/* Stats & Badges */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6">
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-3 sm:p-4 text-center">
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-3 sm:p-4 text-center dark:from-amber-900/30 dark:to-orange-900/30">
               <div className="flex items-center justify-center gap-1 text-amber-500 mb-1">
                 <Star className="w-4 h-4 fill-amber-400" />
                 <span className="font-bold text-lg sm:text-xl">{stats.rating.toFixed(1)}</span>
               </div>
-              <p className="text-xs text-gray-500">Note</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Note</p>
             </div>
 
-            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-3 sm:p-4 text-center">
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-3 sm:p-4 text-center dark:from-blue-900/30 dark:to-cyan-900/30">
               <div className="flex items-center justify-center gap-1 text-blue-500 mb-1">
                 <ShoppingBag className="w-4 h-4" />
                 <span className="font-bold text-lg sm:text-xl">{stats.totalProducts}</span>
               </div>
-              <p className="text-xs text-gray-500">Produits</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Produits</p>
             </div>
 
-            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-3 sm:p-4 text-center">
+            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-3 sm:p-4 text-center dark:from-green-900/30 dark:to-emerald-900/30">
               <div className="flex items-center justify-center gap-1 text-green-500 mb-1">
                 <CheckCircle className="w-4 h-4" />
                 <span className="font-bold text-lg sm:text-xl">{stats.totalSales}</span>
               </div>
-              <p className="text-xs text-gray-500">Ventes</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Ventes</p>
             </div>
 
-            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-3 sm:p-4 text-center">
+            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-3 sm:p-4 text-center dark:from-purple-900/30 dark:to-pink-900/30">
               <div className="flex items-center justify-center gap-1 text-purple-500 mb-1">
                 <Award className="w-4 h-4" />
                 <span className="font-bold text-lg sm:text-xl">{wzpTotal.toFixed(1)}</span>
               </div>
-              <p className="text-xs text-gray-500">Points WZP</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Points WZP</p>
             </div>
           </div>
 
           {/* Badges */}
           <div className="flex flex-wrap gap-2 mt-4">
             {seller.is_verified && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-xs font-medium dark:bg-green-900/30 dark:text-green-300">
                 <Shield className="w-3.5 h-3.5" />
                 Vendeur vérifié
               </span>
             )}
             {stats.totalSales >= 10 && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 text-amber-700 rounded-full text-xs font-medium dark:bg-amber-900/30 dark:text-amber-300">
                 <Award className="w-3.5 h-3.5" />
                 Top Vendeur
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-medium dark:bg-gray-700 dark:text-gray-300">
               <Calendar className="w-3.5 h-3.5" />
               Membre depuis {formatDate(seller.created_at)}
             </span>
@@ -286,15 +286,15 @@ const SellerProfile = () => {
 
       {/* Products Section */}
       <div>
-        <h2 className="text-lg sm:text-xl font-bold text-dark mb-4 sm:mb-6 flex items-center gap-2">
+        <h2 className="text-lg sm:text-xl font-bold text-dark mb-4 sm:mb-6 flex items-center gap-2 dark:text-white">
           <ShoppingBag className="w-5 h-5 text-primary" />
           Produits en vente ({products.length})
         </h2>
 
         {products.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-12 text-center">
+          <div className="bg-white rounded-2xl border border-gray-100 p-8 sm:p-12 text-center dark:bg-gray-800 dark:border-gray-700">
             <ShoppingBag className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-            <p className="text-gray-500">Ce vendeur n'a pas de produits en vente actuellement.</p>
+            <p className="text-gray-500 dark:text-gray-400">Ce vendeur n'a pas de produits en vente actuellement.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -302,10 +302,10 @@ const SellerProfile = () => {
               <Link
                 key={product.id}
                 to={`/products/${product.id}`}
-                className="group bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-100 hover:border-primary/20 hover:shadow-xl transition-all"
+                className="group bg-white rounded-2xl sm:rounded-3xl overflow-hidden border border-gray-100 hover:border-primary/20 hover:shadow-xl transition-all dark:bg-gray-800 dark:border-gray-700"
               >
                 {/* Image */}
-                <div className="relative aspect-square overflow-hidden bg-gray-100">
+                <div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-700">
                   {product.image_url ? (
                     <img
                       src={product.image_url}
@@ -327,7 +327,7 @@ const SellerProfile = () => {
 
                 {/* Content */}
                 <div className="p-3 sm:p-4">
-                  <h3 className="font-semibold text-dark text-sm mb-2 line-clamp-2 group-hover:text-primary transition">
+                  <h3 className="font-semibold text-dark text-sm mb-2 line-clamp-2 group-hover:text-primary transition dark:text-white">
                     {product.title}
                   </h3>
 
@@ -345,7 +345,7 @@ const SellerProfile = () => {
                             const priceInADA = convertFCToADA(priceInFC);
                             return (
                               <>
-                                <span className="text-base font-bold text-dark">
+                                <span className="text-base font-bold text-dark dark:text-white">
                                   {formatFC(priceInFC)}
                                 </span>
                                 <span className="text-[10px] text-gray-400">FC</span>

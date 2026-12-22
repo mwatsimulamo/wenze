@@ -8,8 +8,9 @@ const Footer = () => {
       <div className="container mx-auto px-4 py-3 max-w-7xl">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
           {/* Brand */}
-          <Link to="/" aria-label="Uhakika, accueil" className="dark:rounded-lg dark:bg-white dark:px-2 dark:py-1">
-            <Logo />
+          <Link to="/" aria-label="Uhakika, accueil">
+            <span className="dark:hidden"><Logo /></span>
+            <span className="hidden dark:inline"><Logo onDark /></span>
           </Link>
           
           {/* Links */}

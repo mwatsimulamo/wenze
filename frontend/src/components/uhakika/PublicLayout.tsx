@@ -5,7 +5,7 @@ import Logo from './Logo';
 
 const NAV_LINK = 'inline-flex min-h-[44px] items-center font-medium underline-offset-4 hover:underline';
 
-/** Mise en page des pages publiques : accueil, liste et fiche d'un téléphone. */
+/** Mise en page des pages publiques : accueil, annonces et option Cardano. */
 const PublicLayout = () => {
   const { user } = useAuth();
   const { pathname, hash } = useLocation();
@@ -24,8 +24,8 @@ const PublicLayout = () => {
             <Logo onDark />
           </Link>
           <nav aria-label="Menu principal" className="order-last flex w-full flex-wrap items-center gap-x-6 text-base sm:order-none sm:ml-auto sm:w-auto">
-            <Link to="/telephones" className={NAV_LINK}>Téléphones</Link>
-            <Link to="/#controle" className={NAV_LINK}>Le contrôle</Link>
+            <Link to="/annonces" className={NAV_LINK}>Annonces</Link>
+            <Link to="/#controle" className={NAV_LINK}>Vérifier</Link>
             <Link to="/products/new" className={NAV_LINK}>Vendre</Link>
           </nav>
           <Link to={user ? '/dashboard' : '/login'} className={`${NAV_LINK} text-base`}>{user ? 'Mon compte' : 'Connexion'}</Link>
@@ -40,9 +40,9 @@ const PublicLayout = () => {
         <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <Logo />
           <nav aria-label="Pied de page" className="flex flex-wrap gap-x-6 text-base">
-            <Link to="/telephones" className={NAV_LINK}>Téléphones</Link>
-            <Link to="/products" className={NAV_LINK}>Autres annonces</Link>
+            <Link to="/annonces" className={NAV_LINK}>Annonces</Link>
             <Link to="/products/new" className={NAV_LINK}>Vendre</Link>
+            <Link to="/cardano" className={NAV_LINK}>Option Cardano</Link>
           </nav>
           <p className="text-[15px] text-gris">Goma, République démocratique du Congo</p>
         </div>

@@ -52,37 +52,37 @@ const Orders = () => {
       case 'pending':
         return { 
           label: 'En attente', 
-          color: 'bg-amber-50 text-amber-600 border-amber-200',
+          color: 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800',
           icon: Clock
         };
       case 'escrow_web2':
         return { 
           label: 'Fonds bloqués', 
-          color: 'bg-blue-50 text-blue-600 border-blue-200',
+          color: 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800',
           icon: Package
         };
       case 'shipped':
         return { 
           label: 'Confirmée', 
-          color: 'bg-violet-50 text-violet-600 border-violet-200',
+          color: 'bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800',
           icon: Truck
         };
       case 'completed':
         return { 
           label: 'Terminé', 
-          color: 'bg-green-50 text-green-600 border-green-200',
+          color: 'bg-green-50 text-green-600 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800',
           icon: CheckCircle
         };
       case 'disputed':
         return { 
           label: 'Litige', 
-          color: 'bg-red-50 text-red-600 border-red-200',
+          color: 'bg-red-50 text-red-600 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800',
           icon: AlertCircle
         };
       default:
         return { 
           label: status, 
-          color: 'bg-gray-50 text-gray-600 border-gray-200',
+          color: 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700',
           icon: Package
         };
     }
@@ -104,13 +104,13 @@ const Orders = () => {
 
   // Skeleton loader
   const OrderSkeleton = () => (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse">
+    <div className="bg-white rounded-2xl border border-gray-100 p-5 animate-pulse dark:bg-gray-800 dark:border-gray-700">
       <div className="flex gap-4">
-        <div className="w-20 h-20 bg-gray-200 rounded-xl" />
+        <div className="w-20 h-20 bg-gray-200 rounded-xl dark:bg-gray-700" />
         <div className="flex-1 space-y-3">
-          <div className="h-5 bg-gray-200 rounded-full w-3/4" />
-          <div className="h-4 bg-gray-200 rounded-full w-1/2" />
-          <div className="h-4 bg-gray-200 rounded-full w-1/4" />
+          <div className="h-5 bg-gray-200 rounded-full w-3/4 dark:bg-gray-700" />
+          <div className="h-4 bg-gray-200 rounded-full w-1/2 dark:bg-gray-700" />
+          <div className="h-4 bg-gray-200 rounded-full w-1/4 dark:bg-gray-700" />
         </div>
       </div>
     </div>
@@ -128,11 +128,11 @@ const Orders = () => {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center bg-gray-100 rounded-xl p-1">
+        <div className="flex items-center bg-gray-100 rounded-xl p-1 dark:bg-gray-700">
           <button
             onClick={() => setFilter('all')}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-              filter === 'all' ? 'bg-white shadow text-dark' : 'text-gray-500 hover:text-dark'
+              filter === 'all' ? 'bg-white shadow text-dark dark:bg-gray-800 dark:text-white' : 'text-gray-500 hover:text-dark dark:text-gray-400 dark:hover:text-white'
             }`}
           >
             {t('orders.title') === 'Mes activités' ? 'Toutes' : 'Zote'}
@@ -162,8 +162,8 @@ const Orders = () => {
           {[...Array(3)].map((_, i) => <OrderSkeleton key={i} />)}
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center dark:bg-gray-800 dark:border-gray-700">
+          <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 dark:bg-gray-700">
             <ShoppingBag className="w-10 h-10 text-gray-300" />
           </div>
           <h3 className="text-xl font-bold text-dark dark:text-white mb-2">{t('orders.empty')}</h3>
@@ -195,13 +195,13 @@ const Orders = () => {
               <Link 
                 key={order.id} 
                 to={`/orders/${order.id}`} 
-                className="group block bg-white rounded-2xl border border-gray-100 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 overflow-hidden animate-fade-in"
+                className="group block bg-white rounded-2xl border border-gray-100 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 overflow-hidden animate-fade-in dark:bg-gray-800 dark:border-gray-700"
                 style={{ animationDelay: `${index * 50}ms` }}
               >
                 <div className="p-5">
                   <div className="flex gap-4">
                     {/* Product Image */}
-                    <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
+                    <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 dark:bg-gray-700">
                       {order.products?.image_url ? (
                         <img 
                           src={order.products.image_url} 
@@ -219,7 +219,7 @@ const Orders = () => {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                          <h3 className="font-bold text-dark truncate group-hover:text-primary transition-colors">
+                          <h3 className="font-bold text-dark truncate group-hover:text-primary transition-colors dark:text-white">
                             {order.products?.title || 'Produit'}
                           </h3>
                           <div className="flex items-center gap-2 mt-1">
@@ -234,7 +234,7 @@ const Orders = () => {
                                 {otherParty?.full_name?.charAt(0) || '?'}
                               </div>
                             )}
-                            <span className="text-sm text-gray-500">
+                            <span className="text-sm text-gray-500 dark:text-gray-400">
                               {isBuyer ? 'Vendeur' : 'Acheteur'}: {otherParty?.full_name || 'Inconnu'}
                             </span>
                           </div>
@@ -248,7 +248,7 @@ const Orders = () => {
                       </div>
 
                       {/* Footer */}
-                      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                      <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                         <div className="flex items-baseline gap-1">
                           <span className="text-xl font-bold text-primary">{order.amount_ada}</span>
                           <span className="text-sm text-gray-400">ADA</span>
@@ -266,7 +266,7 @@ const Orders = () => {
 
                 {/* Role indicator */}
                 <div className={`px-5 py-2 text-xs font-medium ${
-                  isBuyer ? 'bg-green-50 text-green-600' : 'bg-violet-50 text-violet-600'
+                  isBuyer ? 'bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-300' : 'bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-300'
                 }`}>
                   {isBuyer ? '🛒 Vous êtes l\'acheteur' : '🏪 Vous êtes le vendeur'}
                 </div>

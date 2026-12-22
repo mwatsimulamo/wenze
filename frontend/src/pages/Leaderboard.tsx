@@ -170,7 +170,7 @@ const Leaderboard = () => {
     
     words.forEach(word => {
       const regex = new RegExp(`(${word})`, 'gi');
-      highlightedText = highlightedText.replace(regex, '<mark class="bg-yellow-200 text-gray-900 font-semibold">$1</mark>');
+      highlightedText = highlightedText.replace(regex, '<mark class="bg-yellow-200 text-gray-900 font-semibold dark:text-white">$1</mark>');
     });
     
     return highlightedText;
@@ -236,7 +236,7 @@ const Leaderboard = () => {
     } else if (rank === 2) {
       return <Medal className="w-6 h-6 text-gray-400" />;
     } else if (rank === 3) {
-      return <Medal className="w-6 h-6 text-amber-600" />;
+      return <Medal className="w-6 h-6 text-amber-600 dark:text-amber-300" />;
     }
     return null;
   };
@@ -246,7 +246,7 @@ const Leaderboard = () => {
     if (rank === 2) return 'bg-gradient-to-r from-gray-300 to-gray-500 text-white shadow-md';
     if (rank === 3) return 'bg-gradient-to-r from-amber-500 to-amber-700 text-white shadow-md';
     if (rank <= 50) return 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow';
-    return 'bg-gray-100 text-gray-700';
+    return 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
   };
 
   const getInitials = (fullName: string | null, username: string | null) => {
@@ -275,11 +275,11 @@ const Leaderboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-900">
         <div className="max-w-7xl mx-auto px-4 py-8">
           <div className="flex flex-col items-center justify-center min-h-[400px]">
             <Loader2 className="w-16 h-16 text-primary animate-spin mb-4" />
-            <p className="text-gray-600 text-lg">Chargement du classement...</p>
+            <p className="text-gray-600 text-lg dark:text-gray-300">Chargement du classement...</p>
           </div>
         </div>
       </div>
@@ -288,10 +288,10 @@ const Leaderboard = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-900">
         <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center max-w-md mx-auto">
-            <p className="text-red-600 text-lg mb-4">{error}</p>
+          <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center max-w-md mx-auto dark:bg-red-900/30 dark:border-red-800">
+            <p className="text-red-600 text-lg mb-4 dark:text-red-300">{error}</p>
             <button
               onClick={fetchLeaderboard}
               className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-dark transition-colors font-semibold"
@@ -305,13 +305,13 @@ const Leaderboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-violet-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-violet-50/30 dark:from-gray-900 dark:via-blue-900/30 dark:to-violet-900/30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* En-tête compact */}
         <div className="mb-6">
           <Link 
             to="/" 
-            className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-4 text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 text-gray-600 hover:text-primary mb-4 text-sm font-medium transition-colors dark:text-gray-300"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour à l'accueil
@@ -337,7 +337,7 @@ const Leaderboard = () => {
                   {currentUserRank <= 50 && user && (
                     <Link
                       to="/rewards/claim"
-                      className="bg-white/90 hover:bg-white text-purple-600 font-bold px-6 py-4 rounded-2xl border-2 border-white/50 shadow-lg hover:shadow-xl transition-all flex items-center gap-2 whitespace-nowrap"
+                      className="bg-white/90 hover:bg-white text-purple-600 font-bold px-6 py-4 rounded-2xl border-2 border-white/50 shadow-lg hover:shadow-xl transition-all flex items-center gap-2 whitespace-nowrap dark:hover:bg-gray-700 dark:text-purple-300"
                     >
                       <Gift className="w-5 h-5" />
                       <span className="hidden sm:inline">Réclamer</span>
@@ -362,12 +362,12 @@ const Leaderboard = () => {
               onChange={(e) => handleSearchChange(e.target.value)}
               onKeyDown={handleKeyDown}
               onFocus={() => searchQuery && setShowSuggestions(true)}
-              className="w-full pl-12 pr-12 py-4 bg-white rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none text-base shadow-lg focus:shadow-xl transition-all"
+              className="w-full pl-12 pr-12 py-4 bg-white rounded-xl border-2 border-gray-200 focus:border-primary focus:outline-none text-base shadow-lg focus:shadow-xl transition-all dark:bg-gray-800 dark:border-gray-700"
             />
             {searchQuery && (
               <button
                 onClick={clearSearch}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors dark:hover:text-gray-300"
                 aria-label="Effacer la recherche"
               >
                 <X className="w-5 h-5" />
@@ -379,7 +379,7 @@ const Leaderboard = () => {
           {showSuggestions && searchResults.suggestions.length > 0 && (
             <div
               ref={suggestionsRef}
-              className="absolute z-50 w-full mt-2 bg-white rounded-xl border-2 border-gray-200 shadow-2xl max-h-80 overflow-y-auto"
+              className="absolute z-50 w-full mt-2 bg-white rounded-xl border-2 border-gray-200 shadow-2xl max-h-80 overflow-y-auto dark:bg-gray-800 dark:border-gray-700"
             >
               {searchResults.suggestions.map((suggestion, index) => {
                 const rank = getUserRank(suggestion.id);
@@ -389,8 +389,8 @@ const Leaderboard = () => {
                   <button
                     key={suggestion.id}
                     onClick={() => handleSelectSuggestion(suggestion)}
-                    className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-purple-50 transition-colors border-b border-gray-100 last:border-b-0 ${
-                      isHighlighted ? 'bg-purple-100' : ''
+                    className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-purple-50 transition-colors border-b border-gray-100 last:border-b-0 dark:hover:bg-purple-900/30 dark:border-gray-700 ${
+                      isHighlighted ? 'bg-purple-100 dark:bg-purple-900/30' : ''
                     }`}
                     onMouseEnter={() => setHighlightedIndex(index)}
                   >
@@ -400,10 +400,10 @@ const Leaderboard = () => {
                         <img
                           src={suggestion.avatar_url}
                           alt={suggestion.full_name || suggestion.username || 'User'}
-                          className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
+                          className="w-10 h-10 rounded-full object-cover border-2 border-gray-200 dark:border-gray-700"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center border-2 border-gray-200">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center border-2 border-gray-200 dark:border-gray-700">
                           <span className="text-white font-bold text-xs">
                             {getInitials(suggestion.full_name, suggestion.username)}
                           </span>
@@ -414,7 +414,7 @@ const Leaderboard = () => {
                     {/* Nom avec highlight */}
                     <div className="flex-1 min-w-0">
                       <div
-                        className="font-semibold text-gray-900 truncate"
+                        className="font-semibold text-gray-900 truncate dark:text-white"
                         dangerouslySetInnerHTML={{
                           __html: highlightText(
                             suggestion.full_name || suggestion.username || 'Utilisateur',
@@ -424,7 +424,7 @@ const Leaderboard = () => {
                       />
                       {suggestion.username && suggestion.full_name && (
                         <div
-                          className="text-sm text-gray-500 truncate"
+                          className="text-sm text-gray-500 truncate dark:text-gray-400"
                           dangerouslySetInnerHTML={{
                             __html: highlightText(suggestion.username, searchQuery)
                           }}
@@ -435,9 +435,9 @@ const Leaderboard = () => {
                     {/* Rang et points */}
                     <div className="flex-shrink-0 text-right">
                       {rank && (
-                        <div className="text-xs text-gray-500 mb-1">Rang #{rank}</div>
+                        <div className="text-xs text-gray-500 mb-1 dark:text-gray-400">Rang #{rank}</div>
                       )}
-                      <div className="flex items-center gap-1 text-purple-600">
+                      <div className="flex items-center gap-1 text-purple-600 dark:text-purple-300">
                         <Award className="w-4 h-4" />
                         <span className="font-bold">{suggestion.total_wzp.toFixed(1)}</span>
                         <span className="text-xs">WZP</span>
@@ -451,7 +451,7 @@ const Leaderboard = () => {
 
           {/* Résultat de recherche - compteur */}
           {searchQuery && filteredLeaderboard.length > 0 && (
-            <div className="mt-3 text-sm text-gray-600 flex items-center gap-2">
+            <div className="mt-3 text-sm text-gray-600 flex items-center gap-2 dark:text-gray-300">
               <Search className="w-4 h-4" />
               <span>
                 <strong>{filteredLeaderboard.length}</strong> résultat{filteredLeaderboard.length > 1 ? 's' : ''} trouvé{filteredLeaderboard.length > 1 ? 's' : ''} pour "{searchQuery}"
@@ -476,12 +476,12 @@ const Leaderboard = () => {
                 <div key={user.id} className={realRank === 1 ? 'md:order-2' : realRank === 2 ? 'md:order-1' : 'md:order-3'}>
                   <Link
                     to={`/seller/${user.id}`}
-                    className={`block bg-white rounded-2xl border-2 p-5 sm:p-6 text-center relative transition-all hover:shadow-xl hover:scale-105 ${
+                    className={`block bg-white rounded-2xl border-2 p-5 sm:p-6 text-center relative transition-all hover:shadow-xl hover:scale-105 dark:bg-gray-800 ${
                       realRank === 1
-                        ? 'border-yellow-400 shadow-2xl bg-gradient-to-br from-yellow-50 to-amber-50'
+                        ? 'border-yellow-400 shadow-2xl bg-gradient-to-br from-yellow-50 to-amber-50 dark:from-yellow-900/30 dark:to-amber-900/30'
                         : realRank === 2
-                        ? 'border-gray-300 shadow-lg'
-                        : 'border-amber-300 shadow-lg'
+                        ? 'border-gray-300 shadow-lg dark:border-gray-600'
+                        : 'border-amber-300 shadow-lg dark:border-amber-800'
                     }`}
                   >
                     {/* Rang */}
@@ -504,14 +504,14 @@ const Leaderboard = () => {
                           className={`mx-auto rounded-full object-cover border-4 ${
                             realRank === 1
                               ? 'w-24 h-24 border-yellow-400 shadow-lg'
-                              : 'w-20 h-20 border-gray-300'
+                              : 'w-20 h-20 border-gray-300 dark:border-gray-600'
                           }`}
                         />
                       ) : (
                         <div className={`mx-auto rounded-full bg-gradient-to-br flex items-center justify-center border-4 ${
                           realRank === 1
                             ? 'w-24 h-24 from-yellow-400 to-amber-600 border-yellow-400 shadow-lg'
-                            : 'w-20 h-20 from-gray-400 to-gray-600 border-gray-300'
+                            : 'w-20 h-20 from-gray-400 to-gray-600 border-gray-300 dark:border-gray-600'
                         }`}>
                           <span className={`font-bold text-white ${realRank === 1 ? 'text-2xl' : 'text-xl'}`}>
                             {getInitials(user.full_name, user.username)}
@@ -532,7 +532,7 @@ const Leaderboard = () => {
                     <div className="flex items-center justify-center gap-2 text-primary">
                       <Award className="w-5 h-5" />
                       <span className="font-bold text-xl">{user.total_wzp.toFixed(1)}</span>
-                      <span className="text-sm text-gray-600">WZP</span>
+                      <span className="text-sm text-gray-600 dark:text-gray-300">WZP</span>
                     </div>
                   </Link>
                 </div>
@@ -558,7 +558,7 @@ const Leaderboard = () => {
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border-2 border-purple-200 shadow-xl overflow-hidden">
+            <div className="bg-white rounded-2xl border-2 border-purple-200 shadow-xl overflow-hidden dark:bg-gray-800 dark:border-purple-800">
               <div className="divide-y divide-gray-100">
                 {top4to50.map((leaderboardUser, index) => {
                   const rank = index + 4;
@@ -569,8 +569,8 @@ const Leaderboard = () => {
                       key={leaderboardUser.id}
                       id={`user-${leaderboardUser.id}`}
                       to={`/seller/${leaderboardUser.id}`}
-                      className={`flex items-center gap-4 px-4 sm:px-6 py-4 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all ${
-                        isCurrentUser ? 'bg-blue-50 border-l-4 border-primary' : ''
+                      className={`flex items-center gap-4 px-4 sm:px-6 py-4 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 transition-all dark:hover:from-purple-900/30 dark:hover:to-pink-900/30 ${
+                        isCurrentUser ? 'bg-blue-50 border-l-4 border-primary dark:bg-blue-900/30' : ''
                       }`}
                     >
                       {/* Rang avec badge spécial */}
@@ -586,10 +586,10 @@ const Leaderboard = () => {
                           <img
                             src={leaderboardUser.avatar_url}
                             alt={leaderboardUser.full_name || leaderboardUser.username || 'User'}
-                            className="w-12 h-12 rounded-full object-cover border-2 border-purple-200"
+                            className="w-12 h-12 rounded-full object-cover border-2 border-purple-200 dark:border-purple-800"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center border-2 border-purple-200">
+                          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center border-2 border-purple-200 dark:border-purple-800">
                             <span className="text-white font-bold text-sm">
                               {getInitials(leaderboardUser.full_name, leaderboardUser.username)}
                             </span>
@@ -602,7 +602,7 @@ const Leaderboard = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           {searchQuery ? (
                             <h3
-                              className="font-semibold text-base text-gray-900"
+                              className="font-semibold text-base text-gray-900 dark:text-white"
                               dangerouslySetInnerHTML={{
                                 __html: highlightText(
                                   leaderboardUser.full_name || leaderboardUser.username || 'Utilisateur',
@@ -611,7 +611,7 @@ const Leaderboard = () => {
                               }}
                             />
                           ) : (
-                            <h3 className="font-semibold text-base text-gray-900 truncate">
+                            <h3 className="font-semibold text-base text-gray-900 truncate dark:text-white">
                               {leaderboardUser.full_name || leaderboardUser.username || 'Utilisateur'}
                             </h3>
                           )}
@@ -624,7 +624,7 @@ const Leaderboard = () => {
                             </span>
                           )}
                           {rank <= 10 && !searchQuery && (
-                            <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-medium flex items-center gap-1">
+                            <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-medium flex items-center gap-1 dark:bg-yellow-900/30 dark:text-yellow-300">
                               <Star className="w-3 h-3" />
                               Top 10
                             </span>
@@ -632,7 +632,7 @@ const Leaderboard = () => {
                         </div>
                         {searchQuery && leaderboardUser.username && leaderboardUser.full_name && (
                           <div
-                            className="text-sm text-gray-500"
+                            className="text-sm text-gray-500 dark:text-gray-400"
                             dangerouslySetInnerHTML={{
                               __html: highlightText(leaderboardUser.username, searchQuery)
                             }}
@@ -642,10 +642,10 @@ const Leaderboard = () => {
 
                       {/* Points WZP */}
                       <div className="flex-shrink-0 text-right">
-                        <div className="flex items-center gap-2 text-purple-600">
+                        <div className="flex items-center gap-2 text-purple-600 dark:text-purple-300">
                           <Award className="w-5 h-5" />
                           <span className="font-bold text-lg">{leaderboardUser.total_wzp.toFixed(1)}</span>
-                          <span className="text-sm text-gray-600">WZP</span>
+                          <span className="text-sm text-gray-600 dark:text-gray-300">WZP</span>
                         </div>
                       </div>
                     </Link>
@@ -668,7 +668,7 @@ const Leaderboard = () => {
               </div>
             )}
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden dark:bg-gray-800 dark:border-gray-700">
               <div className="divide-y divide-gray-100">
                 {rest.map((leaderboardUser, index) => {
                   const rank = index + 51;
@@ -679,8 +679,8 @@ const Leaderboard = () => {
                       key={leaderboardUser.id}
                       id={`user-${leaderboardUser.id}`}
                       to={`/seller/${leaderboardUser.id}`}
-                      className={`flex items-center gap-4 px-4 sm:px-6 py-3 hover:bg-gray-50 transition-colors ${
-                        isCurrentUser ? 'bg-blue-50 border-l-4 border-primary' : ''
+                      className={`flex items-center gap-4 px-4 sm:px-6 py-3 hover:bg-gray-50 transition-colors dark:hover:bg-gray-700 ${
+                        isCurrentUser ? 'bg-blue-50 border-l-4 border-primary dark:bg-blue-900/30' : ''
                       }`}
                     >
                       {/* Rang */}
@@ -696,10 +696,10 @@ const Leaderboard = () => {
                           <img
                             src={leaderboardUser.avatar_url}
                             alt={leaderboardUser.full_name || leaderboardUser.username || 'User'}
-                            className="w-12 h-12 rounded-full object-cover border-2 border-gray-200"
+                            className="w-12 h-12 rounded-full object-cover border-2 border-gray-200 dark:border-gray-700"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-violet-500 flex items-center justify-center border-2 border-gray-200">
+                          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-violet-500 flex items-center justify-center border-2 border-gray-200 dark:border-gray-700">
                             <span className="text-white font-bold text-sm">
                               {getInitials(leaderboardUser.full_name, leaderboardUser.username)}
                             </span>
@@ -712,7 +712,7 @@ const Leaderboard = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           {searchQuery ? (
                             <h3
-                              className="font-semibold text-base text-gray-900"
+                              className="font-semibold text-base text-gray-900 dark:text-white"
                               dangerouslySetInnerHTML={{
                                 __html: highlightText(
                                   leaderboardUser.full_name || leaderboardUser.username || 'Utilisateur',
@@ -721,7 +721,7 @@ const Leaderboard = () => {
                               }}
                             />
                           ) : (
-                            <h3 className="font-semibold text-base text-gray-900 truncate">
+                            <h3 className="font-semibold text-base text-gray-900 truncate dark:text-white">
                               {leaderboardUser.full_name || leaderboardUser.username || 'Utilisateur'}
                             </h3>
                           )}
@@ -736,7 +736,7 @@ const Leaderboard = () => {
                         </div>
                         {searchQuery && leaderboardUser.username && leaderboardUser.full_name && (
                           <div
-                            className="text-sm text-gray-500"
+                            className="text-sm text-gray-500 dark:text-gray-400"
                             dangerouslySetInnerHTML={{
                               __html: highlightText(leaderboardUser.username, searchQuery)
                             }}
@@ -749,7 +749,7 @@ const Leaderboard = () => {
                         <div className="flex items-center gap-2 text-primary">
                           <Award className="w-4 h-4" />
                           <span className="font-bold text-base">{leaderboardUser.total_wzp.toFixed(1)}</span>
-                          <span className="text-xs text-gray-600">WZP</span>
+                          <span className="text-xs text-gray-600 dark:text-gray-300">WZP</span>
                         </div>
                       </div>
                     </Link>
@@ -762,9 +762,9 @@ const Leaderboard = () => {
 
         {/* Message si aucun résultat de recherche */}
         {searchQuery && filteredLeaderboard.length === 0 && (
-          <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center">
+          <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center dark:bg-gray-800 dark:border-gray-700">
             <User className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg mb-2">Aucun utilisateur trouvé pour "{searchQuery}"</p>
+            <p className="text-gray-500 text-lg mb-2 dark:text-gray-400">Aucun utilisateur trouvé pour "{searchQuery}"</p>
             <p className="text-gray-400 text-sm">Essayez avec un autre nom ou username</p>
             <button
               onClick={clearSearch}
@@ -777,44 +777,44 @@ const Leaderboard = () => {
 
         {/* Message si aucun utilisateur */}
         {!searchQuery && leaderboard.length === 0 && (
-          <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center">
+          <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center dark:bg-gray-800 dark:border-gray-700">
             <Trophy className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg mb-2">Aucun utilisateur dans le classement pour le moment.</p>
+            <p className="text-gray-500 text-lg mb-2 dark:text-gray-400">Aucun utilisateur dans le classement pour le moment.</p>
             <p className="text-gray-400">Soyez le premier à gagner des points WZP !</p>
           </div>
         )}
 
         {/* Informations sur les récompenses */}
         {!searchQuery && (
-          <div className="mt-8 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border-2 border-purple-200 rounded-2xl p-6 sm:p-8 shadow-lg">
+          <div className="mt-8 bg-gradient-to-r from-blue-50 via-purple-50 to-pink-50 border-2 border-purple-200 rounded-2xl p-6 sm:p-8 shadow-lg dark:from-blue-900/30 dark:via-purple-900/30 dark:to-pink-900/30 dark:border-purple-800">
             <div className="flex items-start gap-4 mb-4">
-              <Sparkles className="w-8 h-8 text-purple-600 flex-shrink-0 mt-1" />
+              <Sparkles className="w-8 h-8 text-purple-600 flex-shrink-0 mt-1 dark:text-purple-300" />
               <div>
-                <h3 className="font-bold text-xl text-gray-900 mb-3">Comment gagner des points WZP ?</h3>
-                <ul className="text-gray-700 space-y-2 text-sm sm:text-base">
+                <h3 className="font-bold text-xl text-gray-900 mb-3 dark:text-white">Comment gagner des points WZP ?</h3>
+                <ul className="text-gray-700 space-y-2 text-sm sm:text-base dark:text-gray-200">
                   <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold mt-1">•</span>
-                    <span>Gagnez <strong className="text-purple-700">0.25 WZP par ADA</strong> dépensé lors d'un achat réussi</span>
+                    <span className="text-purple-600 font-bold mt-1 dark:text-purple-300">•</span>
+                    <span>Gagnez <strong className="text-purple-700 dark:text-purple-300">0.25 WZP par ADA</strong> dépensé lors d'un achat réussi</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold mt-1">•</span>
-                    <span>Gagnez <strong className="text-purple-700">0.25 WZP par ADA</strong> gagné lors d'une vente réussie</span>
+                    <span className="text-purple-600 font-bold mt-1 dark:text-purple-300">•</span>
+                    <span>Gagnez <strong className="text-purple-700 dark:text-purple-300">0.25 WZP par ADA</strong> gagné lors d'une vente réussie</span>
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-purple-600 font-bold mt-1">•</span>
+                    <span className="text-purple-600 font-bold mt-1 dark:text-purple-300">•</span>
                     <span>Les points sont crédités automatiquement après chaque transaction complétée</span>
                   </li>
                 </ul>
               </div>
             </div>
             
-            <div className="mt-6 pt-6 border-t-2 border-purple-200">
+            <div className="mt-6 pt-6 border-t-2 border-purple-200 dark:border-purple-800">
               <div className="flex items-center gap-2 mb-2">
-                <Gift className="w-6 h-6 text-purple-600" />
-                <h4 className="font-bold text-lg text-gray-900">Récompenses Mensuelles</h4>
+                <Gift className="w-6 h-6 text-purple-600 dark:text-purple-300" />
+                <h4 className="font-bold text-lg text-gray-900 dark:text-white">Récompenses Mensuelles</h4>
               </div>
-              <p className="text-gray-700 text-sm sm:text-base">
-                Les <strong className="text-purple-700">50 premiers utilisateurs</strong> du classement reçoivent des récompenses spéciales chaque mois. 
+              <p className="text-gray-700 text-sm sm:text-base dark:text-gray-200">
+                Les <strong className="text-purple-700 dark:text-purple-300">50 premiers utilisateurs</strong> du classement reçoivent des récompenses spéciales chaque mois. 
                 Plus vous êtes actif, plus vous montez dans le classement !
               </p>
             </div>

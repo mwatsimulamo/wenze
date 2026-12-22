@@ -442,7 +442,7 @@ const Navbar = () => {
                   ) : (
                     <button
                       onClick={() => setIsWalletModalOpen(true)}
-                      className="flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition shadow-sm bg-white text-primary hover:bg-gray-100"
+                      className="flex items-center space-x-2 px-4 py-2 rounded-full text-sm font-medium transition shadow-sm bg-white text-basalte hover:bg-gray-100"
                     >
                       <Wallet size={18} />
                       <span>Wallet</span>
@@ -552,7 +552,7 @@ const Navbar = () => {
                   </Link>
                   <Link
                     to="/signup"
-                    className="bg-white text-primary font-bold px-5 py-2 rounded-full hover:bg-slate-100 transition shadow-md"
+                    className="bg-white text-basalte font-bold px-5 py-2 rounded-full hover:bg-slate-100 transition shadow-md"
                   >
                     {t("nav.join")}
                   </Link>
@@ -708,14 +708,14 @@ const Navbar = () => {
                         setShowExchangeModal(true);
                         setIsMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 text-left font-medium text-orange-600 dark:text-orange-400 active:bg-orange-100 dark:active:bg-orange-900/30 transition"
+                      className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-gradient-to-r from-primary-50 to-primary-50 dark:from-primary-900 dark:to-primary-900 text-left font-medium text-primary-600 dark:text-primary-400 active:bg-primary-100 dark:active:bg-primary-900/30 transition"
                     >
                       <ArrowLeftRight size={22} />
                       <div className="flex-1">
                         <span className="block font-semibold">
                           {language === 'fr' ? 'Échanger ADA ↔ FC' : 'Badilisha ADA ↔ FC'}
                         </span>
-                        <span className="text-xs text-orange-500 dark:text-orange-400">
+                        <span className="text-xs text-primary-500 dark:text-primary-400">
                           {language === 'fr' ? 'Opérateurs disponibles' : 'Waendeshaji walio nao'}
                         </span>
                       </div>
@@ -901,13 +901,13 @@ const Navbar = () => {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm md:hidden">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col">
             {/* Header */}
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-6 text-white">
+            <div className="bg-gradient-to-r from-primary-600 to-primary-600 p-6 text-white">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">
                     {language === 'fr' ? 'Opérateurs d\'Échange' : 'Waendeshaji wa Ubadilishaji'}
                   </h2>
-                  <p className="text-orange-100 text-sm mt-1">
+                  <p className="text-primary-100 text-sm mt-1">
                     {language === 'fr' 
                       ? 'Choisissez un opérateur pour échanger ADA ↔ FC' 
                       : 'Chagua mwendeshaji kubadilisha ADA ↔ FC'}
@@ -944,7 +944,7 @@ const Navbar = () => {
                     window.open('https://app.adaex.app/', '_blank', 'noopener,noreferrer');
                     setShowExchangeModal(false);
                   }}
-                  className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition text-sm font-medium"
                 >
                   <ExternalLink className="w-4 h-4" />
                   {language === 'fr' ? 'Ouvrir le site' : 'Fungua tovuti'}
