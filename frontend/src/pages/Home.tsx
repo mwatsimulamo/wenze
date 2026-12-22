@@ -6,6 +6,7 @@ import { Mark } from '../components/uhakika/Logo';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import ShopCard from '../components/uhakika/ShopCard';
+import { SoonBadge } from '../components/uhakika/Badges';
 import MarketLinks from '../components/uhakika/MarketLinks';
 import { BUTTON_MAIN, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
@@ -29,7 +30,7 @@ const QUESTIONS = [
   { q: 'Combien ça coûte ?', a: 'Publier une annonce et contacter un vendeur est gratuit.' },
   { q: 'Uhakika garde-t-il mon argent ?', a: 'Non. Vous payez directement le vendeur, une fois le produit vérifié. Uhakika ne peut donc pas vous rembourser.' },
   { q: 'Une capture d’écran prouve-t-elle un paiement ?', a: 'Non. Le vendeur doit vérifier son propre solde mobile money avant de remettre le produit.' },
-  { q: 'Ai-je besoin de cryptomonnaie ?', a: 'Non. Chaque vendeur indique ce qu’il accepte : cash, mobile money ou crypto. Le paiement protégé sur Cardano est encore en développement.' },
+  { q: 'Ai-je besoin de cryptomonnaie ?', a: 'Non. Chaque vendeur indique ce qu’il accepte : cash, mobile money ou crypto. Le paiement protégé sur Cardano arrive bientôt.' },
 ];
 
 const Home = () => {
@@ -183,7 +184,7 @@ const Home = () => {
 
       <section className="bg-galet px-5 py-10 lg:px-16">
         <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-10 gap-y-3`}>
-          <p className="max-w-[60ch]"><strong className="font-semibold">En développement :</strong> un paiement protégé sur Cardano, en option.</p>
+          <p className="flex max-w-[60ch] flex-wrap items-center gap-x-3 gap-y-1"><SoonBadge /> Un paiement protégé sur Cardano, en option.</p>
           <Link to="/cardano" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">Voir la démonstration</Link>
         </div>
       </section>

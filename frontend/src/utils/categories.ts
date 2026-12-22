@@ -141,19 +141,22 @@ export const guessCategory = (title: string): string | null => {
   return best?.id ?? (PHONE_BRAND.test(text) ? 'telephones' : null);
 };
 
-/** Catégorie à enregistrer dans la base pour un titre donné, ou null si on ne sait pas. */
-export const suggestStoredCategory = (title: string): string | null => {
-  const id = guessCategory(title);
-  return id ? STORED_BY_ID[id] : null;
-};
+/** Catégorie à enregistrer dans la base. « Autres » garde le nom écrit par le vendeur. */
+export const storedCategory = (id: string): string => STORED_BY_ID[id] ?? 'other';
 
 /**
  * Catégorie affichée. « Électronique » est le choix proposé d'office à la publication et une catégorie libre
- * peut contenir n'importe quoi : dans ces deux cas, le titre décide.
+ * peut contenir n'importe quoi : dans ces deux cas, le titre décide, sauf si le vendeur a choisi la catégorie exacte (« rayon »).
  */
-export const categoryOf = (item: { category: string; title: string }): Category => {
+export const categoryOf = (item: { category: string; title: string; details?: { rayon?: unknown } | null }): Category => {
+  const chosen = CATEGORIES.find((category) => category.id === item.details?.rayon);
+  if (chosen) return chosen;
   const id = ID_BY_STORED[item.category]
     ?? guessCategory(item.title)
     ?? (item.category === 'electronics' ? 'electronique' : 'autres');
   return CATEGORIES.find((category) => category.id === id)!;
 };
+
+/** Catégorie à ouvrir dans le formulaire de modification : un nom libre reste dans « Autres ». */
+export const editableCategory = (item: { category: string; title: string; details?: { rayon?: unknown } | null }): string =>
+  item.details?.rayon || ID_BY_STORED[item.category] || item.category === 'electronics' ? categoryOf(item).id : 'autres';

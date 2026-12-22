@@ -5,6 +5,7 @@ import { ListingPhoto } from '../components/uhakika/ListingCard';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import { useStockAction } from '../components/uhakika/StockActions';
 import OrderRow from '../components/uhakika/OrderRow';
+import { SoonBadge } from '../components/uhakika/Badges';
 import { BUTTON_MAIN, TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/account';
@@ -166,7 +167,7 @@ const Dashboard = () => {
           <Fact label="Ventes terminées" value={String(sales.length)} />
           <Fact label="Achats terminés" value={String(purchases.length)} />
           <Fact label="Revenus" value={`${revenue ? 'environ ' : ''}${formatFC(convertADAToFC(revenue))} FC`} detail={revenue ? `${revenue.toFixed(2)} ADA` : undefined} />
-          <Fact label="Points WZP" value={points.toFixed(1)} detail="Option Cardano" />
+          <Fact label="Points WZP" value={points.toFixed(1)} detail="Cardano, bientôt" />
         </dl>
       </section>
 
@@ -175,7 +176,7 @@ const Dashboard = () => {
         <Link to={`/seller/${userId}`} className={LINK}>Ma page de vente</Link>
         <Link to="/annonces" className={LINK}>Acheter</Link>
         <Link to="/panier" className={LINK}>Mon panier</Link>
-        <Link to="/cardano" className={LINK}>Option Cardano</Link>
+        <Link to="/cardano" className={`${LINK} gap-2`}>Cardano <SoonBadge /></Link>
       </nav>
     </div>
   );

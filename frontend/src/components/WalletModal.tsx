@@ -502,26 +502,22 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-sm bg-gradient-to-b from-[#101827] to-[#0a0f18] rounded-2xl shadow-2xl border border-cyan-500/20 overflow-hidden animate-fade-in">
+      <div className="relative w-full max-w-sm bg-basalte font-texte rounded-2xl shadow-2xl border border-[#3a3835] overflow-hidden animate-fade-in">
         
-        {/* Glow effect */}
-        <div className="absolute -top-20 -right-20 w-40 h-40 bg-cyan-500/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl" />
-
         {/* Header */}
         <div className="relative flex items-center justify-between p-4 border-b border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-brique flex items-center justify-center">
               <CardanoLogo className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="font-semibold text-white text-sm">
+              <h2 className="font-semibold text-white text-lg">
                 {connectedWallet ? 'Wallet Connecté' : 'Cardano Wallet'}
               </h2>
-              <p className="text-[10px] text-cyan-400">WENZE Blockchain</p>
+              <p className="text-[15px] text-[#c9c5bc]">En test, bientôt disponible</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-white/10 rounded-lg transition text-gray-500 hover:text-white">
+          <button aria-label="Fermer" onClick={onClose} className="p-3 hover:bg-white/10 rounded-lg transition text-[#c9c5bc] hover:text-white">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -545,10 +541,10 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
                       disabled={!isInstalled || connecting !== null}
                       className={`relative p-3 rounded-xl flex flex-col items-center gap-2 transition-all duration-200
                         ${isInstalled 
-                          ? 'bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-500/50 hover:shadow-lg hover:shadow-cyan-500/10' 
+                          ? 'bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white' 
                           : 'bg-white/[0.02] border border-white/5 opacity-40'
                         }
-                        ${isConnecting ? 'border-cyan-500 bg-cyan-500/10' : ''}
+                        ${isConnecting ? 'border-brique' : ''}
                       `}
                     >
                       {/* Wallet Icon */}
@@ -560,7 +556,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
                         />
                       </div>
                       
-                      <span className="text-[11px] text-white font-medium">{wallet.name}</span>
+                      <span className="text-[14px] text-white font-medium">{wallet.name}</span>
                       
                       {/* Status */}
                       {isInstalled && !isConnecting && (
@@ -579,7 +575,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
                           onClick={(e) => e.stopPropagation()}
                           className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-xl opacity-0 hover:opacity-100 transition"
                         >
-                          <span className="text-[10px] text-cyan-400 flex items-center gap-1">
+                          <span className="text-[14px] text-[#ff9a6b] flex items-center gap-1">
                             Installer <ExternalLink className="w-3 h-3" />
                           </span>
                         </a>
@@ -590,11 +586,11 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
               </div>
 
               {installedWallets.length === 0 ? (
-                <div className="text-center py-3 px-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-                  <p className="text-amber-300 text-xs">Aucun wallet détecté</p>
+                <div className="text-center py-3 px-4 bg-[#232220] border border-[#3a3835] rounded-xl">
+                  <p className="text-white text-base">Aucun wallet détecté</p>
                 </div>
               ) : (
-                <p className="text-center text-gray-500 text-[11px]">
+                <p className="text-center text-[#c9c5bc] text-[14px]">
                   <span className="inline-block w-2 h-2 bg-emerald-400 rounded-full mr-1.5 align-middle" />
                   {installedWallets.length} wallet{installedWallets.length > 1 ? 's' : ''} disponible{installedWallets.length > 1 ? 's' : ''}
                 </p>
@@ -618,22 +614,22 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
               </div>
 
               {/* Balance */}
-              <div className="bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 rounded-xl p-4 mb-3">
-                <p className="text-gray-400 text-[10px] uppercase tracking-wider mb-1">Solde disponible</p>
+              <div className="bg-[#232220] border border-[#3a3835] rounded-xl p-4 mb-3">
+                <p className="text-gray-400 text-[14px] uppercase tracking-wider mb-1">Solde disponible</p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl font-bold text-white">
                     {connectedWallet.balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}
                   </span>
-                  <span className="text-cyan-400 font-medium text-xl">t₳</span>
+                  <span className="text-[#ff9a6b] font-medium text-xl">t₳</span>
                 </div>
-                <p className="text-gray-500 text-[10px] mt-1">Testnet ADA</p>
+                <p className="text-[#c9c5bc] text-[14px] mt-1">Testnet ADA</p>
               </div>
 
               {/* Address */}
               <div className="bg-black/40 rounded-xl p-3 mb-4 border border-white/5">
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-gray-500 text-[10px] uppercase tracking-wider">Adresse</p>
-                  <button onClick={copyAddress} className="flex items-center gap-1 text-[10px] text-cyan-400 hover:text-cyan-300 transition">
+                  <p className="text-[#c9c5bc] text-[14px] uppercase tracking-wider">Adresse</p>
+                  <button onClick={copyAddress} className="flex items-center gap-1 text-[14px] text-[#ff9a6b] hover:text-white transition">
                     {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     {copied ? 'Copié !' : 'Copier'}
                   </button>
@@ -653,7 +649,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
                 </button>
                 <button
                   onClick={onClose}
-                  className="flex-1 py-2.5 px-3 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-sm rounded-xl font-medium hover:shadow-lg hover:shadow-cyan-500/25 transition"
+                  className="flex-1 py-2.5 px-3 bg-brique text-white text-sm rounded-xl font-medium hover:bg-[#a33608] transition"
                 >
                   Continuer
                 </button>
@@ -664,7 +660,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
 
         {/* Footer */}
         <div className="relative px-4 py-3 border-t border-white/5 bg-black/30">
-          <div className="flex items-center justify-center gap-1.5 text-gray-600 text-[10px]">
+          <div className="flex items-center justify-center gap-1.5 text-[#c9c5bc] text-[14px]">
             <CardanoLogo className="w-3 h-3" />
             <span>Sécurisé par Cardano Blockchain</span>
           </div>

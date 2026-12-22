@@ -11,7 +11,7 @@ export const quantityOf = (listing: Pick<Listing, 'quantity'>): number => listin
 /** Demande à la base quelles colonnes facultatives elle connaît. Vrai si elle suit les quantités. */
 export const STOCK_KEY = 'colonnes-stock';
 export const checkStock = async (): Promise<boolean> => {
-  const { error } = await selectWith('id', ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).limit(1));
+  const { error } = await selectWith('id', ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).limit(1));
   if (error) throw error;
   return hasColumns('stock');
 };

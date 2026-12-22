@@ -67,7 +67,7 @@ export default StockActions;
 
 /** Nombre de pièces, dans les formulaires d'annonce. */
 export const QuantityField = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
-  <section className="rounded-xl border border-gray-200 bg-white p-4 text-base text-basalte shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+  <section className="rounded-[18px] border border-[#e6e3dc] bg-white p-5 text-[17px] text-basalte dark:border-gray-700 dark:bg-gray-800 dark:text-white sm:p-6">
     <label className="block font-semibold">Combien en avez-vous ?
       <input type="number" inputMode="numeric" min={1} max={9999} step={1} required value={value} onChange={(event) => onChange(event.target.value)} className="mt-1.5 block min-h-[48px] w-full max-w-[180px] rounded-xl border-2 border-[#85817a] bg-transparent px-4 font-normal focus:border-brique focus:outline-none" />
     </label>

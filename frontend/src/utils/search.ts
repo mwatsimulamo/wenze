@@ -1,4 +1,5 @@
 import { CATEGORIES, Category, categoryOf, guessCategory, normalize } from './categories';
+import { detailText } from './details';
 import { convertUSDToFC } from './currencyConverter';
 import { Listing, listingPriceFC } from './listings';
 
@@ -77,7 +78,7 @@ const withinTypos = (a: string, b: string, limit: number): boolean => {
 const wordMatches = (word: string, listing: Listing): boolean => {
   if (WHOLE_CATEGORY[word] && categoryOf(listing).id === WHOLE_CATEGORY[word]) return true;
   const title = normalize(listing.title);
-  const text = `${title} ${normalize(listing.description ?? '')} ${normalize(listing.place?.market ?? '')}`;
+  const text = `${title} ${normalize(listing.description ?? '')} ${normalize(listing.place?.market ?? '')} ${normalize(detailText(listing))}`;
   const tokens = text.split(/[^\p{L}\p{N}-]+/u).map(singular);
   // Un mot court comme « pc » ou « tv » doit être entier ; un mot plus long peut être un début de mot.
   const contains = (term: string) =>

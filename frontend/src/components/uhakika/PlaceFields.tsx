@@ -7,7 +7,7 @@ const FIELD = 'mt-1.5 block min-h-[52px] w-full rounded-xl border-2 border-[#858
 const round = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /** Marché et point sur la carte. Le vendeur touche l'endroit, ou utilise sa position. */
-const PlaceFields = ({ value, onChange }: { value: Place; onChange: (value: Place) => void }) => {
+const PlaceFields = ({ value, onChange, label = 'Où peut-on voir vos produits ?' }: { value: Place; onChange: (value: Place) => void; label?: string }) => {
   const [other, setOther] = useState(Boolean(value.market && !MARKETS.includes(value.market)));
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
@@ -25,7 +25,7 @@ const PlaceFields = ({ value, onChange }: { value: Place; onChange: (value: Plac
 
   return (
     <fieldset>
-      <legend className="font-semibold">Où peut-on voir vos produits ?</legend>
+      <legend className="font-semibold">{label}</legend>
       <label className="mt-3 block font-semibold">Marché
         <select value={other ? 'autre' : value.market ?? ''} onChange={(event) => { const next = event.target.value; setOther(next === 'autre'); onChange({ ...value, market: next === 'autre' ? null : next || null }); }} className={FIELD}>
           <option value="">Pas dans un marché</option>

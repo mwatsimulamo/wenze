@@ -61,8 +61,8 @@ export default TermsFields;
 
 /** Pour une annonce : suivre la boutique, ou choisir autre chose. « null » veut dire comme la boutique. */
 export const ListingTerms = ({ value, onChange, shop, delivery }: { value: Terms | null; onChange: (value: Terms | null) => void; shop: Terms | null; delivery: boolean }) => (
-  <section className="rounded-xl border border-gray-200 bg-white p-4 text-base text-basalte shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-    <h2 className={`${TITLE} mb-4 text-[20px] leading-tight`}>{delivery ? 'Paiement et livraison' : 'Paiement'}</h2>
+  <section className="rounded-[18px] border border-[#e6e3dc] bg-white p-5 text-[17px] text-basalte dark:border-gray-700 dark:bg-gray-800 dark:text-white sm:p-6">
+    <h2 className={`${TITLE} mb-4 text-[22px] leading-tight`}>{delivery ? 'Paiement et livraison' : 'Paiement'}</h2>
     {shop && (
       <label className="mb-5 flex cursor-pointer items-start gap-3">
         <input type="checkbox" checked={value === null} onChange={(event) => onChange(event.target.checked ? null : { ...shop })} className="mt-1 h-5 w-5 flex-none accent-[#c2410c]" />

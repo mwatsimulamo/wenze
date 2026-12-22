@@ -1,8 +1,7 @@
 import React, { lazy, Suspense, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
-import Footer from "./Footer";
-import SearchBox from "./uhakika/SearchBox";
+import { SiteFooter } from "./uhakika/SiteChrome";
 
 const CardanoChatBot = lazy(() => import("./CardanoChatBot"));
 
@@ -14,15 +13,12 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-gray-50/50 dark:bg-gray-900 flex flex-col transition-colors">
+    <div className="min-h-screen bg-white font-texte dark:bg-gray-900 flex flex-col transition-colors">
       <Navbar />
-      <div className="bg-basalte px-4 py-3 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-[1240px]"><SearchBox /></div>
-      </div>
-      <main className="flex-grow container mx-auto px-4 py-8 max-w-7xl">
+      <main className="flex-grow container mx-auto max-w-[1280px] px-5 py-9">
         {children}
       </main>
-      <Footer />
+      <SiteFooter />
       {isCardanoPage && <Suspense fallback={null}><CardanoChatBot /></Suspense>}
     </div>
   );
