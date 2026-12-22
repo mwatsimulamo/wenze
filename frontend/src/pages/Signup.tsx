@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { rememberReturn, useReturnPath } from '../utils/returnTo';
 import { Dots } from '../components/uhakika/Loading';
 import { supabase } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
@@ -39,6 +40,7 @@ const translateError = (errorMessage: string): string => {
 
 const Signup = () => {
   const navigate = useNavigate();
+  const returnPath = useReturnPath();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -71,12 +73,13 @@ const Signup = () => {
       setError("Cette adresse email est déjà utilisée.");
       setLoading(false);
     } else {
-      navigate("/login", { state: { message: "Compte créé !" } });
+      navigate("/login", { state: { message: "Compte créé !", from: returnPath } });
     }
   };
 
   const handleGoogleSignup = async () => {
     setGoogleLoading(true);
+    rememberReturn(returnPath);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/` },
@@ -203,7 +206,7 @@ const Signup = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-violet-500/25 text-sm sm:text-base"
+              className="w-full bg-brique text-white font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-[#a33608] active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-violet-500/25 text-sm sm:text-base"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -220,7 +223,8 @@ const Signup = () => {
           <p className="mt-6 sm:mt-8 text-center text-gray-500 text-xs sm:text-sm">
             Déjà un compte ?{' '}
             <Link 
-              to="/login" 
+              to="/login"
+              state={{ from: returnPath }}
               className="text-violet-600 font-medium hover:text-violet-700 transition-colors"
             >
               Se connecter

@@ -1,17 +1,16 @@
+import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../utils/categories';
-import { Listing } from '../../utils/listings';
-import SearchBox from './SearchBox';
-import { TITLE } from './styles';
+import { BUTTON_MAIN, BUTTON_OUTLINE, TITLE } from './styles';
 
 const { checks } = CATEGORIES.find(({ id }) => id === 'mode')!;
 
 /** L'accueil : le cercle vert de la photo montre le produit que l'on vérifie avant de payer. */
-const Hero = ({ listings }: { listings: Listing[] }) => (
-  <section className="accueil relative -mt-px overflow-x-clip text-basalte lg:flex lg:h-[clamp(580px,48vw,720px)] lg:items-center">
+const Hero = () => (
+  <section className="accueil relative -mt-px overflow-x-clip text-basalte lg:flex lg:h-[clamp(520px,42vw,640px)] lg:items-center">
     <div className="relative z-10 px-5 pt-9 lg:pointer-events-none lg:w-full lg:px-16 lg:pt-0">
-      <div className="mx-auto max-w-[1160px]">
+      <div className="mx-auto max-w-[1240px]">
         <div className="lg:pointer-events-auto lg:max-w-[min(34vw,500px)]">
-          <h1 className={`${TITLE} text-[clamp(42px,5vw,68px)] leading-none`}>
+          <h1 className={`${TITLE} text-[clamp(40px,4.6vw,62px)] leading-[1.04]`}>
             <span className="whitespace-nowrap">Voyez-le,</span>{' '}
             <span className="whitespace-nowrap">vérifiez-le,</span>{' '}
             <span className="whitespace-nowrap">puis payez.</span>
@@ -19,7 +18,11 @@ const Hero = ({ listings }: { listings: Listing[] }) => (
           <p className="mt-5 max-w-[36ch] text-lg lg:text-xl">
             Tous les produits, près de chez vous. Rencontrez le vendeur, vérifiez, puis payez en cash ou par mobile money.
           </p>
-          <SearchBox listings={listings} />
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link to="/annonces" className={BUTTON_MAIN}>Voir les annonces</Link>
+            <Link to="/products/new" className={BUTTON_OUTLINE}>Vendre un produit</Link>
+          </div>
+          <Link to="/annonces?q=chaussures%20moins%20de%2050%20000" className="mt-3 inline-flex min-h-[44px] items-center underline underline-offset-4">Essayez « chaussures moins de 50 000 »</Link>
         </div>
       </div>
     </div>

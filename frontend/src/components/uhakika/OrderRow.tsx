@@ -8,7 +8,7 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString('fr-FR', 
 const Photo = ({ src }: { src: string | null | undefined }) => {
   const [failed, setFailed] = useState(false);
   return (
-    <span className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-xl bg-kivu text-basalte">
+    <span className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-xl bg-sable text-basalte">
       {src && !failed
         ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
         : <Package className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />}
@@ -22,7 +22,7 @@ const OrderRow = ({ order, userId, action }: { order: Order; userId: string; act
   return (
     <Link
       to={`/orders/${order.id}`}
-      className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-brume focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-basalte dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus-visible:outline-kivu"
+      className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-galet focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-basalte dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus-visible:outline-sable"
     >
       <Photo src={order.products?.image_url} />
       <span className="min-w-0 flex-1">

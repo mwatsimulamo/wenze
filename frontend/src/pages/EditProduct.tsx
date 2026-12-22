@@ -3,6 +3,9 @@ import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { accountKey } from '../utils/account';
+import { LISTINGS_KEY } from '../utils/listings';
+import { forget } from '../utils/liveData';
 import { useToast } from '../components/Toast';
 import { convertFCToADA, convertADAToFC, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
 import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Footprints, TrendingUp, AlertTriangle } from 'lucide-react';
@@ -280,6 +283,8 @@ const EditProduct = () => {
       if (error) throw error;
 
       toast.success('Produit modifié !', 'Vos modifications ont été enregistrées.');
+      forget(LISTINGS_KEY);
+      if (user) forget(accountKey(user.id));
       navigate(`/products/${id}`);
     } catch (error: any) {
       console.error('Error updating product:', error);

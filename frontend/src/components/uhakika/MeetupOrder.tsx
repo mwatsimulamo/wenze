@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { convertADAToFC, formatFC } from '../../utils/currencyConverter';
-import { BUTTON_DARK, BUTTON_OUTLINE, TITLE } from './styles';
+import OrderSteps from './OrderSteps';
+import { BUTTON_MAIN, BUTTON_OUTLINE, TITLE } from './styles';
 
 interface MeetupOrderProps {
   order: any;
@@ -20,12 +21,13 @@ const MeetupOrder = ({ order, isSeller, processing, onAccept, onReject, onNewPri
 
   return (
     <div className="font-texte text-[17px] text-basalte">
-      <div className="rounded-2xl bg-white p-6">
+      <div className="rounded-[18px] bg-white p-5 sm:p-6">
+        {!refused && <div className="mb-7"><OrderSteps done={accepted ? 2 : 1} /></div>}
         <h1 className={`${TITLE} break-words text-[30px] leading-tight`}>{order.products?.title}</h1>
         <p className="mt-2">Prix proposé : <strong className="font-semibold">{price}</strong></p>
         <p className="text-[15px] text-gris">Le montant exact est écrit dans la conversation.</p>
 
-        <div aria-live="polite" className="mt-6 rounded-2xl bg-kivu p-5">
+        <div aria-live="polite" className="mt-6 rounded-2xl bg-sable p-5">
           {accepted ? (
             <>
               <h2 className={`${TITLE} text-[23px] leading-tight`}>Prix accepté. Fixez un rendez-vous</h2>
@@ -39,13 +41,13 @@ const MeetupOrder = ({ order, isSeller, processing, onAccept, onReject, onNewPri
             <>
               <h2 className={`${TITLE} text-[23px] leading-tight`}>Prix refusé</h2>
               <p className="mt-2">{isSeller ? 'L’acheteur peut vous proposer un autre prix.' : 'Vous pouvez proposer un autre prix.'}</p>
-              {!isSeller && <button type="button" onClick={onNewPrice} disabled={processing} className={`${BUTTON_DARK} mt-4`}>Proposer un autre prix</button>}
+              {!isSeller && <button type="button" onClick={onNewPrice} disabled={processing} className={`${BUTTON_MAIN} mt-4`}>Proposer un autre prix</button>}
             </>
           ) : isSeller ? (
             <>
               <h2 className={`${TITLE} text-[23px] leading-tight`}>Acceptez-vous ce prix ?</h2>
               <div className="mt-4 flex flex-wrap gap-3">
-                <button type="button" onClick={onAccept} disabled={processing} className={`${BUTTON_DARK} disabled:opacity-60`}>Accepter</button>
+                <button type="button" onClick={onAccept} disabled={processing} className={`${BUTTON_MAIN} disabled:opacity-60`}>Accepter</button>
                 <button type="button" onClick={onReject} disabled={processing} className={`${BUTTON_OUTLINE} disabled:opacity-60`}>Refuser</button>
               </div>
             </>

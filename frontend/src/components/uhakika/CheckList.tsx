@@ -16,9 +16,9 @@ const CheckList = ({ checks }: { checks: Check[] }) => {
               type="button"
               aria-pressed={done[i]}
               onClick={() => setDone((current) => current.map((value, j) => (j === i ? !value : value)))}
-              className={`flex w-full items-center gap-3.5 rounded-xl bg-white p-3.5 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-basalte ${done[i] ? 'shadow-[inset_0_0_0_2px_#0b8a4d]' : 'shadow-[inset_0_0_0_1px_#7a868b]'}`}
+              className={`flex w-full items-center gap-3.5 rounded-xl bg-white p-3.5 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-basalte ${done[i] ? 'shadow-[inset_0_0_0_2px_#0b8a4d]' : 'shadow-[inset_0_0_0_1px_#85817a]'}`}
             >
-              <span className={`flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full ${done[i] ? 'bg-verifie text-white' : 'text-transparent shadow-[inset_0_0_0_2px_#7a868b]'}`}>
+              <span className={`flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full ${done[i] ? 'bg-verifie text-white' : 'text-transparent shadow-[inset_0_0_0_2px_#85817a]'}`}>
                 <CheckIcon className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
               </span>
               <span>

@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 @layer base {
-  :root { --primary: 22 25 27; --primary-fond: 22 25 27; --aplat: 22 25 27; }
-  .dark { --primary: 207 227 234; --primary-fond: 47 93 115; --aplat: 47 93 115; }
-  h1, h2, h3 { font-family: "Familjen Grotesk", "Trebuchet MS", sans-serif; letter-spacing: -0.02em; }
+  :root { --primary: 10 10 10; --primary-fond: 194 65 12; --aplat: 10 10 10; }
+  .dark { --primary: 245 177 143; --primary-fond: 194 65 12; --aplat: 154 52 18; }
+  h1, h2, h3 { font-family: "Ubuntu Sans", "Segoe UI", sans-serif; letter-spacing: -0.02em; }
 }
 
 @keyframes bounce-subtle {
@@ -37,10 +37,10 @@
 
 @keyframes pulse-glow {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(207, 227, 234, 0.3);
+    box-shadow: 0 0 20px rgba(194, 65, 12, 0.2);
   }
   50% {
-    box-shadow: 0 0 30px rgba(207, 227, 234, 0.6);
+    box-shadow: 0 0 30px rgba(194, 65, 12, 0.4);
   }
 }
 
@@ -104,7 +104,7 @@ html {
 
 body {
   @apply antialiased text-slate-900 dark:text-slate-100;
-  font-family: Figtree, "Segoe UI", sans-serif;
+  font-family: "Ubuntu Sans", "Segoe UI", sans-serif;
   @apply bg-white dark:bg-slate-900;
   /* Amélioration de la lisibilité */
   line-height: 1.6;
@@ -113,7 +113,7 @@ body {
 @layer components {
   /* Bouton principal */
   .btn-primary {
-    @apply bg-primary text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#2d3438] transition-colors;
+    @apply bg-primary text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#a33608] transition-colors;
   }
 
   .btn-secondary {
@@ -243,7 +243,7 @@ body {
 .squelette {
   position: relative;
   overflow: hidden;
-  background: #e6eae8;
+  background: #ebe8e2;
 }
 
 .dark .squelette {
@@ -291,4 +291,12 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .squelette::after, .points i, .apparait { animation: none; }
+}
+
+.sans-barre {
+  scrollbar-width: none;
+}
+
+.sans-barre::-webkit-scrollbar {
+  display: none;
 }

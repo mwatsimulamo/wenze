@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { ListingPhoto } from '../components/uhakika/ListingCard';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import OrderRow from '../components/uhakika/OrderRow';
-import { BUTTON_DARK, TITLE } from '../components/uhakika/styles';
+import { BUTTON_MAIN, TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/account';
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
@@ -12,8 +12,7 @@ import { Listing, listingPrice } from '../utils/listings';
 import { useCached } from '../utils/liveData';
 
 const HEADING = `${TITLE} text-[26px] leading-tight text-basalte dark:text-white`;
-const LINK = 'inline-flex min-h-[44px] items-center font-semibold text-basalte underline underline-offset-4 dark:text-kivu';
-const BUTTON = `${BUTTON_DARK} dark:!bg-kivu dark:!text-basalte dark:hover:!bg-white`;
+const LINK = 'inline-flex min-h-[44px] items-center font-semibold text-basalte underline underline-offset-4 dark:text-white';
 
 const Fact = ({ label, value, detail }: { label: string; value: string; detail?: string }) => (
   <div>
@@ -28,7 +27,7 @@ const MyListing = ({ listing }: { listing: Listing }) => {
   return (
     <li className="min-w-0">
       <Link to={`/annonces/${listing.id}`} className="group block">
-        <ListingPhoto listing={listing} alt="" className="h-40 sm:h-48" />
+        <ListingPhoto listing={listing} alt="" className="aspect-[4/3] rounded-[16px]" />
         <span className="mt-3 block truncate font-titre text-[19px] font-bold leading-tight tracking-tight text-basalte underline-offset-4 group-hover:underline dark:text-white">{listing.title}</span>
         <span className="mt-1 block font-semibold text-basalte dark:text-white">{listingPrice(listing)}</span>
       </Link>
@@ -64,13 +63,13 @@ const Dashboard = () => {
   const online = listings.filter((listing) => listing.status === 'available');
 
   return (
-    <div className="mx-auto max-w-[1160px] text-[17px]">
+    <div className="mx-auto max-w-[1240px] text-[17px]">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <h1 className={`${TITLE} min-w-0 break-words text-[clamp(34px,4.2vw,50px)] leading-[1.05] text-basalte dark:text-white`}>Bonjour {firstName}</h1>
-        <Link to="/products/new" className={BUTTON}>Publier une annonce</Link>
+        <Link to="/products/new" className={BUTTON_MAIN}>Publier une annonce</Link>
       </div>
 
-      <section className="mt-9 rounded-3xl bg-kivu p-4 dark:bg-gray-800/60 sm:p-6">
+      <section className="mt-9 rounded-[20px] bg-sable p-4 dark:bg-gray-800/60 sm:p-6">
         <h2 className={HEADING}>À faire</h2>
         {actions.length + advices.length === 0 ? (
           <p className="mt-2 text-basalte dark:text-gray-200">
@@ -81,8 +80,8 @@ const Dashboard = () => {
             {actions.slice(0, 5).map(({ order, action }) => <li key={order.id}><OrderRow order={order} userId={userId} action={action} /></li>)}
             {advices.slice(0, 3).map(({ listing, advice }) => (
               <li key={listing.id}>
-                <Link to={`/products/${listing.id}/edit`} className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-brume dark:bg-gray-800 dark:hover:bg-gray-700">
-                  <ListingPhoto listing={listing} alt="" className="h-16 w-16 flex-none !rounded-xl [&>svg]:h-7 [&>svg]:w-7" />
+                <Link to={`/products/${listing.id}/edit`} className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-galet dark:bg-gray-800 dark:hover:bg-gray-700">
+                  <ListingPhoto listing={listing} alt="" className="h-16 w-16 flex-none rounded-[13px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-basalte dark:text-white">{listing.title}</span>
                     <span className="block text-[15px] text-gris dark:text-gray-300">{advice}</span>
@@ -122,7 +121,7 @@ const Dashboard = () => {
             {orders.slice(0, 4).map((order) => <li key={order.id}><OrderRow order={order} userId={userId} /></li>)}
           </ul>
         )}
-        <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[#cdd3d1] pt-7 dark:border-gray-700 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[#dedbd4] pt-7 dark:border-gray-700 sm:grid-cols-3 lg:grid-cols-5">
           <Fact label="Annonces en ligne" value={String(online.length)} />
           <Fact label="Ventes terminées" value={String(sales.length)} />
           <Fact label="Achats terminés" value={String(purchases.length)} />
