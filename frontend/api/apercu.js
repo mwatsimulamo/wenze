@@ -19,17 +19,20 @@ const read = async (table, columns, filter) => {
   return (await response.json())[0];
 };
 
-const price = ({ price_type: type, price_max: max, price_fc: fixed, price_usd: usd }) => {
-  if (usd) return `${String(Number(usd)).replace('.', ',')} $`;
+const price = ({ price_type: type, price_max: max, price_fc: fixed, price_usd: usd, details }) => {
+  const per = typeof details?.unite === 'string' && !['travail', 'pièce'].includes(details.unite) ? ` par ${short(details.unite, 20)}` : '';
+  if (usd) return `${String(Number(usd)).replace('.', ',')} $${per}`;
   const asked = (type === 'negotiable' && max) || fixed;
-  return asked ? fc(asked) : '';
+  return asked ? fc(asked) + per : '';
 };
 
 const describe = async (kind, id, rayon) => {
   if (kind === 'annonces' && /^[0-9a-f-]{36}$/i.test(id)) {
     const columns = 'title,description,image_url,price_fc,price_type,price_max,status';
-    // price_usd manque tant que add_dollar_price_and_places.sql n'a pas été exécuté.
-    const item = await read('products', `${columns},price_usd`, `id=eq.${id}`).catch(() => read('products', columns, `id=eq.${id}`));
+    // Ces colonnes manquent tant que leurs scripts Supabase n'ont pas été exécutés.
+    const item = await read('products', `${columns},price_usd,details`, `id=eq.${id}`)
+      .catch(() => read('products', `${columns},price_usd`, `id=eq.${id}`))
+      .catch(() => read('products', columns, `id=eq.${id}`));
     if (item) {
       return {
         title: [short(item.title, 70), item.status === 'available' ? price(item) : item.status === 'sold' ? 'vendu' : 'plus disponible'].filter(Boolean).join(', '),

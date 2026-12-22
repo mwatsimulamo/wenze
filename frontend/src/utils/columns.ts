@@ -7,6 +7,8 @@ const GROUPS = {
   /** add_dollar_price_and_places.sql */
   usd: { columns: 'price_usd', ready: true },
   place: { columns: 'market, lat, lng', ready: true },
+  /** add_listing_details.sql */
+  details: { columns: 'details', ready: true },
 };
 export type ColumnGroup = keyof typeof GROUPS;
 

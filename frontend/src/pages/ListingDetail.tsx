@@ -5,9 +5,10 @@ import CheckList from '../components/uhakika/CheckList';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard, { ListingPhoto, SellerAvatar } from '../components/uhakika/ListingCard';
 import StockActions from '../components/uhakika/StockActions';
-import { CryptoBadge } from '../components/uhakika/Badges';
+import { CryptoBadge, SoonBadge } from '../components/uhakika/Badges';
 import PlaceView from '../components/uhakika/PlaceView';
 import { placeOf } from '../utils/places';
+import { detailFacts } from '../utils/details';
 import { addToCart, cartTotal, useCart } from '../utils/cart';
 import { isExpired, quantityOf } from '../utils/stock';
 import OfferForm from '../components/uhakika/OfferForm';
@@ -137,6 +138,7 @@ const ListingDetail = () => {
   const choice = terms ? (hasPickup ? choiceText(chosen, delivered) : `Je préfère payer ${PAYMENTS.find(({ id: key }) => key === chosen)?.by}.`) : '';
   const total = delivered && terms?.delivery_fee_fc ? cartTotal([{ listing, count: 1 }], terms.delivery_fee_fc).text : null;
   const place = placeOf(listing, shop);
+  const facts = detailFacts(listing);
   const contactUrl = sellerWhatsAppUrl(listing, pageUrl, shop?.whatsapp, choice);
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${pageUrl}`)}`;
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Voir le profil';
@@ -209,15 +211,15 @@ const ListingDetail = () => {
 
               <dl className="mt-6">
                 <Fact label="État" value={conditionLabel(listing)} />
-                <Fact label="Taille" value={listing.size} />
-                <Fact label="Pointure" value={listing.shoe_number} />
+                {facts.map((fact) => <Fact key={fact.label} {...fact} />)}
+                {!facts.length && <><Fact label="Taille" value={listing.size} /><Fact label="Pointure" value={listing.shoe_number} /></>}
                 {!canContact && terms && <Fact label="Paiement" value={paymentNames(terms)} />}
                 {!canContact && terms && hasPickup && <Fact label="Livraison" value={terms.delivery ? deliveryPrice(terms) : 'non'} />}
               </dl>
               {place && <div className="mt-7"><PlaceView place={place} address={shop?.addresses[0]} name={shop?.name ?? listing.title} /></div>}
               {canContact && (
-                <p className="mt-4 text-[15px] text-gris">
-                  En développement : <Link to="/cardano" className="underline underline-offset-4">le paiement protégé sur Cardano</Link>.
+                <p className="mt-5 flex flex-wrap items-center gap-x-2 text-[15px] text-gris">
+                  <SoonBadge /><Link to="/cardano" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Paiement protégé sur Cardano</Link>
                 </p>
               )}
             </div>

@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import { categoryOf } from './categories';
 import { hasColumns, selectWith } from './columns';
 import { convertADAToFC, convertFCToADA, convertUSDToFC, formatFC, formatUSD } from './currencyConverter';
+import { Details, FORMS, priceUnit } from './details';
 import { load } from './liveData';
 import { Place, placeOf } from './places';
 import { fetchShops, SHOPS_KEY } from './shops';
@@ -35,6 +36,8 @@ export interface Listing extends Partial<Terms>, Partial<Place> {
   /** Conditions réelles, boutique comprise. Remplies par les listes. */
   terms?: Terms | null;
   place?: Place | null;
+  /** Réponses aux questions de la catégorie. */
+  details?: Details | null;
   seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
 }
 
@@ -60,7 +63,7 @@ const withShopTerms = async (request: PromiseLike<{ data: unknown; error: unknow
 };
 
 const fetchAvailable = async (): Promise<Listing[]> => {
-  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => {
+  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => {
     const request = supabase.from('products').select(columns).eq('status', 'available');
     // « now » est l'heure de la base, pas celle du téléphone. Les démonstrations n'expirent pas.
     return (hasColumns('stock') ? request.or('online_until.gt.now,title.ilike.d*mo*') : request)
@@ -71,7 +74,7 @@ const fetchAvailable = async (): Promise<Listing[]> => {
 
 /** Annonces précises, vendues comprises : pour le panier. */
 export const fetchListingsById = (ids: string[]): Promise<Listing[]> =>
-  withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).in('id', ids)));
+  withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).in('id', ids)));
 
 export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
 /** Clé des annonces gardées en mémoire (voir liveData). */
@@ -80,19 +83,19 @@ export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable(
 
 /** Toutes les annonces d'une personne, vendues comprises. */
 export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> => {
-  const { data, error } = await selectWith(COLUMNS, ['stock', 'usd'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
+  const { data, error } = await selectWith(COLUMNS, ['stock', 'usd', 'details'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
   if (error) throw error;
   return data as unknown as Listing[];
 };
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
-  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place', 'details'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
   // 22P02 : l'adresse ne contient pas un identifiant valide.
   if (error && error.code !== '22P02') throw error;
   return (data ?? null) as unknown as Listing | null;
 };
 
-type Priced = Pick<Listing, 'price_fc' | 'price_ada' | 'price_usd' | 'price_type' | 'price_max'>;
+type Priced = Pick<Listing, 'price_fc' | 'price_ada' | 'price_usd' | 'price_type' | 'price_max' | 'details'>;
 
 /** Prix demandé, en francs. Une ancienne annonce avec deux limites garde la plus haute : c'est celle qui se discute. */
 export const listingPriceFC = (listing: Priced): number => {
@@ -100,11 +103,12 @@ export const listingPriceFC = (listing: Priced): number => {
   return (listing.price_type === 'negotiable' && listing.price_max) || listing.price_fc || convertADAToFC(listing.price_ada);
 };
 
+/** Prix à afficher, avec son unité : « 300 $ par mois ». */
 export const listingPrice = (listing: Priced): string =>
-  listing.price_usd ? `${formatUSD(Number(listing.price_usd))} $` : `${formatFC(listingPriceFC(listing))} FC`;
+  [listing.price_usd ? `${formatUSD(Number(listing.price_usd))} $` : `${formatFC(listingPriceFC(listing))} FC`, priceUnit(listing)].filter(Boolean).join(' ');
 
 export const conditionLabel = (listing: Listing): string | null =>
-  listing.category === 'service' || !listing.condition ? null : listing.condition === 'new' ? 'Neuf' : 'Occasion';
+  !listing.condition || !FORMS[categoryOf(listing).id].condition ? null : listing.condition === 'new' ? 'Neuf' : 'Occasion';
 
 /** Numéro au format wa.me, avec l'indicatif du pays : 0991234567 devient 243991234567. Null s'il est absent ou incomplet. */
 export const whatsAppNumber = (text: string | null | undefined): string | null => {

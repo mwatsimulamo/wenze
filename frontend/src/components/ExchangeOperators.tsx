@@ -93,7 +93,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
   if (variant === 'card') {
     return (
       <>
-        <button
+        {externalOpen === undefined && (<button
           onClick={() => setIsOpen(true)}
           className="group aspect-square sm:aspect-auto flex flex-col items-center justify-center sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5 bg-gradient-to-br from-primary-600 to-primary-600 rounded-3xl text-white shadow-lg hover:shadow-xl transition-all active:scale-[0.97] sm:hover:-translate-y-1 w-full"
         >
@@ -108,7 +108,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
               ADA ↔ FC
             </p>
           </div>
-        </button>
+        </button>)}
 
         {/* Modal pour Card */}
         {isOpen && (

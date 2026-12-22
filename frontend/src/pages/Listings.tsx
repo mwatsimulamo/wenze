@@ -3,27 +3,30 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_MAIN, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
-import { CATEGORIES, categoryOf } from '../utils/categories';
+import { CATEGORIES, categoryOf, storedCategory } from '../utils/categories';
 import { fetchListings, LISTINGS_KEY, listingPriceFC } from '../utils/listings';
+import { filtersOf, FORMS } from '../utils/details';
 import { countMarkets } from '../utils/places';
 import { useCached } from '../utils/liveData';
 import { closestListings, parseQuery, searchListings } from '../utils/search';
-import { PAYMENTS } from '../utils/terms';
+import { canDeliver, PAYMENTS } from '../utils/terms';
 import { formatFC } from '../utils/currencyConverter';
 
 const FIELD = 'mt-1.5 min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 placeholder:text-gris focus:border-basalte focus:outline-none';
 
 const Listings = () => {
   const [params, setParams] = useSearchParams();
+  const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
   const query = params.get('q') ?? '';
   const category = CATEGORIES.find(({ id }) => id === params.get('categorie'));
   const condition = params.get('etat') ?? '';
   const payment = PAYMENTS.find(({ id }) => id === params.get('paiement'))?.id;
   const delivery = params.get('livraison') === 'oui';
   const market = params.get('marche') ?? '';
+  // Filtres propres à la catégorie, par exemple « À louer » ou « 128 Go ».
+  const filters = useMemo(() => (category ? filtersOf(category.id, (listings ?? []).filter((item) => categoryOf(item).id === category.id)) : []), [category, listings]);
+  const answers = filters.map(({ id }) => params.get(`q-${id}`) ?? '');
   const sort = params.get('tri') ?? '';
-  const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
-
   const markets = useMemo(() => countMarkets((listings ?? []).map((item) => item.place)), [listings]);
 
   const heading = category?.name ?? (market || null) ?? (query ? `« ${query} »` : 'Toutes les annonces');
@@ -33,6 +36,8 @@ const Listings = () => {
     const next = new URLSearchParams(params);
     if (value) next.set(name, value);
     else next.delete(name);
+    // Une question d'une catégorie n'a pas de sens dans une autre.
+    if (name === 'categorie') [...next.keys()].filter((key) => key.startsWith('q-')).forEach((key) => next.delete(key));
     setParams(next, { replace: true });
   };
 
@@ -42,11 +47,13 @@ const Listings = () => {
       && (!condition || item.condition === condition)
       && (!payment || item.terms?.payments?.includes(payment))
       && (!market || item.place?.market === market)
+      && filters.every(({ id }, i) => !answers[i] || item.details?.[id] === answers[i])
       && (!delivery || item.terms?.delivery));
     if (sort === 'prix') found.sort((a, b) => listingPriceFC(a) - listingPriceFC(b));
     if (sort === 'prix-haut') found.sort((a, b) => listingPriceFC(b) - listingPriceFC(a));
     return found;
-  }, [listings, query, category, condition, payment, delivery, market, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, query, filters, answers.join('|'), category, condition, payment, delivery, market, sort]);
 
   const { min, max } = parseQuery(query);
   const closest = results.length === 0 && query ? closestListings(listings ?? [], query) : [];
@@ -65,14 +72,23 @@ const Listings = () => {
               {CATEGORIES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
-          <label className="block font-medium">
+          {filters.map(({ id, label, options }, i) => (
+            <label key={id} className="block font-medium">
+              {label}
+              <select value={answers[i]} onChange={(event) => setFilter(`q-${id}`, event.target.value)} className={FIELD}>
+                <option value="">Tous</option>
+                {options.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>
+          ))}
+          {(!category || FORMS[category.id].condition) && <label className="block font-medium">
             État
             <select value={condition} onChange={(event) => setFilter('etat', event.target.value)} className={FIELD}>
               <option value="">Tous</option>
               <option value="new">Neuf</option>
               <option value="used">Occasion</option>
             </select>
-          </label>
+          </label>}
           <label className="block font-medium">
             Paiement
             <select value={payment ?? ''} onChange={(event) => setFilter('paiement', event.target.value)} className={FIELD}>
@@ -80,13 +96,13 @@ const Listings = () => {
               {PAYMENTS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
           </label>
-          <label className="block font-medium">
+          {(!category || canDeliver(storedCategory(category.id))) && <label className="block font-medium">
             Livraison
             <select value={delivery ? 'oui' : ''} onChange={(event) => setFilter('livraison', event.target.value)} className={FIELD}>
               <option value="">Avec ou sans</option>
               <option value="oui">Possible</option>
             </select>
-          </label>
+          </label>}
           {(markets.length > 0 || market) && (
             <label className="block font-medium">
               Marché

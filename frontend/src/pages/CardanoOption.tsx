@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
+import { SoonBadge } from '../components/uhakika/Badges';
 import { BUTTON_MAIN, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { fetchDemos, Listing } from '../utils/listings';
 
@@ -29,9 +30,10 @@ const CardanoOption = () => {
     <>
       <section className={SECTION}>
         <div className={WRAP}>
+          <p className="mb-4"><SoonBadge className="!px-3 !py-1 !text-[16px]" /></p>
           <h1 className={`${TITLE} max-w-[18ch] text-[clamp(36px,4.2vw,54px)] leading-[1.05]`}>Le paiement protégé sur Cardano</h1>
           <p className="mt-5 max-w-[60ch] text-[19px]">
-            Cette option est en développement. Vous n’en avez pas besoin pour acheter ou vendre sur Uhakika.
+            Cette option arrive bientôt. Vous pouvez déjà l’essayer, sans argent réel. Vous n’en avez pas besoin pour acheter ou vendre sur Uhakika.
           </p>
           <p className="mt-5 max-w-[60ch] rounded-2xl bg-sable p-5 font-semibold">
             La démonstration utilise des ADA de test, qui ne valent rien. Ne remettez jamais un vrai produit contre ces ADA.
