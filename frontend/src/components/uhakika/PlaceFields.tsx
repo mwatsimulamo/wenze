@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LocateFixed } from 'lucide-react';
-import { hasPin, MARKETS, Place } from '../../utils/places';
+import { hasPin, isNearby, MARKETS, Place } from '../../utils/places';
 import PlaceMap from './PlaceMap';
 
 const FIELD = 'mt-1.5 block min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 font-normal text-basalte placeholder:text-gris focus:border-brique focus:outline-none dark:bg-gray-900 dark:text-white';
@@ -11,13 +11,18 @@ const PlaceFields = ({ value, onChange, label = 'Où peut-on voir vos produits ?
   const [other, setOther] = useState(Boolean(value.market && !MARKETS.includes(value.market)));
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
-  const pick = (lat: number, lng: number) => { setError(''); onChange({ ...value, lat: round(lat), lng: round(lng) }); };
+  const pick = (lat: number, lng: number) => { if (!isNearby(lat, lng)) { setError('Ce point est hors du Congo. Touchez le bon endroit sur la carte.'); return; } setError(''); onChange({ ...value, lat: round(lat), lng: round(lng) }); };
 
   const locate = () => {
     if (!navigator.geolocation) { setError('Ce téléphone ne donne pas sa position. Touchez l’endroit sur la carte.'); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { setLocating(false); pick(coords.latitude, coords.longitude); },
+      ({ coords }) => {
+        setLocating(false);
+        // Sans GPS, un ordinateur devine la ville d'après internet et se trompe souvent.
+        if (coords.accuracy > 1000 || !isNearby(coords.latitude, coords.longitude)) setError('Cet appareil ne connaît pas votre position exacte. Touchez l’endroit sur la carte.');
+        else pick(coords.latitude, coords.longitude);
+      },
       () => { setLocating(false); setError('Position refusée ou introuvable. Touchez l’endroit sur la carte.'); },
       { enableHighAccuracy: true, timeout: 15000 },
     );

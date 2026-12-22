@@ -2,6 +2,8 @@ import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Camera } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { CATEGORIES, guessCategory, storedCategory } from '../../utils/categories';
+import { withProfile } from '../../utils/profile';
+import { saveError } from '../../utils/saveErrors';
 import { hasColumns } from '../../utils/columns';
 import { cleanDetails, Details, FORMS, missingFields } from '../../utils/details';
 import { uploadImage } from '../../utils/images';
@@ -138,7 +140,7 @@ const ListingForm = ({ initial, button, onSave }: {
     try {
       const answers = cleanDetails(id, draft.answers);
       const text = (key: string) => (typeof answers[key] === 'string' ? answers[key] as string : null);
-      await onSave({
+      const columns = {
         title: draft.title.trim(),
         description: draft.description.trim(),
         category: id === 'autres' ? text('nature') : stored,
@@ -155,11 +157,12 @@ const ListingForm = ({ initial, button, onSave }: {
         ...(withPlace && cleanPlace(draft.place)),
         ...(hasStock && delivers && { quantity: Math.min(9999, Math.max(1, Math.round(Number(draft.quantity)) || 1)) }),
         ...(file && { image_url: await uploadImage(file) }),
-      });
+      };
+      await withProfile(user!, () => onSave(columns));
       if (draft.whatsapp.trim()) localStorage.setItem(numberKey(user!.id), draft.whatsapp.trim());
     } catch (error) {
       console.error('Annonce non enregistrée :', error);
-      setFailure('L’annonce n’a pas été enregistrée. Vérifiez votre connexion, puis réessayez. Vos réponses sont gardées sur cette page.');
+      setFailure(`${saveError(error)} Vos réponses sont gardées sur cette page.`);
       setSaving(false);
     }
   };

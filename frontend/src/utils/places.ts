@@ -16,6 +16,9 @@ export const placeOf = (listing: Located, shop: Located): Place | null => {
   return source ? { market: source.market ?? null, lat: source.lat ?? null, lng: source.lng ?? null } : null;
 };
 
+/** Même limite que la base : la RDC et ses abords. */
+export const isNearby = (lat: number, lng: number): boolean => lat >= -14 && lat <= 6 && lng >= 11 && lng <= 32;
+
 export const directionsUrl = ({ lat, lng }: { lat: number; lng: number }): string =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 

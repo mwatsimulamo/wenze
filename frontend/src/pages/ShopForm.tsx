@@ -7,6 +7,9 @@ import PlaceFields, { cleanPlace } from '../components/uhakika/PlaceFields';
 import { hasColumns } from '../utils/columns';
 import { NO_PLACE, Place } from '../utils/places';
 import { BUTTON_MAIN, BUTTON_OUTLINE, TITLE } from '../components/uhakika/styles';
+import type { User } from '@supabase/supabase-js';
+import { withProfile } from '../utils/profile';
+import { saveError } from '../utils/saveErrors';
 import { useAuth } from '../context/AuthContext';
 import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY, whatsAppNumber } from '../utils/listings';
@@ -38,7 +41,8 @@ const Lines = ({ legend, hint, values, onChange, max, add, placeholder, type = '
 const orOneEmpty = (values: string[] | undefined) => (values?.length ? values : ['']);
 const filled = (values: string[]) => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 
-const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
+const Form = ({ shop, user }: { shop: Shop | null; user: User }) => {
+  const userId = user.id;
   const navigate = useNavigate();
   const [name, setName] = useState(shop?.name ?? '');
   const [description, setDescription] = useState(shop?.description ?? '');
@@ -81,7 +85,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
     setSaving(true);
     try {
       const logoUrl = logo ? await uploadImage(logo.file, 'boutiques/') : shop?.logo_url ?? null;
-      const saved = await saveShop({
+      const saved = await withProfile(user, () => saveShop({
         name: name.trim(),
         description: description.trim() || null,
         logo_url: logoUrl,
@@ -93,7 +97,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
         hours: hours.trim() || null,
         ...terms,
         ...cleanPlace(place),
-      }, shop);
+      }, shop));
       [SHOPS_KEY, LISTINGS_KEY, shopOfKey(userId), `boutique-${saved.slug}`].forEach(forget);
       navigate(`/boutique/${saved.slug}`);
     } catch (cause) {
@@ -101,7 +105,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
       const code = (cause as { code?: string }).code;
       setError(code === 'PGRST205' || code === '42P01'
         ? 'Les boutiques ne sont pas encore activées sur le site.'
-        : 'La boutique n’a pas été enregistrée. Vérifiez votre connexion, puis réessayez.');
+        : saveError(cause));
       setSaving(false);
     }
   };
@@ -162,7 +166,8 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
 };
 
 const ShopForm = () => {
-  const userId = useAuth().user!.id;
+  const user = useAuth().user!;
+  const userId = user.id;
   const { data: shop, failed } = useCached(shopOfKey(userId), () => fetchShopOf(userId));
 
   useEffect(() => { document.title = 'Ma boutique, Uhakika'; }, []);
@@ -174,7 +179,7 @@ const ShopForm = () => {
       <div className="mx-auto max-w-[680px]">
         <h1 className={`${TITLE} text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>{shop ? 'Modifier ma boutique' : 'Ouvrir ma boutique'}</h1>
         {!shop && <p className="mt-3 text-[19px] text-gris">C’est gratuit. Les annonces que vous avez déjà publiées y seront rangées automatiquement.</p>}
-        <Form key={shop?.id ?? 'nouvelle'} shop={shop} userId={userId} />
+        <Form key={shop?.id ?? 'nouvelle'} shop={shop} user={user} />
       </div>
     </section>
   );
