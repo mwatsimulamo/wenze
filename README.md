@@ -64,6 +64,7 @@ Migrations escrow / codes secrets importantes :
 - `fix_order_release_codes_rls.sql`
 - `mark_release_code_used_only_after_onchain_success.sql`
 - `expire_stale_escrows_testnet.sql` (support applicatif testnet)
+- `restrict_expire_stale_escrows_testnet.sql` (à exécuter juste après : réserve la fonction au backend)
 
 ### 2. Configuration Demeter (Preprod)
 
@@ -193,7 +194,7 @@ Puis synchroniser :
 - `compiledCode` + `hash` dans `frontend/src/blockchain/escrowContract.ts`
 - `plutus.json` → `frontend/public/contracts/escrow.plutus.json`
 
-Hash actuel (V3) : `1cc78f36bad778e1e0956de3ad2d481148709669896138d78334864f`
+Hash actuel (V3) : `f5af499f02f911de09c33e1faff63f4721c64140cdf53f1e9383f93f`
 
 ## 📂 Structure du Projet
 

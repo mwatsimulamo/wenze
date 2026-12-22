@@ -684,6 +684,15 @@ const OrderDetail = () => {
         walletApi // Wallet API pour MeshSDK
       );
 
+      // Paiement refusé ou échoué : la commande ne doit pas passer en escrow
+      if (paymentPrep.status !== 'success' || !paymentPrep.txHash) {
+        toast.error(
+          'Transaction échouée',
+          paymentPrep.message || "La transaction n'a pas pu être complétée. Aucun paiement n'a été effectué."
+        );
+        return;
+      }
+
       // Mettre à jour la commande : escrow ouvert
       const { error: updateError } = await supabase
         .from('orders')
