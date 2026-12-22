@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Listing, listingPrice } from '../../utils/listings';
 import { searchListings, suggestCategories } from '../../utils/search';
-import { BUTTON_LIGHT } from './styles';
+import { BUTTON_DARK } from './styles';
 
 /** Recherche avec propositions : catégories et annonces, pendant la frappe. */
 const SearchBox = ({ listings }: { listings: Listing[] }) => {
@@ -59,7 +59,7 @@ const SearchBox = ({ listings }: { listings: Listing[] }) => {
           onBlur={() => setOpen(false)}
           onKeyDown={handleKeyDown}
           placeholder="Viatu, frigo…"
-          className="min-h-[52px] w-full rounded-xl bg-white px-4 text-basalte placeholder:text-gris focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-kivu"
+          className="min-h-[52px] w-full rounded-xl bg-white px-4 text-basalte placeholder:text-gris focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-basalte"
         />
         {expanded && (
           <ul id="propositions" role="listbox" aria-label="Propositions" className="absolute left-0 top-full w-[min(calc(100vw-40px),520px)] z-20 mt-2 overflow-hidden rounded-xl bg-white py-1.5 text-basalte shadow-xl">
@@ -86,8 +86,8 @@ const SearchBox = ({ listings }: { listings: Listing[] }) => {
           </ul>
         )}
       </div>
-      <button type="submit" className={`${BUTTON_LIGHT} !bg-kivu hover:!bg-white`}>Chercher</button>
-      <p className="w-full text-[15px] text-[#b9c6ca]">Essayez « chaussures moins de 50 000 ».</p>
+      <button type="submit" className={BUTTON_DARK}>Chercher</button>
+      <p className="w-full text-[15px]">Essayez « chaussures moins de 50 000 ».</p>
     </form>
   );
 };
