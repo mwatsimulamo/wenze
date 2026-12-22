@@ -9,7 +9,8 @@ import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, TITLE, WRAP } from '../components/uh
 import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../utils/checkAdmin';
 import { fetchListings, LISTINGS_KEY } from '../utils/listings';
-import { forget, useCached } from '../utils/liveData';
+import { Collection, collectionListings, collectionsKey, fetchCollections } from '../utils/collections';
+import { forget, load, useCached } from '../utils/liveData';
 import { deliveryLabel, paymentNames, termsReady } from '../utils/terms';
 import { whatsAppShareUrl } from '../utils/share';
 import { fetchShop, setShopVisited, Shop, shopMessage, SHOPS_KEY, shopUrl, shopWhatsAppUrl } from '../utils/shops';
@@ -48,6 +49,16 @@ const ShopPage = () => {
   const { data: all, failed: listingsFailed } = useCached(LISTINGS_KEY, fetchListings);
   const [visit, setVisit] = useState<{ id: string; at: string | null } | null>(null);
 
+  const shopId = data?.id;
+  const [collections, setCollections] = useState<Collection[] | null>(null);
+  // Les collections sont un complément : la boutique s'affiche sans les attendre.
+  useEffect(() => {
+    let current = true;
+    setCollections(null);
+    if (shopId) load(collectionsKey(shopId), () => fetchCollections(shopId)).then((found) => current && setCollections(found)).catch(console.error);
+    return () => { current = false; };
+  }, [shopId]);
+
   const shop = data && visit?.id === data.id ? { ...data, visited_at: visit.at } : data;
   const name = shop?.name;
   useEffect(() => { document.title = name ? `${name}, Uhakika` : 'Boutique, Uhakika'; }, [name]);
@@ -64,6 +75,7 @@ const ShopPage = () => {
   }
 
   const listings = all?.filter((item) => item.seller_id === shop.owner_id);
+  const filled = (collections ?? []).map((collection) => ({ collection, count: collectionListings(collection, listings ?? []).length })).filter(({ count }) => count > 0);
   const isOwner = user?.id === shop.owner_id;
   const contact = shopWhatsAppUrl(shop);
   const url = shopUrl(shop);
@@ -86,6 +98,7 @@ const ShopPage = () => {
                     <CopyLink text={url} />
                     <Link to="/ma-boutique" className={BUTTON_OUTLINE}>Modifier</Link>
                     <Link to="/products/new" className={BUTTON_OUTLINE}>Ajouter un produit</Link>
+                    {collections && <Link to="/ma-boutique/collections" className={BUTTON_OUTLINE}>Mes collections</Link>}
                   </div>
                   {termsReady() && !shop.payments && <p className="mt-5 rounded-[14px] bg-sable p-4"><strong className="block">Dites comment on peut vous payer</strong>Ajoutez aussi la livraison si vous en faites. <Link to="/ma-boutique" className="font-semibold underline underline-offset-4">Compléter ma boutique</Link></p>}
                   <p className="mt-3 text-gris">Le message contient votre boutique et vos 6 derniers produits, chacun avec son lien.</p>
@@ -121,6 +134,15 @@ const ShopPage = () => {
         </div>
 
         <h2 className={`${TITLE} mt-12 text-[clamp(26px,2.8vw,36px)] leading-tight`}>Produits</h2>
+        {filled.length > 0 && (
+          <nav aria-label="Collections" className="mt-4">
+            <ul className="flex flex-wrap gap-2.5">
+              {filled.map(({ collection, count }) => (
+                <li key={collection.id}><Link to={`/boutique/${shop.slug}/${collection.slug}`} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-sable px-4 font-semibold hover:bg-galet">{collection.name}<span className="font-normal text-gris">{count}</span></Link></li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {listingsFailed ? (
           <p role="alert" className="mt-5">Les produits ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>
         ) : !listings ? (

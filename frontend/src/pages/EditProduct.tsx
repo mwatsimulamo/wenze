@@ -7,6 +7,8 @@ import { accountKey } from '../utils/account';
 import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY } from '../utils/listings';
 import { forget, useCached } from '../utils/liveData';
+import { QuantityField } from '../components/uhakika/StockActions';
+import { checkStock, STOCK_KEY } from '../utils/stock';
 import { ListingTerms } from '../components/uhakika/TermsFields';
 import { fetchShopOf, shopOfKey } from '../utils/shops';
 import { canDeliver, DEFAULT_TERMS, Terms, termsOf, termsReady } from '../utils/terms';
@@ -40,6 +42,10 @@ const EditProduct = () => {
     contact_whatsapp: '',
     contact_email: '',
   });
+
+  const [quantity, setQuantity] = useState('1');
+  const pieces = Math.min(9999, Math.max(1, Math.round(Number(quantity)) || 1));
+  const { data: hasStock } = useCached(STOCK_KEY, checkStock);
 
   // Vide : comme la boutique, ou cash et mobile money sans boutique.
   const [ownTerms, setOwnTerms] = useState<Terms | null>(null);
@@ -105,6 +111,7 @@ const EditProduct = () => {
       });
 
       setOwnTerms(termsOf(data, null));
+      setQuantity(String(data.quantity || 1));
 
       if (data.image_url) {
         setPreviewUrl(data.image_url);
@@ -286,6 +293,8 @@ const EditProduct = () => {
       }
 
       Object.assign(updateData, termFields());
+      if (hasStock && delivers) updateData.quantity = pieces;
+      if (hasStock) updateData.online_until = new Date().toISOString();
 
       const { error } = await supabase
         .from('products')
@@ -643,6 +652,8 @@ const EditProduct = () => {
               </div>
           </div>
         </div>
+
+        {hasStock && delivers && <QuantityField value={quantity} onChange={setQuantity} />}
 
         {termsReady() && shop !== undefined && <ListingTerms value={ownTerms} onChange={setOwnTerms} shop={shopTerms} delivery={delivers} />}
 

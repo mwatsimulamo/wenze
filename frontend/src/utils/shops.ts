@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { Listing, listingPrice, whatsAppNumber } from './listings';
-import { selectWithTerms, Terms, TERMS_COLUMNS, termsReady } from './terms';
+import { selectWith, withColumns } from './columns';
+import { Terms, termsReady } from './terms';
 
 export interface WhatsAppGroup { name: string; url: string }
 
@@ -34,13 +35,13 @@ export const shopOfKey = (ownerId: string) => `boutique-de-${ownerId}`;
 const isMissingTable = (error: { code?: string }) => error.code === 'PGRST205' || error.code === '42P01';
 
 export const fetchShops = async (): Promise<Shop[]> => {
-  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('shops').select(columns).order('created_at', { ascending: false }).limit(200));
+  const { data, error } = await selectWith(COLUMNS, ['terms'], (columns) => supabase.from('shops').select(columns).order('created_at', { ascending: false }).limit(200));
   if (error && !isMissingTable(error)) throw error;
   return (data ?? []) as unknown as Shop[];
 };
 
 const fetchOne = async (column: 'slug' | 'owner_id', value: string): Promise<Shop | null> => {
-  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('shops').select(columns).eq(column, value).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms'], (columns) => supabase.from('shops').select(columns).eq(column, value).maybeSingle());
   if (error && !isMissingTable(error)) throw error;
   return (data ?? null) as unknown as Shop | null;
 };
@@ -63,7 +64,7 @@ export const cleanGroupUrl = (text: string): string | null => {
 export const saveShop = async (all: ShopFields, existing: Shop | null): Promise<Shop> => {
   const { payments, delivery, delivery_fee_fc, delivery_area, ...basics } = all;
   const fields = termsReady() ? all : basics;
-  const columns = termsReady() ? COLUMNS + TERMS_COLUMNS : COLUMNS;
+  const columns = withColumns(COLUMNS, 'terms');
   if (existing) {
     const { data, error } = await supabase.from('shops').update(fields).eq('id', existing.id).select(columns).single();
     if (error) throw error;

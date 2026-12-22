@@ -5,8 +5,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppSkeleton, PageSkeleton } from './components/uhakika/Loading';
 import PublicLayout from './components/uhakika/PublicLayout';
 import {
-  AdminProducts, AdminRewards, BlockchainProvider, CardanoOption, CreateProduct, Dashboard, EditProduct, ForgotPassword,
-  Home, Layout, Leaderboard, ListingDetail, Listings, Login, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
+  AdminProducts, AdminRewards, BlockchainProvider, CardanoOption, Cart, CollectionPage, CreateProduct, Dashboard, EditProduct, ForgotPassword,
+  Home, Layout, Leaderboard, ListingDetail, Listings, Login, MyCollections, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
   ResetPassword, RewardsClaim, SellerProfile, ShopForm, ShopPage, Shops, Signup,
 } from './utils/pages';
 import { ToastProvider } from './components/Toast';
@@ -82,6 +82,9 @@ function App() {
                   <Route path="/annonces/:id" element={<ListingDetail />} />
                   <Route path="/boutiques" element={<Shops />} />
                   <Route path="/boutique/:slug" element={<ShopPage />} />
+                  <Route path="/boutique/:slug/:collection" element={<CollectionPage />} />
+                  <Route path="/panier" element={<Cart />} />
+                  <Route path="/ma-boutique/collections" element={<ProtectedRoute><MyCollections /></ProtectedRoute>} />
                   <Route path="/ma-boutique" element={<ProtectedRoute><ShopForm /></ProtectedRoute>} />
                   <Route path="/cardano" element={<CardanoOption />} />
                 </Route>

@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { ListingPhoto } from '../components/uhakika/ListingCard';
 import { PageSkeleton } from '../components/uhakika/Loading';
+import { useStockAction } from '../components/uhakika/StockActions';
 import OrderRow from '../components/uhakika/OrderRow';
 import { BUTTON_MAIN, TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/account';
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
 import { Listing, listingPrice } from '../utils/listings';
+import { confirmAvailable, isExpired, markSold, needsConfirmation, putBackOnSale, quantityOf } from '../utils/stock';
 import { useCached } from '../utils/liveData';
 import { fetchShopOf, shopOfKey } from '../utils/shops';
 
@@ -23,23 +25,48 @@ const Fact = ({ label, value, detail }: { label: string; value: string; detail?:
   </div>
 );
 
-const MyListing = ({ listing }: { listing: Listing }) => {
+interface ListingProps { listing: Listing; onChange: (id: string, change: Partial<Listing>) => void }
+
+const ToConfirm = ({ listing, onChange }: ListingProps) => {
+  const { busy, failed, run } = useStockAction((change) => onChange(listing.id, change));
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-white p-3.5 dark:bg-gray-800">
+      <ListingPhoto listing={listing} alt="" className="h-16 w-16 flex-none rounded-[13px]" />
+      <div className="min-w-0 flex-[1_1_180px]">
+        <Link to={`/annonces/${listing.id}`} className="block truncate font-semibold text-basalte underline-offset-4 hover:underline dark:text-white">{listing.title}</Link>
+        <p className="text-[15px] text-gris dark:text-gray-300">{failed ? 'Pas enregistré. Rechargez la page.' : isExpired(listing) ? 'Masquée. Toujours disponible ?' : 'Toujours disponible ?'}</p>
+      </div>
+      <div className="flex gap-x-5">
+        <button type="button" disabled={busy} onClick={() => run(() => confirmAvailable(listing))} className={LINK}>Oui</button>
+        <button type="button" disabled={busy} onClick={() => run(() => markSold(listing))} className={LINK}>Non, vendu</button>
+      </div>
+    </div>
+  );
+};
+
+const MyListing = ({ listing, onChange }: ListingProps) => {
+  const { busy, failed, run } = useStockAction((change) => onChange(listing.id, change));
+  const quantity = quantityOf(listing);
   const share = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${window.location.origin}/annonces/${listing.id}`)}`;
   return (
     <li className="min-w-0">
       <Link to={`/annonces/${listing.id}`} className="group block">
         <ListingPhoto listing={listing} alt="" className="aspect-[4/3] rounded-[16px]" />
         <span className="mt-3 block truncate font-titre text-[19px] font-bold leading-tight tracking-tight text-basalte underline-offset-4 group-hover:underline dark:text-white">{listing.title}</span>
-        <span className="mt-1 block font-semibold text-basalte dark:text-white">{listingPrice(listing)}</span>
+        <span className="mt-1 block font-semibold text-basalte dark:text-white">{listingPrice(listing)}{listing.status === 'available' && quantity > 1 && <span className="font-normal text-gris dark:text-gray-300"> · {quantity} en stock</span>}</span>
       </Link>
       {listing.status === 'available' ? (
         <p className="flex flex-wrap gap-x-4">
           <Link to={`/products/${listing.id}/edit`} className={LINK}>Modifier</Link>
           <a href={share} target="_blank" rel="noopener noreferrer" className={LINK}>Partager</a>
+          <button type="button" disabled={busy} onClick={() => run(() => markSold(listing, 1))} className={LINK}>{quantity > 1 ? '1 vendu' : 'Vendu'}</button>
         </p>
+      ) : listing.status === 'sold' ? (
+        <p className="flex flex-wrap items-center gap-x-4 text-gris dark:text-gray-300">Vendu <button type="button" disabled={busy} onClick={() => run(() => putBackOnSale(listing))} className={LINK}>Remettre en vente</button></p>
       ) : (
         <p className="py-2.5 text-[15px] text-gris dark:text-gray-300">N’est plus en vente</p>
       )}
+      {failed && <p role="alert" className="text-[15px] font-semibold text-basalte dark:text-white">Pas enregistré. Rechargez la page.</p>}
     </li>
   );
 };
@@ -51,18 +78,24 @@ const Dashboard = () => {
 
   const { data: shop } = useCached(shopOfKey(userId), () => fetchShopOf(userId));
 
+  const [changes, setChanges] = useState<Record<string, Partial<Listing>>>({});
+  const [showAll, setShowAll] = useState(false);
+  const change = (id: string, next: Partial<Listing>) => setChanges((old) => ({ ...old, [id]: { ...old[id], ...next } }));
+
   useEffect(() => { document.title = 'Mon compte, Uhakika'; }, []);
 
   if (failed) return <p role="alert" className="py-10 text-basalte dark:text-white">Votre compte ne se charge pas. Vérifiez votre connexion, puis rechargez la page.</p>;
   if (!data) return <PageSkeleton />;
 
-  const { orders, listings, points, name } = data;
+  const { orders, points, name } = data;
+  const listings = data.listings.map((listing) => ({ ...listing, ...changes[listing.id] }));
   const firstName = (name || user?.email?.split('@')[0] || '').trim().split(/\s+/)[0];
   const actions = orders.map((order) => ({ order, action: nextAction(order, userId) })).filter(({ action }) => action);
   const advices = listings.map((listing) => ({ listing, advice: listingAdvice(listing) })).filter(({ advice }) => advice);
   const sales = orders.filter((order) => order.seller_id === userId && order.status === 'completed');
   const purchases = orders.filter((order) => order.buyer_id === userId && order.status === 'completed');
   const revenue = sales.reduce((sum, order) => sum + (order.amount_ada || 0), 0);
+  const toConfirm = listings.filter(needsConfirmation);
   const online = listings.filter((listing) => listing.status === 'available');
 
   return (
@@ -77,13 +110,14 @@ const Dashboard = () => {
 
       <section className="mt-9 rounded-[20px] bg-sable p-4 dark:bg-gray-800/60 sm:p-6">
         <h2 className={HEADING}>À faire</h2>
-        {actions.length + advices.length === 0 ? (
+        {actions.length + advices.length + toConfirm.length === 0 ? (
           <p className="mt-2 text-basalte dark:text-gray-200">
             {listings.length ? 'Rien pour le moment. Vos annonces et vos commandes sont à jour.' : 'Publiez votre première annonce : une photo, un prix, et c’est en ligne.'}
           </p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-2.5">
             {actions.slice(0, 5).map(({ order, action }) => <li key={order.id}><OrderRow order={order} userId={userId} action={action} /></li>)}
+            {toConfirm.slice(0, 5).map((listing) => <li key={`confirmer-${listing.id}`}><ToConfirm listing={listing} onChange={change} /></li>)}
             {advices.slice(0, 3).map(({ listing, advice }) => (
               <li key={listing.id}>
                 <Link to={`/products/${listing.id}/edit`} className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-galet dark:bg-gray-800 dark:hover:bg-gray-700">
@@ -104,13 +138,13 @@ const Dashboard = () => {
       <section className="mt-12">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6">
           <h2 className={HEADING}>Mes annonces</h2>
-          {listings.length > 8 && <Link to={`/seller/${userId}`} className={LINK}>Voir ma page de vente</Link>}
+          {listings.length > 8 && <button type="button" onClick={() => setShowAll(!showAll)} className={LINK}>{showAll ? 'Voir moins' : `Voir les ${listings.length} annonces`}</button>}
         </div>
         {listings.length === 0 ? (
           <p className="mt-2 text-gris dark:text-gray-300">Aucune annonce pour l’instant. Publier est gratuit.</p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {[...online, ...listings.filter((listing) => listing.status !== 'available')].slice(0, 8).map((listing) => <MyListing key={listing.id} listing={listing} />)}
+            {[...online, ...listings.filter((listing) => listing.status !== 'available')].slice(0, showAll ? undefined : 8).map((listing) => <MyListing key={listing.id} listing={listing} onChange={change} />)}
           </ul>
         )}
       </section>
@@ -140,6 +174,7 @@ const Dashboard = () => {
         <Link to="/profile" className={LINK}>Mon profil</Link>
         <Link to={`/seller/${userId}`} className={LINK}>Ma page de vente</Link>
         <Link to="/annonces" className={LINK}>Acheter</Link>
+        <Link to="/panier" className={LINK}>Mon panier</Link>
         <Link to="/cardano" className={LINK}>Option Cardano</Link>
       </nav>
     </div>

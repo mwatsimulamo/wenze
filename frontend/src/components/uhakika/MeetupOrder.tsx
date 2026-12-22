@@ -34,7 +34,7 @@ const MeetupOrder = ({ order, isSeller, processing, onAccept, onReject, onNewPri
               <ol className="mt-3 list-decimal space-y-1.5 pl-5">
                 <li>Convenez d’un lieu public, en journée, ou de la livraison.</li>
                 <li>Vérifiez le produit ensemble, avec la liste de l’annonce.</li>
-                <li>{isSeller ? 'Vérifiez votre propre solde avant de remettre le produit. Une capture d’écran ne prouve rien.' : 'Payez le vendeur en cash ou par mobile money. Rien avant.'}</li>
+                <li>{isSeller ? 'Vérifiez votre propre solde avant de remettre le produit. Une capture d’écran ne prouve rien.' : 'Payez le vendeur comme convenu. Rien avant.'}</li>
               </ol>
             </>
           ) : refused ? (
@@ -59,6 +59,7 @@ const MeetupOrder = ({ order, isSeller, processing, onAccept, onReject, onNewPri
           )}
         </div>
 
+        {isSeller && accepted && <p className="mt-5">Produit remis et payé ? Ouvrez l’annonce et touchez « Marquer comme vendu » : elle quittera le marché.</p>}
         <Link to={`/annonces/${order.product_id}`} className="mt-5 inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">Voir l’annonce et la liste de contrôle</Link>
       </div>
     </div>

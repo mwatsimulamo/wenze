@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import { useParams, Link } from 'react-router-dom';
+import { isExpired } from '../utils/stock';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
 import { convertADAToFC, convertFCToADA, formatFC, formatADA } from '../utils/currencyConverter';
@@ -102,7 +103,7 @@ const SellerProfile = () => {
       setSeller(sellerResult.data);
 
       if (productsResult.error) throw productsResult.error;
-      setProducts(productsResult.data || []);
+      setProducts((productsResult.data || []).filter((product) => !isExpired(product)));
 
       // Calculer la note moyenne réelle basée sur les vraies notes
       let averageRating = 0;
