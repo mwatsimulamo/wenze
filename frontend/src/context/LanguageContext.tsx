@@ -27,9 +27,8 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Home
     'home.badge': "L'innovation made in Goma 🌋",
-    'home.title': "L'Avenir du Commerce",
-    'home.subtitle': 'Sécurisé & Rapide',
-    'home.description': 'WENZE réinvente l\'échange à Goma. Achetez, vendez, échangez avec une garantie de sécurité totale grâce à la technologie Blockchain.',
+    'home.title': "Wenze: Soko ya kwetu, usalama ya biashara yetu",
+    'home.description': 'Achetez, vendez, échangez avec une garantie de sécurité totale grâce à la technologie Blockchain.',
     'home.start': 'Commencer maintenant',
     'home.become_seller': 'Devenir Vendeur',
     'home.feature1.title': 'Confiance Absolue',

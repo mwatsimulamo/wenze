@@ -56,11 +56,18 @@ const ChatBox = ({ orderId, order, onProposeNewPrice }: { orderId: string; order
       .order('created_at', { ascending: true });
 
     if (!error && data) {
-      if (data.length !== messages.length) {
-        setMessages(data);
-      }
+      // Utiliser une fonction de mise à jour pour comparer correctement
+      setMessages(prevMessages => {
+        // Ne mettre à jour que si les données ont réellement changé
+        if (data.length !== prevMessages.length || 
+            JSON.stringify(data.map(m => m.id)) !== JSON.stringify(prevMessages.map(m => m.id))) {
+          // Note: Les notifications sonores sont gérées globalement dans Navbar via useMessageNotifications
+          return data;
+        }
+        return prevMessages;
+      });
     }
-  }, [orderId, messages.length]);
+  }, [orderId, user?.id]);
 
   useEffect(() => {
     fetchMessages();

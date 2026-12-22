@@ -94,6 +94,7 @@ const ProductDetail = () => {
   const [negotiatePriceFC, setNegotiatePriceFC] = useState<string>('');
   const [negotiating, setNegotiating] = useState(false);
   const [showMobileMoneyModal, setShowMobileMoneyModal] = useState(false);
+  const [sellerVerification, setSellerVerification] = useState<any>(null);
 
   // Fonction helper pour obtenir le prix en FC (fixe)
   const getPriceInFC = (product: Product): number => {
@@ -124,14 +125,26 @@ const ProductDetail = () => {
       if (productResult.error) throw productResult.error;
       setProduct(productResult.data);
 
-      // Fetch seller's other products count and email en parallèle
+      // Fetch seller's other products count, email, and verification level en parallèle
       if (productResult.data?.seller_id) {
-        const { count } = await supabase
-          .from('products')
-          .select('*', { count: 'exact', head: true })
-          .eq('seller_id', productResult.data.seller_id)
-          .eq('status', 'available');
-        setSellerProductsCount(count || 0);
+        const [countResult, verificationResult] = await Promise.all([
+          supabase
+            .from('products')
+            .select('*', { count: 'exact', head: true })
+            .eq('seller_id', productResult.data.seller_id)
+            .in('status', ['available', 'escrow_web2']),
+          supabase
+            .from('seller_verification')
+            .select('verification_level, max_transaction_amount')
+            .eq('user_id', productResult.data.seller_id)
+            .single()
+        ]);
+        
+        setSellerProductsCount(countResult.count || 0);
+        
+        if (verificationResult.data) {
+          setSellerVerification(verificationResult.data);
+        }
 
         // Get seller email if available
         if (productResult.data.profiles?.email) {
@@ -191,8 +204,9 @@ const ProductDetail = () => {
       toast.error(
         'Configuration requise',
         'Blockfrost n\'est pas configuré ou Lucid n\'est pas initialisé. ' +
-        'Les transactions nécessitent VITE_BLOCKFROST_PROJECT_ID dans les variables d\'environnement. ' +
-        'Sur Vercel, ajoutez cette variable dans Settings > Environment Variables pour tous les environnements.'
+        'Variables recommandées: VITE_DEMETER_BLOCKFROST_URL_PREPROD et VITE_DEMETER_BLOCKFROST_KEY_PREPROD ' +
+        '(fallback accepté: VITE_BLOCKFROST_PROJECT_ID). ' +
+        'Sur Vercel, ajoutez ces variables dans Settings > Environment Variables, puis redeployez.'
       );
       return;
     }
@@ -205,6 +219,47 @@ const ProductDetail = () => {
         'Le vendeur doit connecter son wallet Cardano (Preprod) avant que vous puissiez effectuer un paiement. Veuillez informer le vendeur qu\'il doit connecter son wallet dans son profil.'
       );
       return;
+    }
+
+    // Vérifier les limites basées sur le niveau de vérification du vendeur
+    try {
+      const { data: sellerVerification, error: verificationError } = await supabase
+        .from('seller_verification')
+        .select('verification_level, max_transaction_amount, max_active_products')
+        .eq('user_id', product.seller_id)
+        .single();
+      
+      if (!verificationError && sellerVerification) {
+        const currentPriceInADA = getCurrentPriceInADA(product);
+        const maxAmount = sellerVerification.max_transaction_amount || 50;
+        
+        // Vérifier le montant maximum
+        if (currentPriceInADA > maxAmount) {
+          toast.error(
+            'Montant dépassé',
+            `Ce vendeur (niveau ${sellerVerification.verification_level === 'none' ? '1' : sellerVerification.verification_level === 'basic' ? '2' : '3'}) a une limite de ${maxAmount} ADA par transaction. Le montant demandé (${currentPriceInADA.toFixed(2)} ADA) dépasse cette limite.`
+          );
+          return;
+        }
+        
+        // Vérifier le nombre de produits actifs
+        const { data: activeProducts, error: productsError } = await supabase
+          .from('products')
+          .select('id')
+          .eq('seller_id', product.seller_id)
+          .in('status', ['available', 'escrow_web2']);
+        
+        if (!productsError && activeProducts && activeProducts.length >= (sellerVerification.max_active_products || 3)) {
+          toast.error(
+            'Limite de produits atteinte',
+            `Ce vendeur a atteint sa limite de ${sellerVerification.max_active_products || 3} produits actifs. Veuillez contacter le vendeur ou attendre qu'il libère de l'espace.`
+          );
+          return;
+        }
+      }
+    } catch (verificationCheckError) {
+      console.error('Erreur lors de la vérification du vendeur:', verificationCheckError);
+      // Ne pas bloquer la transaction si la vérification échoue, mais logger l'erreur
     }
 
     setProcessing(true);
@@ -289,17 +344,17 @@ const ProductDetail = () => {
         throw updateOrderError;
       }
       
-      // Marquer le produit comme vendu pour le retirer du marché (uniquement si transaction réussie)
+      // Marquer le produit en cours d'escrow (reste visible sur le marché)
       const { error: productError } = await supabase
         .from('products')
-        .update({ status: 'sold' })
+        .update({ status: 'escrow_web2' })
         .eq('id', product.id);
       
       if (productError) {
         console.error('Error updating product status:', productError);
         // Ne pas bloquer le flux si la mise à jour du produit échoue, mais logger l'erreur
       } else {
-        console.log('✅ Produit marqué comme vendu:', product.id);
+        console.log('✅ Produit marqué en cours d’escrow:', product.id);
       }
 
       // Distribuer les WZP uniquement pour les transactions RÉELLES réussies
@@ -601,12 +656,37 @@ const ProductDetail = () => {
 
         {/* Info Section - Right Side - Compacté */}
         <div className="space-y-4">
+          {/* Avertissement pour vendeur non vérifié */}
+          {user && user.id !== product.seller_id && sellerVerification && sellerVerification.verification_level === 'none' && (
+            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border-2 border-amber-300 dark:border-amber-700">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-1">
+                    ⚠️ Vendeur non vérifié
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
+                    Ce vendeur n'a pas encore atteint le niveau de vérification. Limites appliquées : 
+                    <strong> max {sellerVerification.max_transaction_amount || 50} ADA par transaction</strong>. 
+                    L'escrow reste actif pour votre sécurité.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {/* Badges - Top */}
           <div className="flex items-center gap-2 flex-wrap">
-            {product.profiles?.is_verified && (
+            {sellerVerification && sellerVerification.verification_level === 'verified' && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 text-green-700 dark:text-green-400 rounded-lg text-xs font-semibold border border-green-200 dark:border-green-800">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Vendeur vérifié
+              </span>
+            )}
+            {sellerVerification && sellerVerification.verification_level === 'basic' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-semibold border border-blue-200 dark:border-blue-800">
+                <Shield className="w-3.5 h-3.5" />
+                Vendeur en cours
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-semibold border border-blue-200 dark:border-blue-800">
@@ -833,7 +913,7 @@ const ProductDetail = () => {
               </div>
             )}
 
-            {product.status === 'available' ? (
+            {(product.status === 'available' || product.status === 'escrow_web2') ? (
               NO_ESCROW_CATEGORIES.includes(product.category) ? (
                 // Catégories sans escrow - Bouton Contact
                 <>
@@ -855,6 +935,7 @@ const ProductDetail = () => {
                   {/* Bouton Négocier - En premier */}
                   <button 
                     onClick={handleStartNegotiation}
+                    disabled={product.status === 'escrow_web2'}
                     className="w-full flex items-center justify-center gap-2 bg-white dark:bg-gray-700 border-2 border-primary text-primary font-semibold py-3 rounded-xl hover:bg-primary/5 dark:hover:bg-primary/10 active:scale-[0.98] transition-all mb-4"
                   >
                     <Hand className="w-4 h-4" />
@@ -870,7 +951,7 @@ const ProductDetail = () => {
                     {/* Payer avec ADA - Escrow sécurisé */}
                     <button 
                       onClick={handleBuy}
-                      disabled={processing}
+                      disabled={processing || product.status === 'escrow_web2'}
                       className="w-full flex items-center justify-between gap-3 bg-gradient-to-r from-primary via-blue-600 to-violet-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 active:scale-[0.98] transition-all disabled:opacity-50"
                     >
                       <div className="flex items-center gap-3">
@@ -972,6 +1053,14 @@ const ProductDetail = () => {
                         <span>Mobile Money : Contact direct avec le vendeur - Pas d'escrow</span>
                       </div>
                     </div>
+                    {product.status === 'escrow_web2' && (
+                      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-2.5">
+                        <div className="flex items-start gap-2 text-xs text-blue-700 dark:text-blue-300">
+                          <Shield className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                          <span>Produit en cours d'escrow. Achat temporairement verrouillé (auto-retour au marché après 5 min en testnet si non finalisé).</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </>
               )
@@ -1534,7 +1623,7 @@ const SimilarProductsSection: React.FC<{ currentProductId: string; category: str
             *,
             profiles:seller_id(full_name, avatar_url, reputation_score, is_verified)
           `)
-          .eq('status', 'available')
+          .in('status', ['available', 'escrow_web2'])
           .eq('category', category)
           .neq('id', currentProductId)
           .order('created_at', { ascending: false })

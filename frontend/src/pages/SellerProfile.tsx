@@ -78,7 +78,7 @@ const SellerProfile = () => {
           .from('products')
           .select('*')
           .eq('seller_id', id)
-          .eq('status', 'available')
+          .in('status', ['available', 'escrow_web2'])
           .order('created_at', { ascending: false }),
         supabase
           .from('products')

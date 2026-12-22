@@ -1,22 +1,35 @@
 /**
- * Service Lucid pour les transactions Cardano
- * Gère l'initialisation de Lucid et les interactions avec la blockchain
+ * Service Lucid Evolution pour les transactions Cardano
+ * Gère l'initialisation et les interactions avec la blockchain
  */
 
-import { Lucid, Blockfrost, WalletApi, Data, TxHash } from 'lucid-cardano';
-import { BLOCKCHAIN_CONFIG, getBlockfrostUrl, getBlockfrostProjectId } from './config';
+import {
+  Lucid,
+  Blockfrost,
+  type LucidEvolution,
+  type WalletApi,
+  type TxHash,
+  type Network,
+} from '@lucid-evolution/lucid';
+import { getBlockfrostUrl, getBlockfrostProjectId } from './config';
 
-// Instance globale de Lucid
-let lucidInstance: Lucid | null = null;
+interface LucidCacheEntry {
+  lucid: LucidEvolution;
+  walletId: string;
+  network: 'mainnet' | 'testnet';
+  timestamp: number;
+}
 
-/**
- * Vérifie si une erreur Blockfrost est liée à une clé API invalide ou manquante
- */
+let lucidCache: Map<string, LucidCacheEntry> = new Map();
+const CACHE_DURATION = 5 * 60 * 1000;
+let lucidInstance: LucidEvolution | null = null;
+
+const toLucidNetwork = (network: 'mainnet' | 'testnet'): Network =>
+  network === 'testnet' ? 'Preprod' : 'Mainnet';
+
 const isBlockfrostAuthError = (error: any): boolean => {
   const errorMessage = error?.message?.toLowerCase() || '';
   const errorString = String(error).toLowerCase();
-  
-  // Détecter les erreurs d'authentification courantes
   return (
     errorMessage.includes('403') ||
     errorMessage.includes('401') ||
@@ -31,131 +44,127 @@ const isBlockfrostAuthError = (error: any): boolean => {
   );
 };
 
-/**
- * Vérifie si une erreur est liée à une valeur undefined convertie en BigInt
- */
-const isBigIntConversionError = (error: any): boolean => {
-  const errorMessage = error?.message || '';
-  return (
-    errorMessage.includes('Cannot convert undefined to a BigInt') ||
-    errorMessage.includes('BigInt') ||
-    error?.name === 'TypeError'
-  );
+const getCacheKey = (_walletApi: WalletApi, network: 'mainnet' | 'testnet'): string =>
+  `lucid_${network}_default`;
+
+const cleanLucidCache = (): void => {
+  const now = Date.now();
+  for (const [key, entry] of lucidCache.entries()) {
+    if (now - entry.timestamp > CACHE_DURATION) {
+      lucidCache.delete(key);
+    }
+  }
 };
 
 /**
- * Initialise Lucid avec un wallet connecté
+ * Initialise Lucid Evolution avec un wallet CIP-30
  */
-export const initLucid = async (walletApi: WalletApi, network: 'mainnet' | 'testnet' = 'testnet'): Promise<Lucid> => {
+export const initLucid = async (
+  walletApi: WalletApi,
+  network: 'mainnet' | 'testnet' = 'testnet'
+): Promise<LucidEvolution> => {
   try {
-    // Configuration Blockfrost (optionnel, pour lire la blockchain)
+    cleanLucidCache();
+
+    const cacheKey = getCacheKey(walletApi, network);
+    const cached = lucidCache.get(cacheKey);
+
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      try {
+        cached.lucid.selectWallet.fromAPI(walletApi);
+        console.log('✅ Lucid Evolution réutilisé depuis le cache');
+        lucidInstance = cached.lucid;
+        return cached.lucid;
+      } catch {
+        lucidCache.delete(cacheKey);
+      }
+    }
+
     const blockfrostUrl = getBlockfrostUrl(network);
     const projectId = getBlockfrostProjectId(network);
 
-    // Vérifier que la clé API est présente
-    if (!projectId || projectId.trim() === '') {
-      const envVarName = network === 'testnet' ? 'VITE_BLOCKFROST_PROJECT_ID' : 'VITE_BLOCKFROST_MAINNET_PROJECT_ID';
-      console.warn('⚠️ Blockfrost non configuré. Lucid ne peut pas être initialisé.');
-      console.warn(`💡 Pour utiliser Lucid, configurez ${envVarName} dans les variables d'environnement.`);
-      console.warn('📝 Sur Vercel: Allez dans Settings > Environment Variables et ajoutez la variable.');
+    if (!blockfrostUrl || blockfrostUrl.trim() === '' || !projectId || projectId.trim() === '') {
+      const envVarName =
+        network === 'testnet'
+          ? 'VITE_DEMETER_BLOCKFROST_URL_PREPROD + VITE_DEMETER_BLOCKFROST_KEY_PREPROD (ou VITE_BLOCKFROST_PROJECT_ID)'
+          : 'VITE_BLOCKFROST_MAINNET_PROJECT_ID';
       throw new Error(
-        `Blockfrost non configuré. Veuillez configurer ${envVarName} dans les variables d'environnement. ` +
-        `Sur Vercel, ajoutez cette variable dans Settings > Environment Variables.`
+        `Blockfrost non configuré. Veuillez configurer ${envVarName} dans les variables d'environnement.`
       );
     }
 
-    // Initialiser Lucid
-    let lucid: Lucid;
-    const networkName = network === 'testnet' ? 'Preprod' : 'Mainnet';
+    const networkName = toLucidNetwork(network);
+    console.log('🔧 Initialisation de Lucid Evolution...');
 
-    console.log('🔧 Tentative d\'initialisation de Lucid avec Blockfrost...');
-    console.log('📡 URL Blockfrost:', blockfrostUrl);
-    console.log('🔑 Project ID:', projectId.substring(0, 10) + '...');
-    
+    let lucid: LucidEvolution;
     try {
-      // Utiliser Blockfrost si la clé API est configurée
-      lucid = await Lucid.new(
-        new Blockfrost(blockfrostUrl, projectId),
-        networkName
-      );
-      console.log('✅ Lucid initialisé avec Blockfrost avec succès');
+      lucid = await Lucid(new Blockfrost(blockfrostUrl, projectId), networkName);
+      console.log('✅ Lucid Evolution initialisé');
     } catch (blockfrostError: any) {
-      console.error('❌ Erreur avec Blockfrost:', blockfrostError);
-      console.error('📋 Détails:', blockfrostError?.message || blockfrostError);
-      
-      // Détecter les erreurs d'authentification spécifiques
-      if (isBlockfrostAuthError(blockfrostError) || isBigIntConversionError(blockfrostError)) {
-        const envVarName = network === 'testnet' ? 'VITE_BLOCKFROST_PROJECT_ID' : 'VITE_BLOCKFROST_MAINNET_PROJECT_ID';
-        const errorMsg = 
-          `Clé API Blockfrost invalide ou manquante (erreur 403/401). ` +
-          `Vérifiez que ${envVarName} est correctement configurée dans les variables d'environnement de Vercel. ` +
-          `Allez dans Vercel > Settings > Environment Variables et assurez-vous que la variable est définie pour tous les environnements (Production, Preview, Development).`;
-        console.error('🔐 Erreur d\'authentification Blockfrost détectée');
-        console.error('💡 Solution:', errorMsg);
-        throw new Error(errorMsg);
+      console.error('❌ Erreur provider Blockfrost/Demeter:', blockfrostError);
+      if (isBlockfrostAuthError(blockfrostError)) {
+        const envVarName =
+          network === 'testnet'
+            ? 'VITE_DEMETER_BLOCKFROST_URL_PREPROD / VITE_DEMETER_BLOCKFROST_KEY_PREPROD (ou VITE_BLOCKFROST_PROJECT_ID)'
+            : 'VITE_BLOCKFROST_MAINNET_PROJECT_ID';
+        throw new Error(
+          `Clé API Blockfrost invalide ou manquante (403/401). Vérifiez ${envVarName}.`
+        );
       }
-      
-      // Autres erreurs Blockfrost
-      throw new Error(`Blockfrost non disponible: ${blockfrostError?.message || 'Erreur inconnue'}`);
+      throw new Error(
+        `Blockfrost non disponible: ${blockfrostError?.message || 'Erreur inconnue'}`
+      );
     }
 
-    // Sélectionner le wallet
-    lucid.selectWallet(walletApi);
+    lucid.selectWallet.fromAPI(walletApi);
 
-    // Sauvegarder l'instance
+    lucidCache.set(cacheKey, {
+      lucid,
+      walletId: cacheKey,
+      network,
+      timestamp: Date.now(),
+    });
+
     lucidInstance = lucid;
-
     return lucid;
   } catch (error: any) {
-    console.error('❌ Erreur lors de l\'initialisation de Lucid:', error);
-    console.error('Détails de l\'erreur:', error?.message || error);
-    
-    // Propager l'erreur avec le message amélioré
+    console.error("❌ Erreur lors de l'initialisation de Lucid Evolution:", error);
     throw error;
   }
 };
 
-/**
- * Obtient l'instance Lucid actuelle
- */
-export const getLucid = (): Lucid => {
+export const getLucid = (): LucidEvolution => {
   if (!lucidInstance) {
-    throw new Error('Lucid n\'est pas initialisé. Appelez initLucid() d\'abord.');
+    throw new Error("Lucid n'est pas initialisé. Appelez initLucid() d'abord.");
   }
   return lucidInstance;
 };
 
-/**
- * Réinitialise Lucid (utile lors de la déconnexion du wallet)
- */
 export const resetLucid = (): void => {
   lucidInstance = null;
+  lucidCache.clear();
 };
 
-/**
- * Convertit ADA en Lovelace
- */
-export const adaToLovelace = (ada: number): bigint => {
-  return BigInt(Math.floor(ada * 1_000_000));
+export const getLucidNetworkLabel = (
+  lucid: LucidEvolution
+): 'Preprod' | 'Mainnet' | Network => {
+  return lucid.config().network || 'Preprod';
 };
 
-/**
- * Convertit Lovelace en ADA
- */
+export const adaToLovelace = (ada: number): bigint =>
+  BigInt(Math.floor(ada * 1_000_000));
+
 export const lovelaceToAda = (lovelace: bigint | number): number => {
   const value = typeof lovelace === 'bigint' ? Number(lovelace) : lovelace;
   return value / 1_000_000;
 };
 
-/**
- * Vérifie si une transaction est confirmée
- */
-export const waitForConfirmation = async (txHash: TxHash, confirmations: number = 2): Promise<boolean> => {
+export const waitForConfirmation = async (
+  txHash: TxHash,
+  _confirmations: number = 2
+): Promise<boolean> => {
   const lucid = getLucid();
-  
   try {
-    // Attendre les confirmations
-    // Note: awaitTx attend jusqu'à ce que la transaction soit confirmée
     await lucid.awaitTx(txHash);
     return true;
   } catch (error) {
@@ -164,21 +173,15 @@ export const waitForConfirmation = async (txHash: TxHash, confirmations: number 
   }
 };
 
-/**
- * Formate un hash de transaction pour l'affichage
- */
-export const formatTxHash = (txHash: TxHash): string => {
-  return `${txHash.slice(0, 10)}...${txHash.slice(-10)}`;
-};
+export const formatTxHash = (txHash: TxHash): string =>
+  `${txHash.slice(0, 10)}...${txHash.slice(-10)}`;
 
-/**
- * Obtient l'URL de l'explorateur pour une transaction
- */
-export const getExplorerUrl = (txHash: TxHash, network: 'mainnet' | 'testnet' = 'testnet'): string => {
+export const getExplorerUrl = (
+  txHash: TxHash,
+  network: 'mainnet' | 'testnet' = 'testnet'
+): string => {
   if (network === 'testnet') {
     return `https://preprod.cardanoscan.io/transaction/${txHash}`;
-  } else {
-    return `https://cardanoscan.io/transaction/${txHash}`;
   }
+  return `https://cardanoscan.io/transaction/${txHash}`;
 };
-

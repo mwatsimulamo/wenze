@@ -1,644 +1,444 @@
 /**
- * Smart Contract Escrow pour WENZE
- * 
- * Ce contrat permet de :
- * 1. Verrouiller les fonds d'une transaction
- * 2. Libérer les fonds au vendeur après confirmation de l'acheteur
- * 3. Récupérer les fonds si le délai expire (timeout)
+ * Smart Contract Escrow WENZE — Lucid Evolution + Aiken Plutus V3
+ *
+ * Logique Cardano eUTxO standard :
+ * - Release : signature buyer + paiement au seller (pkh du datum)
+ * - Refund  : après deadline + paiement au buyer (pkh du datum)
+ * - Un seul UTxO escrow par transaction (pas de release/refund groupé)
+ * - Refund : n'importe quel wallet peut soumettre (payer les frais)
+ *   tant que les fonds vont au buyer mémorisé dans le datum.
  */
 
-import { Lucid, Data, UTxO, fromText, fromHex, Constr } from 'lucid-cardano';
+import {
+  Data,
+  Constr,
+  fromText,
+  getAddressDetails,
+  validatorToAddress,
+  validatorToScriptHash,
+  applyDoubleCborEncoding,
+  credentialToAddress,
+  keyHashToCredential,
+  type LucidEvolution,
+  type UTxO,
+  type SpendingValidator,
+  type Network,
+} from '@lucid-evolution/lucid';
 import { adaToLovelace, getLucid } from './lucidService';
 
-// Script escrow Plutus V2 compatible avec Lucid
-// NOTE: Aiken v1.1.21 compile uniquement en Plutus V3, mais Lucid ne supporte pas encore V3
-// Ce script V2 accepte le format de datum/redeemer du contrat Aiken :
-// - Datum: EscrowDatum (Constr avec order_id, buyer, seller, amount, deadline)
-// - Redeemer: Release (Constr(0, [])) ou Refund (Constr(1, []))
-// Les vérifications on-chain (signature buyer, deadline) seront ajoutées quand Lucid supportera V3
-// Script Plutus V2 minimal qui accepte tout datum/redeemer (temporaire pour compatibilité Lucid)
-const ESCROW_V2_CBOR = '01000033220011011a00000000';
+/** compiledCode Aiken v1.1.21 — escrow.escrow.spend (Plutus V3) */
+const ESCROW_COMPILED_CODE =
+  '5903c301010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264653001300800198041804800cdc3a400530080024888966002600460106ea800e2653001300d00198069807000cdc3a400091119912cc004c00c0062b3001300f37540150028b20208acc004c0200062b3001300f37540150028b20208b201a40342b30013001300c375400519800980818069baa00291808980918091809000c8c044c048c048006460226024002911119912cc004c01cc048dd50074566002660026eb0c058c04cdd5005804c5660026466446600400400244b30010018a508acc004cdc79bae30190010038a51899801001180d000a028405c6eb0c05cc060c060c060c060c060c060c060c060c050dd50061bae30033013375400d198009bac300430133754017375c600860266ea801a6eb4c014c04cdd500320048a50404514a0808a2b3001330013758602c60266ea802c0262b30013232332259800980800144c9660026022602e6ea8c020c060dd5180d980c1baa005899b88002001899b8900200140586eb4c068c05cdd5001c566002601600514a114a280a9015180a1baa001375a60306032603260326032602a6ea8020c05cc050dd5180b980a1baa0013016301730173017301730173017301730133754017198009bac300430133754017375c600660266ea801a6eb4c014c04cdd500320048a50404514a080890111111919800800802112cc00400629422b30013232598009806180b9baa0018acc004cdc79bae301b3018375400200d13371200a6466446600400400244b3001001801c4c8cc896600266e45221000028acc004cdc7a441000028800c01901c44cc014014c08801101c1bae301b001375a6038002603c00280e0c8c8cc004004dd59805980d9baa0052259800800c00e2646644b3001337229101000028acc004cdc7a441000028800c01901d44cc014014c08c01101d1bae301c0013756603a002603e00280e852f5bded8c0290004528202c8a5040586034602e6ea8c068c05cdd5000980c800c528c4cc008008c068005014202e223259800980418099baa00189918071919800800802912cc0040062900044cc896600266ebcc070c064dd5180e180c9baa30093019375400400b133700002900144005017180d00099801001180d800a030301730143754602e60286ea8c010c050dd5180b980a1baa0018b202432330010010032259800800c530103d87a80008992cc004cdd7980c980b1baa001004899ba548000cc0600052f5c1133003003301a0024050603000280b114a08058c030dd50040c024dd5001c590070c020004c00cdd5004452689b2b200201';
 
-/**
- * Définition du Datum pour le contrat escrow
- */
+const ESCROW_SCRIPT_HASH = 'f5af499f02f911de09c33e1faff63f4721c64140cdf53f1e9383f93f';
+
 export interface EscrowDatum {
   order_id: string;
-  buyer: string; // VerificationKeyHash (hex)
-  seller: string; // VerificationKeyHash (hex)
+  buyer: string;
+  seller: string;
   amount: bigint;
-  deadline: bigint; // Timestamp en secondes
+  deadline: bigint;
 }
 
-/**
- * Type de redeemer pour le contrat escrow
- */
-export type EscrowRedeemer = 
-  | { release: "release" }
-  | { cancel: "cancel" };
+export type EscrowRedeemer = 'Release' | 'Refund';
 
-export const loadEscrowValidator = async (): Promise<string> => {
-  // Script escrow Plutus V2 compatible avec Lucid
-  // NOTE: Utilise V2 temporairement car Lucid ne supporte pas encore V3
-  // Le format de datum/redeemer reste compatible avec le contrat Aiken
-  console.log('✅ Utilisation du script escrow Plutus V2 (compatible Lucid)');
-  return JSON.stringify({
-    type: 'PlutusScriptV2',
-    description: 'Escrow V2 compatible Lucid (format datum/redeemer Aiken)',
-    cborHex: ESCROW_V2_CBOR,
-  });
+const escrowAddressCache = new Map<string, string>();
+
+const getNetwork = (lucid: LucidEvolution): Network => {
+  const network = lucid.config().network;
+  if (!network) {
+    throw new Error('Réseau Lucid non configuré');
+  }
+  return network;
 };
 
-/**
- * Construit l'objet validateur Lucid pour l'escrow (Plutus V2)
- * NOTE: Utilise V2 car Lucid ne supporte pas encore V3
- */
-const getEscrowValidator = (): { type: 'PlutusV2'; script: string } => {
-  return {
-    type: 'PlutusV2',
-    script: ESCROW_V2_CBOR,
-  };
-};
+export const getEscrowValidator = (): SpendingValidator => ({
+  type: 'PlutusV3',
+  script: applyDoubleCborEncoding(ESCROW_COMPILED_CODE),
+});
 
 /**
- * Calcule l'adresse du script escrow à partir du validateur V2
+ * Adresse du script escrow (Plutus V3 Aiken)
  */
-export const getEscrowAddress = async (lucid: Lucid): Promise<string> => {
+export const getEscrowAddress = async (lucid: LucidEvolution): Promise<string> => {
+  const network = getNetwork(lucid);
+  const cached = escrowAddressCache.get(network);
+  if (cached) return cached;
+
   const validator = getEscrowValidator();
-  const address = lucid.utils.validatorToAddress(validator);
-  const scriptHash = lucid.utils.validatorToScriptHash(validator);
-  console.log('✅ Adresse du script escrow (V2):', address);
-  console.log('✅ Hash du script escrow:', scriptHash);
+  const address = validatorToAddress(network, validator);
+  const scriptHash = validatorToScriptHash(validator);
+
+  if (scriptHash !== ESCROW_SCRIPT_HASH) {
+    console.warn(
+      `⚠️ Hash script inattendu: ${scriptHash} (attendu ${ESCROW_SCRIPT_HASH})`
+    );
+  }
+
+  escrowAddressCache.set(network, address);
+  console.log('✅ Adresse escrow V3:', address);
+  console.log('✅ Hash script:', scriptHash);
   return address;
 };
 
+const buildEscrowDatum = (
+  orderId: string,
+  buyerVKeyHash: string,
+  sellerVKeyHash: string,
+  amountLovelace: bigint,
+  deadlineMs: number
+): string => {
+  const orderIdHex = fromText(orderId);
+  const deadline = BigInt(deadlineMs);
+
+  const escrowDatum = new Constr(0, [
+    orderIdHex,
+    buyerVKeyHash,
+    sellerVKeyHash,
+    amountLovelace,
+    deadline,
+  ]);
+
+  return Data.to(escrowDatum);
+};
+
+const redeemerToData = (kind: EscrowRedeemer): string =>
+  Data.to(new Constr(kind === 'Release' ? 0 : 1, []));
+
+/** Décode le datum inline d'un UTXO escrow */
+export const parseEscrowDatum = (datumHex?: string | null): EscrowDatum | null => {
+  if (!datumHex || typeof datumHex !== 'string') return null;
+  try {
+    const decoded = Data.from(datumHex);
+    if (!(decoded instanceof Constr) || decoded.fields.length < 5) return null;
+    return {
+      order_id: String(decoded.fields[0]),
+      buyer: String(decoded.fields[1]),
+      seller: String(decoded.fields[2]),
+      amount: BigInt(decoded.fields[3] as bigint | number | string),
+      deadline: BigInt(decoded.fields[4] as bigint | number | string),
+    };
+  } catch {
+    return null;
+  }
+};
+
 /**
- * Crée une transaction pour verrouiller les fonds en escrow
+ * Résout l'adresse de remboursement à partir du buyer pkh du datum.
+ * Si preferredAddress a le même payment credential, on la préfère (garde le stake).
+ */
+export const resolveBuyerRefundAddress = (
+  lucid: LucidEvolution,
+  buyerPkh: string,
+  preferredAddress?: string | null
+): string => {
+  if (preferredAddress?.startsWith('addr')) {
+    const preferredPkh = getAddressDetails(preferredAddress).paymentCredential?.hash;
+    if (preferredPkh && preferredPkh === buyerPkh) {
+      return preferredAddress;
+    }
+  }
+
+  const network = getNetwork(lucid);
+  return credentialToAddress(network, keyHashToCredential(buyerPkh));
+};
+
+/**
+ * Verrouille les fonds en escrow (acheteur paie)
  */
 export const lockFundsInEscrow = async (
   orderId: string,
   amountAda: number,
   buyerAddress: string,
   sellerAddress: string,
-  deadline: number = Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 jours par défaut
-  lucidInstance?: Lucid | null
+  deadline: number = Date.now() + 7 * 24 * 60 * 60 * 1000,
+  lucidInstance?: LucidEvolution | null
 ): Promise<{ txHash: string; escrowAddress: string; escrowUtxo: UTxO }> => {
   const lucid = lucidInstance || getLucid();
   const amountLovelace = adaToLovelace(amountAda);
-  
-  // Vérifier que Lucid a un wallet sélectionné
-  try {
-    const currentAddress = await lucid.wallet.address();
-    if (!currentAddress || currentAddress !== buyerAddress) {
-      console.warn('⚠️ L\'adresse du wallet dans Lucid ne correspond pas à l\'adresse de l\'acheteur');
-      console.warn(`   Lucid wallet: ${currentAddress?.substring(0, 20)}...`);
-      console.warn(`   Buyer address: ${buyerAddress.substring(0, 20)}...`);
-    }
-  } catch (walletCheckError: any) {
-    console.error('❌ Erreur lors de la vérification du wallet dans Lucid:', walletCheckError);
-    throw new Error(`Wallet non disponible dans Lucid: ${walletCheckError?.message || 'Veuillez reconnecter votre wallet'}`);
+
+  const currentAddress = await lucid.wallet().address();
+  if (!currentAddress) {
+    throw new Error('Wallet non disponible dans Lucid');
+  }
+  if (currentAddress !== buyerAddress) {
+    console.warn("⚠️ Adresse Lucid ≠ adresse acheteur fournie");
   }
 
-  // Calculer l'adresse du script escrow depuis le validateur V2 minimal
   const escrowAddress = await getEscrowAddress(lucid);
-  
-  // Obtenir les clés de vérification de l'acheteur et du vendeur
-  const buyerDetails = lucid.utils.getAddressDetails(buyerAddress);
-  const sellerDetails = lucid.utils.getAddressDetails(sellerAddress);
-  
+  const buyerDetails = getAddressDetails(buyerAddress);
+  const sellerDetails = getAddressDetails(sellerAddress);
   const buyerVKeyHash = buyerDetails.paymentCredential?.hash;
   const sellerVKeyHash = sellerDetails.paymentCredential?.hash;
-  
+
   if (!buyerVKeyHash || !sellerVKeyHash) {
-    throw new Error('Impossible d\'obtenir les clés de vérification des adresses');
+    throw new Error('Impossible d’obtenir les payment credentials des adresses');
   }
-  
-  // Créer le datum structuré EscrowDatum selon la logique du contrat Aiken
-  // Ce datum contient toutes les informations nécessaires pour le script
-  console.log('🔒 Création du datum EscrowDatum structuré...');
-  
-  // Convertir orderId en ByteArray (utiliser fromText pour convertir string en bytes)
-  // fromText retourne une chaîne hex représentant les bytes
-  const orderIdHex = fromText(orderId);
-  
-  // IMPORTANT: Lucid Data.to() attend des chaînes hex pour les ByteArray, pas des Uint8Array
-  // Les VerificationKeyHash sont déjà en format hex, on peut les utiliser directement
-  // Pour les bytes dans PlutusData, Lucid accepte les chaînes hex directement
-  
-  // Convertir le deadline en secondes (Plutus utilise des secondes, pas des millisecondes)
-  // Si le deadline est passé en millisecondes, le convertir
-  const deadlineSeconds = deadline > 1000000000000 
-    ? Math.floor(deadline / 1000)  // Si > 1000000000000, c'est probablement en millisecondes
-    : deadline;
-  
-  // Vérifier que les valeurs sont valides
-  if (!buyerVKeyHash || !sellerVKeyHash) {
-    throw new Error('Les clés de vérification de l\'acheteur et du vendeur sont requises');
-  }
-  
-  if (amountLovelace <= 0n) {
-    throw new Error(`Le montant doit être supérieur à 0. Montant reçu: ${amountLovelace.toString()} lovelace`);
-  }
-  
-  // Créer le datum structuré selon l'interface EscrowDatum
-  // Format PlutusData: Constr avec les champs dans l'ordre
-  // IMPORTANT: Pour les ByteArray dans PlutusData avec Lucid, utiliser des chaînes hex directement
-  const escrowDatum = new Constr(0, [
-    orderIdHex, // order_id: ByteArray (comme chaîne hex)
-    buyerVKeyHash, // buyer: VerificationKeyHash (comme chaîne hex)
-    sellerVKeyHash, // seller: VerificationKeyHash (comme chaîne hex)
-    BigInt(amountLovelace), // amount: Int (en lovelace)
-    BigInt(deadlineSeconds), // deadline: Int (timestamp en secondes)
-  ]);
-  
-  console.log('🔒 Datum créé avec les valeurs:', {
-    orderId,
-    orderIdHex: orderIdHex.substring(0, 20) + '...',
-    buyerVKeyHash: buyerVKeyHash.substring(0, 16) + '...',
-    sellerVKeyHash: sellerVKeyHash.substring(0, 16) + '...',
-    amountLovelace: amountLovelace.toString(),
-    deadlineMs: deadline,
-    deadlineSeconds,
-    deadlineDate: new Date(deadlineSeconds * 1000).toISOString(),
-  });
-  
-  // Sérialiser le datum en PlutusData
-  let datum: string;
-  try {
-    datum = Data.to(escrowDatum);
-    
-    // Vérifier que le datum n'est pas vide
-    if (!datum || datum.trim() === '') {
-      throw new Error('Le datum est vide après sérialisation');
-    }
-    
-    console.log('✅ Datum EscrowDatum créé avec:', {
-      orderId,
-      buyer: buyerVKeyHash.substring(0, 16) + '...',
-      seller: sellerVKeyHash.substring(0, 16) + '...',
-      amount: amountLovelace.toString(),
-      deadline: new Date(deadline).toISOString(),
-      datumLength: datum.length,
-      datumPreview: datum.substring(0, 50) + '...'
-    });
-  } catch (datumError: any) {
-    console.error('❌ Erreur lors de la création du datum:', datumError);
-    throw new Error(`Impossible de créer le datum: ${datumError?.message || 'Erreur inconnue'}`);
-  }
-  
-  // Vérifier que le wallet est bien connecté avant de construire la transaction
-  try {
-    const walletAddress = await lucid.wallet.address();
-    if (!walletAddress) {
-      throw new Error('Wallet non connecté ou adresse non disponible');
-    }
-    console.log('✅ Wallet vérifié:', walletAddress.substring(0, 20) + '...');
-  } catch (walletError: any) {
-    console.error('❌ Erreur de vérification du wallet:', walletError);
-    throw new Error(`Wallet non disponible: ${walletError?.message || 'Veuillez reconnecter votre wallet'}`);
-  }
-  
-  // Vérifier que l'amount est valide
   if (amountLovelace <= 0n) {
     throw new Error(`Montant invalide: ${amountLovelace.toString()} lovelace`);
   }
-  
-  console.log('📝 Construction de la transaction avec datum inline...');
-  
-  let tx;
-  try {
-    tx = await lucid
-      .newTx()
-      .payToContract(escrowAddress, { inline: datum }, { lovelace: amountLovelace })
-      .complete();
-    console.log('✅ Transaction construite avec succès');
-  } catch (txError: any) {
-    console.error('❌ Erreur lors de la construction de la transaction:', txError);
-    console.error('📋 Détails:', txError?.message || txError);
-    throw new Error(`Erreur lors de la construction de la transaction: ${txError?.message || 'Erreur inconnue'}`);
-  }
-  
-  console.log('✅ Transaction construite, signature...');
-  let signedTx;
-  try {
-    signedTx = await tx.sign().complete();
-    console.log('✅ Transaction signée avec succès');
-  } catch (signError: any) {
-    console.error('❌ Erreur lors de la signature de la transaction:', signError);
-    console.error('📋 Détails:', signError?.message || signError);
-    
-    // Messages d'erreur plus spécifiques
-    if (signError?.message?.includes('User declined') || signError?.message?.includes('User canceled')) {
-      throw new Error('Transaction annulée. Vous avez refusé de signer la transaction dans votre wallet.');
-    } else if (signError?.message?.includes('insufficient') || signError?.message?.includes('balance')) {
-      throw new Error('Solde insuffisant. Vérifiez que vous avez assez d\'ADA pour couvrir le montant et les frais.');
-    } else {
-      throw new Error(`Erreur de signature: ${signError?.message || 'Le wallet n\'a pas pu signer la transaction. Vérifiez que votre wallet est déverrouillé.'}`);
-    }
-  }
-  
-  let txHash: string;
-  try {
-    txHash = await signedTx.submit();
-    console.log('✅ Transaction soumise:', txHash);
-  } catch (submitError: any) {
-    console.error('❌ Erreur lors de la soumission de la transaction:', submitError);
-    throw new Error(`Erreur lors de la soumission: ${submitError?.message || 'La transaction n\'a pas pu être envoyée à la blockchain'}`);
-  }
-  console.log('✅ Transaction soumise:', txHash);
-  
-  // Attendre que la transaction soit confirmée
-  await lucid.awaitTx(txHash);
-  
-  // Récupérer les UTXOs de l'escrow
-  const utxos = await lucid.utxosAt(escrowAddress);
-  const escrowUtxo = utxos[0] as UTxO | undefined;
-  
-  if (!escrowUtxo) {
-    console.warn('⚠️ UTXO de l\'escrow non trouvé immédiatement après la transaction.');
-  }
-  
-  return {
-    txHash,
+
+  // Aiken: deadline en millisecondes POSIX
+  const deadlineMs = deadline > 1_000_000_000_000 ? deadline : deadline * 1000;
+  const datum = buildEscrowDatum(
+    orderId,
+    buyerVKeyHash,
+    sellerVKeyHash,
+    amountLovelace,
+    deadlineMs
+  );
+
+  console.log('🔒 Lock escrow V3:', {
+    orderId,
+    amountAda,
+    deadline: new Date(deadlineMs).toISOString(),
     escrowAddress,
-    escrowUtxo: (escrowUtxo as UTxO) ?? ({} as UTxO),
-  };
+  });
+
+  const tx = await lucid
+    .newTx()
+    .pay.ToContract(
+      escrowAddress,
+      { kind: 'inline', value: datum },
+      { lovelace: amountLovelace }
+    )
+    .complete();
+
+  const signedTx = await tx.sign.withWallet().complete();
+  const txHash = await signedTx.submit();
+  console.log('✅ Escrow lock soumis:', txHash);
+
+  lucid.awaitTx(txHash).catch((error) => {
+    console.warn('⚠️ Attente confirmation (non bloquant):', error);
+  });
+
+  const utxos = await lucid.utxosAt(escrowAddress);
+  const escrowUtxo =
+    utxos.find((u) => u.txHash === txHash) || utxos[0] || ({} as UTxO);
+
+  return { txHash, escrowAddress, escrowUtxo };
 };
 
 /**
- * Libère les fonds de l'escrow au vendeur
- * Doit être signé par l'acheteur
- * Le script Aiken vérifie que le buyer est dans extra_signatories
+ * Libère les fonds au vendeur (signé par l'acheteur) — redeemer Release
  */
 export const releaseFundsFromEscrowV2 = async (
   escrowUtxo: UTxO,
   sellerAddress: string,
   buyerAddress?: string,
-  lucidInstance?: Lucid | null
+  lucidInstance?: LucidEvolution | null
 ): Promise<string> => {
-  const lucid = lucidInstance || getLucid();
-  
-  // Vérifier que l'UTXO est valide
-  if (!escrowUtxo || !escrowUtxo.txHash || escrowUtxo.outputIndex === undefined) {
-    throw new Error('UTXO invalide pour la libération');
-  }
-  
-  // Vérifier que l'adresse du vendeur est valide
-  if (!sellerAddress || !sellerAddress.startsWith('addr_')) {
-    throw new Error('Adresse du vendeur invalide');
-  }
-  
-  // Validateur V2 minimal AlwaysSucceeds
-  const validator = getEscrowValidator();
-  
-  // Redeemer : utiliser Release selon la logique du contrat Aiken
-  // Format PlutusData: Constr(0, []) pour Release (premier variant de EscrowRedeemer)
-  // Le script vérifiera que le buyer a signé la transaction (via extra_signatories)
-  const redeemer = Data.to(new Constr(0, [])); // Release = Constr(0, [])
-  console.log('✅ Redeemer Release créé (Constr(0, []))');
-  
-  const lovelaceAmount = escrowUtxo.assets?.lovelace || 0n;
-  const adaAmount = Number(lovelaceAmount) / 1_000_000;
-  if (adaAmount > 1000) {
-    console.warn("Montant UTXO suspect (>1000 ADA). Vérifiez que c'est le bon UTXO.");
-  }
-  
-  if (!buyerAddress) {
-      buyerAddress = await lucid.wallet.address();
-  }
-
-  // Récupérer le buyer VKeyHash depuis le datum pour la vérification de signature
-  // Le script Aiken vérifie que le buyer est dans extra_signatories
-  // IMPORTANT: Ne pas décoder le datum ici car cela pourrait causer des problèmes de sérialisation
-  // On va décoder seulement pour récupérer le buyerVKeyHash, mais on garde le datum original intact
-  let buyerVKeyHash: string | undefined;
-  let originalDatum: string | undefined = escrowUtxo.datum as string | undefined;
-  
-  if (escrowUtxo.datum && typeof escrowUtxo.datum === 'string') {
-    try {
-      // Décoder temporairement pour récupérer le buyerVKeyHash
-      const decodedDatum = Data.from(escrowUtxo.datum) as Constr<any>;
-      if (decodedDatum instanceof Constr && decodedDatum.fields.length >= 2) {
-        const buyerVKeyHashField = decodedDatum.fields[1];
-        // Le datum contient des chaînes hex pour les bytes
-        buyerVKeyHash = buyerVKeyHashField as string;
-        console.log('🔎 Buyer VKeyHash trouvé dans le datum:', buyerVKeyHash?.substring(0, 16) + '...');
-      }
-    } catch (e) {
-      console.warn('⚠️ Impossible de décoder le buyer depuis le datum:', e);
-    }
-  }
-
-  console.log('🔎 UTXO sélectionné (release V2):', escrowUtxo.txHash, escrowUtxo.outputIndex);
-  console.log('🔎 Adresse UTXO:', escrowUtxo.address);
-  
-  // VÉRIFICATION CRITIQUE : S'assurer que l'adresse de l'UTXO correspond au script actuel
-  const currentEscrowAddress = await getEscrowAddress(lucid);
-  const currentScriptHash = lucid.utils.validatorToScriptHash(validator);
-  
-  console.log('🔎 Adresse escrow actuelle (script V2):', currentEscrowAddress);
-  console.log('🔎 Hash du script actuel:', currentScriptHash);
-  console.log('🔎 Adresse UTXO:', escrowUtxo.address);
-  
-  // Calculer le hash du script depuis l'adresse UTXO pour comparaison
-  // L'adresse UTXO contient le hash du script qui l'a créé
-  if (escrowUtxo.address !== currentEscrowAddress) {
-    // Extraire le hash du script depuis l'adresse UTXO
-    const utxoAddressDetails = lucid.utils.getAddressDetails(escrowUtxo.address);
-    const utxoScriptHash = utxoAddressDetails.paymentCredential?.hash;
-    
-    const errorMsg = `❌ INCOHÉRENCE DÉTECTÉE : L'UTXO a été créé avec un script différent !
-    
-    📍 Adresse UTXO (ancien script): ${escrowUtxo.address}
-    📍 Adresse actuelle (nouveau script): ${currentEscrowAddress}
-    🔑 Hash script UTXO: ${utxoScriptHash || 'N/A'}
-    🔑 Hash script actuel: ${currentScriptHash}
-    
-    💡 Cause probable : Le script escrow a changé entre le lock et le release.
-    💡 Solution : 
-    1. Vérifier dans l'explorateur (${escrowUtxo.txHash}) quel script a été utilisé pour créer cet UTXO
-    2. Utiliser le même script pour lock et release
-    3. Ou recréer l'escrow avec le nouveau script
-    
-    🔍 Transaction de création de l'UTXO: ${escrowUtxo.txHash}`;
-    
-    console.error(errorMsg);
-    throw new Error(`INCOHÉRENCE DE SCRIPT: L'UTXO a été créé avec un script différent. Adresse UTXO: ${escrowUtxo.address}, Adresse actuelle: ${currentEscrowAddress}`);
-  }
-  
-  console.log('✅ Vérification : L\'adresse UTXO correspond au script actuel');
-  console.log('✅ Hash du script correspond:', currentScriptHash);
-
-  // Construire la transaction
-  // Le script Aiken vérifie que le buyer est dans extra_signatories
-  // On doit donc ajouter le buyer comme signataire supplémentaire
-  try {
-    console.log('🔧 Construction de la transaction de libération...');
-    console.log('🔧 Script validator utilisé:', validator.type, validator.script.substring(0, 20) + '...');
-    console.log('🔧 Datum UTXO type:', typeof escrowUtxo.datum);
-    console.log('🔧 Datum UTXO preview:', escrowUtxo.datum ? (typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.substring(0, 50) + '...' : 'non-string') : 'null');
-    
-    // IMPORTANT: Le datum doit être correctement formaté pour collectFrom
-    // Le datum dans l'UTXO est en format CBOR hex (string) quand récupéré via utxosAt
-    // Lucid collectFrom peut avoir besoin que le datum soit re-sérialisé correctement
-    // On va décoder le datum, puis le re-sérialiser pour s'assurer qu'il est dans le bon format
-    let datumForTx: string;
-    
-    if (escrowUtxo.datum && typeof escrowUtxo.datum === 'string') {
-      try {
-        // Décoder le datum CBOR hex en PlutusData
-        const decodedDatum = Data.from(escrowUtxo.datum) as Constr<any>;
-        
-        // Re-sérialiser le datum pour s'assurer qu'il est dans le bon format
-        // Cela garantit que le datum est correctement formaté pour Lucid
-        datumForTx = Data.to(decodedDatum);
-        
-        console.log('🔧 Datum décodé et re-sérialisé avec succès');
-        console.log('🔧 Datum original length:', escrowUtxo.datum.length);
-        console.log('🔧 Datum re-sérialisé length:', datumForTx.length);
-      } catch (datumError: any) {
-        console.error('❌ Erreur lors du décodage/re-sérialisation du datum:', datumError);
-        // Si le décodage échoue, utiliser le datum original
-        datumForTx = escrowUtxo.datum;
-      }
-    } else {
-      throw new Error('Le datum de l\'UTXO est invalide ou manquant');
-    }
-    
-    // Créer l'UTXO avec le datum re-sérialisé
-    const utxoForTx: UTxO = {
-      txHash: escrowUtxo.txHash,
-      outputIndex: escrowUtxo.outputIndex,
-      address: escrowUtxo.address,
-      assets: escrowUtxo.assets,
-      datum: datumForTx, // Utiliser le datum re-sérialisé
-      datumHash: escrowUtxo.datumHash,
-      scriptRef: escrowUtxo.scriptRef,
-    };
-    
-    console.log('🔧 UTXO pour transaction - datum type:', typeof utxoForTx.datum);
-    console.log('🔧 UTXO pour transaction - datum est string:', typeof utxoForTx.datum === 'string');
-    
-    // Construire la transaction directement avec collectFrom
-    // Le datum re-sérialisé devrait être dans le bon format pour Lucid
-    const tx = lucid
-      .newTx()
-      .collectFrom([utxoForTx], redeemer)
-      .attachSpendingValidator(validator)
-      .payToAddress(sellerAddress, escrowUtxo.assets);
-    
-    // Ajouter le buyer comme signataire supplémentaire pour que le script vérifie sa signature
-    // Le script Aiken vérifie: list.has(ctx.extra_signatories, escrow_datum.buyer)
-    if (buyerVKeyHash) {
-      // Lucid gère automatiquement les signataires via .sign()
-      console.log('✅ Buyer VKeyHash trouvé, la signature sera vérifiée par le script');
-    }
-    
-    const completedTx = await tx.complete();
-    console.log('✅ Transaction complétée avec succès');
-    
-    // Signer avec le wallet (le buyer doit signer)
-    const signedTx = await completedTx.sign().complete();
-    const txHash = await signedTx.submit();
-    
-    console.log('✅ Transaction de libération soumise:', txHash);
-    return txHash;
-  } catch (error: any) {
-    console.error('❌ Erreur lors de la construction de la transaction:', error);
-    console.error('❌ Message:', error?.message);
-    console.error('❌ Stack:', error?.stack);
-    
-    // Logs supplémentaires pour déboguer
-    if (escrowUtxo.datum) {
-      console.error('❌ Datum type:', typeof escrowUtxo.datum);
-      console.error('❌ Datum length:', typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.length : 'N/A');
-      console.error('❌ Datum preview:', typeof escrowUtxo.datum === 'string' ? escrowUtxo.datum.substring(0, 100) : escrowUtxo.datum);
-    }
-    
-    throw error;
-  }
+  return releaseFundsFromEscrow(escrowUtxo, sellerAddress, buyerAddress, lucidInstance);
 };
 
-/**
- * Libère les fonds de l'escrow au vendeur
- * Doit être signé par l'acheteur
- */
 export const releaseFundsFromEscrow = async (
   escrowUtxo: UTxO,
   sellerAddress: string,
   buyerAddress?: string,
-  lucidInstance?: Lucid | null
+  lucidInstance?: LucidEvolution | null
 ): Promise<string> => {
   const lucid = lucidInstance || getLucid();
 
-  if (!escrowUtxo || !escrowUtxo.txHash || escrowUtxo.outputIndex === undefined) {
+  if (!escrowUtxo?.txHash || escrowUtxo.outputIndex === undefined) {
     throw new Error('UTXO invalide pour la libération');
   }
-  if (!sellerAddress || !sellerAddress.startsWith('addr_')) {
+  if (!sellerAddress?.startsWith('addr')) {
     throw new Error('Adresse du vendeur invalide');
   }
 
-  // Validateur V2 (compatible Lucid)
   const validator = getEscrowValidator();
+  const escrowAddress = await getEscrowAddress(lucid);
+  const connectedWalletAddress = await lucid.wallet().address();
 
-  // Redeemer : utiliser Release (Constr(0, [])) selon la logique du contrat Aiken
-  const redeemer = Data.to(new Constr(0, [])); // Release = Constr(0, [])
-
-  if (!buyerAddress) {
-    buyerAddress = await lucid.wallet.address();
+  // Sécurise le flux: le wallet qui signe doit être celui de l'acheteur attendu.
+  if (buyerAddress && connectedWalletAddress !== buyerAddress) {
+    throw new Error(
+      "Le wallet connecté n'est pas celui de l'acheteur ayant ouvert l'escrow. Connectez le wallet acheteur puis réessayez."
+    );
   }
 
-  console.log('🔎 UTXO sélectionné (release):', escrowUtxo.txHash, escrowUtxo.outputIndex);
+  let utxo = escrowUtxo;
+  if (!utxo.datum || (typeof utxo.datum === 'string' && utxo.datum.length < 10)) {
+    const fetched = await lucid.utxosByOutRef([
+      { txHash: utxo.txHash, outputIndex: utxo.outputIndex },
+    ]);
+    if (!fetched[0]) {
+      throw new Error('Impossible de récupérer l’UTXO escrow depuis la chaîne');
+    }
+    utxo = fetched[0];
+  }
+
+  const datum = parseEscrowDatum(typeof utxo.datum === 'string' ? utxo.datum : null);
+  if (datum) {
+    const sellerFromAddress = getAddressDetails(sellerAddress).paymentCredential?.hash;
+    if (sellerFromAddress && sellerFromAddress !== datum.seller) {
+      throw new Error(
+        "L'adresse vendeur ne correspond pas à celle enregistrée dans l'escrow. Utilisez le wallet vendeur initial."
+      );
+    }
+  }
+
+  if (utxo.address && utxo.address !== escrowAddress) {
+    throw new Error(
+      `INCOHÉRENCE DE SCRIPT: UTXO ${utxo.address} ≠ escrow actuel ${escrowAddress}. ` +
+        'Recréez l’escrow avec le contrat V3.'
+    );
+  }
+
+  const redeemer = redeemerToData('Release');
+
+  console.log('🔓 Release escrow V3:', utxo.txHash, utxo.outputIndex);
 
   const tx = await lucid
     .newTx()
-    .collectFrom([escrowUtxo], redeemer)
-    .payToAddress(sellerAddress, escrowUtxo.assets)
-    .attachSpendingValidator(validator)
+    .collectFrom([utxo], redeemer)
+    .attach.SpendingValidator(validator)
+    .pay.ToAddress(sellerAddress, utxo.assets)
+    .addSigner(connectedWalletAddress)
     .complete();
 
-  const signedTx = await tx.sign().complete();
+  const signedTx = await tx.sign.withWallet().complete();
   const txHash = await signedTx.submit();
-
+  console.log('✅ Release soumis:', txHash);
   return txHash;
 };
 
 /**
- * Annule l'escrow et récupère les fonds (si le délai est expiré)
+ * Refund après deadline — redeemer Refund.
+ * Destinataire = buyer du datum (pas forcément le wallet connecté).
+ * Le wallet connecté paie seulement les frais / soumet la tx (buyer, seller ou keeper).
  */
 export const cancelEscrow = async (
   escrowUtxo: UTxO,
-  buyerAddress: string,
-  lucidInstance?: Lucid | null
+  preferredBuyerAddress?: string | null,
+  lucidInstance?: LucidEvolution | null
 ): Promise<string> => {
   const lucid = lucidInstance || getLucid();
-  
-  // Validateur V2 (compatible Lucid)
   const validator = getEscrowValidator();
-  
-  // Redeemer : utiliser Refund (Constr(1, [])) selon la logique du contrat Aiken
-  // Le script vérifiera que le deadline est expiré (validity_range est entièrement après le deadline)
-  const redeemer = Data.to(new Constr(1, [])); // Refund = Constr(1, [])
+  const redeemer = redeemerToData('Refund');
 
-  // Logs de diagnostic pour "No variant matched" (cancel)
-  console.log('🔎 UTXO sélectionné (cancel):', escrowUtxo.txHash, escrowUtxo.outputIndex);
-  console.log('🔎 Adresse UTXO (cancel):', escrowUtxo.address);
-  console.log('🔎 Datum brut présent ? (cancel) ', escrowUtxo.datum ? 'oui' : 'non');
-  if (escrowUtxo.datum) {
-    try {
-      console.log('🔎 Datum brut (hex, cancel):', escrowUtxo.datum);
-      console.log('🔎 Datum décodé (cancel, via Data.from):', Data.from(escrowUtxo.datum as any));
-    } catch (decodeErr: any) {
-      console.warn('⚠️ Échec de décodage du datum (cancel):', decodeErr?.message || decodeErr);
+  let utxo = escrowUtxo;
+  if (!utxo.datum || (typeof utxo.datum === 'string' && utxo.datum.length < 10)) {
+    const fetched = await lucid.utxosByOutRef([
+      { txHash: utxo.txHash, outputIndex: utxo.outputIndex },
+    ]);
+    if (!fetched[0]) {
+      throw new Error('Impossible de récupérer l’UTXO escrow pour le refund');
     }
+    utxo = fetched[0];
   }
 
-  // Le script Aiken vérifie que validity_range est entièrement après le deadline
-  // On doit donc définir le validity_range pour que la vérification passe
-  // Récupérer le deadline depuis le datum
-  let deadline: bigint | undefined;
-  if (escrowUtxo.datum) {
-    try {
-      const decodedDatum = Data.from(escrowUtxo.datum) as Constr<any>;
-      if (decodedDatum instanceof Constr && decodedDatum.fields.length >= 5) {
-        deadline = decodedDatum.fields[4] as bigint;
-        console.log('🔎 Deadline trouvé dans le datum:', deadline?.toString());
-      }
-    } catch (e) {
-      console.warn('⚠️ Impossible de décoder le deadline depuis le datum:', e);
-    }
+  const datum = parseEscrowDatum(typeof utxo.datum === 'string' ? utxo.datum : null);
+  if (!datum) {
+    throw new Error('Datum escrow illisible: impossible de rembourser vers le buyer on-chain');
   }
 
-  // Si le deadline est trouvé, définir le validity_range pour qu'il commence après le deadline
-  // Sinon, utiliser un timestamp futur (le script vérifiera on-chain)
-  const now = BigInt(Date.now());
-  const validityStart = deadline && deadline > now ? deadline : now + BigInt(1000); // +1 seconde minimum
+  const deadlineMs = Number(datum.deadline);
+  if (Date.now() < deadlineMs) {
+    throw new Error(
+      `Deadline non atteint. Remboursement possible après ${new Date(deadlineMs).toLocaleString()}`
+    );
+  }
 
-  console.log('🔎 Validator type (cancel):', validator.type);
-  console.log('🔎 Utilisation du redeemer Refund (Constr(1, []))');
+  const buyerRefundAddress = resolveBuyerRefundAddress(
+    lucid,
+    datum.buyer,
+    preferredBuyerAddress
+  );
 
-  const completedTx = await lucid
+  const validityStart = Math.max(Date.now(), deadlineMs + 1000);
+
+  console.log('↩️ Refund escrow V3:', {
+    utxo: `${utxo.txHash}#${utxo.outputIndex}`,
+    buyerPkh: datum.buyer,
+    refundTo: buyerRefundAddress,
+    deadline: new Date(deadlineMs).toISOString(),
+  });
+
+  const tx = await lucid
     .newTx()
-    .collectFrom([escrowUtxo], redeemer)
-    .payToAddress(buyerAddress, escrowUtxo.assets)
-    .attachSpendingValidator(validator)
-    .validFrom(Number(validityStart))
+    .collectFrom([utxo], redeemer)
+    .attach.SpendingValidator(validator)
+    .pay.ToAddress(buyerRefundAddress, utxo.assets)
+    .validFrom(validityStart)
     .complete();
-    
-    const signedTx = await completedTx.sign().complete();
-    const txHash = await signedTx.submit();
-    
-    return txHash;
+
+  const signedTx = await tx.sign.withWallet().complete();
+  return signedTx.submit();
 };
 
 /**
- * Récupère tous les UTXOs de l'escrow pour une commande donnée
+ * UTXOs escrow pour une commande (filtre order_id dans le datum)
  */
 export const getEscrowUtxos = async (
   orderId: string,
-  lucidInstance?: Lucid | null
+  lucidInstance?: LucidEvolution | null
 ): Promise<UTxO[]> => {
   const lucid = lucidInstance || getLucid();
   const escrowAddress = await getEscrowAddress(lucid);
-  
-  console.log('🔍 Recherche des UTXOs à l\'adresse escrow:', escrowAddress);
-  
-  // Récupérer tous les UTXOs présents à l'adresse escrow.
-  // Avec le script V2 de test (AlwaysSucceeds) et un datum simplifié,
-  // on ne filtre plus par orderId dans le datum.
   const utxos = await lucid.utxosAt(escrowAddress);
-  
-  console.log(`✅ ${utxos.length} UTXO(s) trouvé(s) à l'adresse escrow`);
-  
-  // Filtrer par orderId dans le datum si possible
-  if (utxos.length > 0 && orderId) {
-    const filteredUtxos = utxos.filter(utxo => {
-      if (!utxo.datum) return false;
-      try {
-        const decodedDatum = Data.from(utxo.datum) as Constr<any>;
-        if (decodedDatum instanceof Constr && decodedDatum.fields.length >= 1) {
-          const utxoOrderId = decodedDatum.fields[0] as string;
-          // Convertir l'orderId en hex pour comparaison
-          const orderIdHex = fromText(orderId);
-          // Le datum contient des chaînes hex pour les bytes
-          return utxoOrderId === orderIdHex;
-        }
-      } catch (e) {
-        console.warn('⚠️ Impossible de décoder le datum pour filtrer par orderId:', e);
-      }
+  const orderIdHex = fromText(orderId);
+
+  console.log(`🔍 ${utxos.length} UTXO(s) à ${escrowAddress}`);
+
+  const matching = utxos.filter((utxo) => {
+    if (!utxo.datum || typeof utxo.datum !== 'string') return false;
+    try {
+      const decoded = Data.from(utxo.datum);
+      if (!(decoded instanceof Constr) || decoded.fields.length < 1) return false;
+      return decoded.fields[0] === orderIdHex;
+    } catch {
       return false;
-    });
-    
-    if (filteredUtxos.length > 0) {
-      console.log(`✅ ${filteredUtxos.length} UTXO(s) correspondant à l'orderId: ${orderId}`);
-      return filteredUtxos;
-    } else {
-      console.warn(`⚠️ Aucun UTXO ne correspond à l'orderId: ${orderId}. Retour de tous les UTXOs.`);
     }
+  });
+
+  if (matching.length > 0) {
+    console.log(`✅ ${matching.length} UTXO(s) pour orderId ${orderId}`);
+    return matching;
   }
-  
-  return utxos;
+
+  console.warn(`⚠️ Aucun UTXO pour orderId ${orderId}`);
+  return [];
 };
 
 /**
- * Vérifie l'état de l'escrow pour une commande
+ * UTXOs escrow trouvés par hash de transaction de lock.
+ * Utile en fallback quand l'order_id du datum ne correspond pas exactement.
  */
-export const checkEscrowStatus = async (
-  orderId: string,
-  lucidInstance?: Lucid | null
-): Promise<{ exists: boolean; utxo?: UTxO; deadline?: number }> => {
-  const utxos = await getEscrowUtxos(orderId, lucidInstance);
-  
-  if (utxos.length === 0) {
-    return { exists: false };
+export const getEscrowUtxosByTxHash = async (
+  escrowTxHash: string,
+  lucidInstance?: LucidEvolution | null
+): Promise<UTxO[]> => {
+  if (!escrowTxHash || escrowTxHash.trim() === '') return [];
+
+  const lucid = lucidInstance || getLucid();
+  const escrowAddress = await getEscrowAddress(lucid);
+  const utxos = await lucid.utxosAt(escrowAddress);
+
+  const matching = utxos.filter((utxo) => utxo.txHash === escrowTxHash);
+  if (matching.length > 0) {
+    console.log(`✅ ${matching.length} UTXO(s) trouvés par escrowTxHash ${escrowTxHash}`);
+    return matching;
   }
 
-  // Pour l'instant, utiliser simplement le premier UTXO trouvé
+  console.warn(`⚠️ Aucun UTXO pour escrowTxHash ${escrowTxHash}`);
+  return [];
+};
+
+export const checkEscrowStatus = async (
+  orderId: string,
+  lucidInstance?: LucidEvolution | null
+): Promise<{ exists: boolean; utxo?: UTxO; deadline?: number; buyerPkh?: string }> => {
+  const utxos = await getEscrowUtxos(orderId, lucidInstance);
+  if (utxos.length === 0) return { exists: false };
+
   const utxo = utxos[0];
+  const datum = parseEscrowDatum(typeof utxo.datum === 'string' ? utxo.datum : null);
 
   return {
     exists: true,
     utxo,
-    deadline: undefined,
+    deadline: datum ? Number(datum.deadline) : undefined,
+    buyerPkh: datum?.buyer,
   };
 };

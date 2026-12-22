@@ -7,16 +7,25 @@ export const BLOCKCHAIN_CONFIG = {
   // Réseau : testnet (Preprod) pour le développement
   network: 'testnet' as 'mainnet' | 'testnet',
   
-  // Endpoints Blockfrost pour Preprod Testnet
+  // Preprod : Demeter (API compatible Blockfrost). Mainnet : Blockfrost inchangé.
   blockfrost: {
     testnet: {
-      url: 'https://cardano-preprod.blockfrost.io/api/v0',
-      // La clé API doit être fournie via .env
-      projectId: import.meta.env.VITE_BLOCKFROST_PROJECT_ID || '',
+      // Compatibilité: accepte les anciennes variables Blockfrost.
+      url:
+        import.meta.env.VITE_DEMETER_BLOCKFROST_URL_PREPROD ||
+        import.meta.env.VITE_BLOCKFROST_URL ||
+        'https://cardano-preprod.blockfrost.io/api/v0',
+      projectId:
+        import.meta.env.VITE_DEMETER_BLOCKFROST_KEY_PREPROD ||
+        import.meta.env.VITE_BLOCKFROST_PROJECT_ID ||
+        '',
     },
     mainnet: {
       url: 'https://cardano-mainnet.blockfrost.io/api/v0',
-      projectId: import.meta.env.VITE_BLOCKFROST_MAINNET_PROJECT_ID || '',
+      projectId:
+        import.meta.env.VITE_BLOCKFROST_MAINNET_PROJECT_ID ||
+        import.meta.env.VITE_BLOCKFROST_PROJECT_ID ||
+        '',
     },
   },
 

@@ -12,6 +12,7 @@ interface ProductCardProps {
   location: string;
   category: string;
   condition?: 'new' | 'used'; // État du produit : nouveau ou occasion
+  status?: string;
   created_at: string;
   seller?: {
     full_name: string;
@@ -32,6 +33,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   location,
   category,
   condition,
+  status,
   created_at,
   seller,
   isNew = false,
@@ -94,6 +96,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
             <span className="px-2 py-0.5 bg-orange-500 text-white text-[10px] font-bold rounded-md shadow-sm flex items-center gap-1">
               <Sparkles className="w-2.5 h-2.5" />
               Tendance
+            </span>
+          )}
+          {status === 'escrow_web2' && (
+            <span className="px-2 py-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-md shadow-sm flex items-center gap-1">
+              <Clock className="w-2.5 h-2.5" />
+              En escrow
             </span>
           )}
         </div>

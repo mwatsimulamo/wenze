@@ -1,41 +1,33 @@
-# Smart Contract Escrow - Aiken
+# Smart Contract Escrow - Aiken (Cardano eUTxO)
 
-Ce dossier contient le smart contract escrow pour WENZE, écrit en Aiken.
+## Règles on-chain
 
-## Structure
+| Redeemer | Conditions |
+|---|---|
+| `Release` | signature du `buyer` + paiement au `seller` (payment credential) |
+| `Refund` | `validity_range` après `deadline` + paiement au `buyer` (payment credential) |
 
-- `escrow.ak` - Le contrat principal
-- `aiken.toml` - Configuration Aiken
-- `README.md` - Ce fichier
+`Refund` **ne nécessite pas** la signature de l'acheteur.
+N'importe quel wallet peut soumettre la tx (payer les frais) tant que les fonds
+reviennent au buyer mémorisé dans le datum.
 
-## Installation d'Aiken
+Une transaction ne peut dépenser qu'**un seul** UTxO escrow. Sans cette règle, un
+seul paiement pourrait valider deux escrows (double satisfaction).
 
-Si Aiken n'est pas installé, suivez les instructions sur https://aiken-lang.org/
-
-```bash
-# Installer Aiken (si pas déjà installé)
-cargo install aiken
-
-# Vérifier l'installation
-aiken --version
-```
+> Changer le contrat change son adresse : les escrows ouverts avec une ancienne
+> version doivent être libérés ou remboursés avec cette ancienne version.
 
 ## Compilation
 
 ```bash
 cd frontend/contracts/escrow
+aiken check   # lance les tests
 aiken build
 ```
 
-## Déploiement
+Puis synchroniser `compiledCode` + `hash` dans `frontend/src/blockchain/escrowContract.ts`
+et copier `plutus.json` vers `frontend/public/contracts/escrow.plutus.json`.
 
-Une fois compilé, le contrat peut être déployé sur Preprod Testnet ou Mainnet.
+## Testnet
 
-
-
-
-
-
-
-
-
+Deadline applicatif : 5 minutes (`prepareAdaPayment.ts`).

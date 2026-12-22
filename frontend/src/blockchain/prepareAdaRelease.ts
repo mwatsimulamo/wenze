@@ -1,12 +1,14 @@
 /**
- * Libère les fonds de l'escrow au vendeur après confirmation de réception
- *
- * Implémentation 100% Lucid + script Plutus V2 minimal (escrow sous contrôle).
+ * Libère les fonds de l'escrow au vendeur (Lucid Evolution + Aiken V3)
  */
 
-import { getLucid } from './lucidService';
-import { releaseFundsFromEscrowV2, getEscrowUtxos } from './escrowContract';
-import { Lucid } from 'lucid-cardano';
+import { getLucid, getLucidNetworkLabel } from './lucidService';
+import {
+  releaseFundsFromEscrow,
+  getEscrowUtxos,
+  getEscrowUtxosByTxHash,
+} from './escrowContract';
+import type { LucidEvolution } from '@lucid-evolution/lucid';
 
 export interface ReleaseResult {
   success: boolean;
@@ -15,26 +17,17 @@ export interface ReleaseResult {
   explorerUrl?: string;
 }
 
-/**
- * Libère les fonds de l'escrow au vendeur
- * 
- * @param orderId - ID de la commande
- * @param sellerAddress - Adresse du vendeur (destinataire)
- * @param lucidInstance - Instance Lucid optionnelle
- * @param expectedAmountAda - Montant attendu en ADA (pour filtrer le bon UTXO)
- */
 export const prepareAdaRelease = async (
   orderId: string,
   sellerAddress?: string,
-  lucidInstance?: Lucid | null,
+  lucidInstance?: LucidEvolution | null,
   expectedAmountAda?: number,
-  wallet?: any, // Conservé pour compatibilité, non utilisé dans la version Lucid-only
-  escrowTxHash?: string // Conservé pour compatibilité, non utilisé dans la version Lucid-only
+  _wallet?: any,
+  _escrowTxHash?: string
 ): Promise<ReleaseResult> => {
   try {
     const lucid = lucidInstance || getLucid();
-    
-    // Si l'adresse du vendeur n'est pas fournie
+
     if (!sellerAddress) {
       return {
         success: false,
@@ -42,42 +35,46 @@ export const prepareAdaRelease = async (
       };
     }
 
-    // Récupérer les UTXOs de l'escrow pour cette commande
-    const escrowUtxos = await getEscrowUtxos(orderId, lucid);
-    
+    let escrowUtxos = await getEscrowUtxos(orderId, lucid);
+
+    // Fallback robuste: certains anciens flux peuvent avoir un order_id datum
+    // différent, mais la commande stocke toujours escrow_hash.
+    if (escrowUtxos.length === 0 && _escrowTxHash) {
+      escrowUtxos = await getEscrowUtxosByTxHash(_escrowTxHash, lucid);
+    }
+
     if (escrowUtxos.length === 0) {
       return {
         success: false,
         message:
-          'Aucun fonds en escrow trouvé pour cette commande. Les fonds ont peut-être déjà été libérés ou l’escrow n’existe pas.',
+          "Aucun fonds en escrow trouvé pour cette commande. Les fonds ont peut-être déjà été libérés ou l'escrow n'existe pas.",
       };
     }
 
-    // Filtrer l'UTXO par montant attendu si fourni
     let escrowUtxo = escrowUtxos[0];
     if (expectedAmountAda && escrowUtxos.length > 1) {
       const expectedLovelace = BigInt(Math.floor(expectedAmountAda * 1_000_000));
-      // Tolérance de 0.5 ADA pour les frais de transaction
-      const tolerance = 500_000n; // 0.5 ADA
-      
-      const matchingUtxo = escrowUtxos.find(utxo => {
+      const tolerance = 500_000n;
+
+      const matchingUtxo = escrowUtxos.find((utxo) => {
         const utxoLovelace = utxo.assets?.lovelace || 0n;
         const diff =
           utxoLovelace > expectedLovelace
-          ? utxoLovelace - expectedLovelace 
-          : expectedLovelace - utxoLovelace;
+            ? utxoLovelace - expectedLovelace
+            : expectedLovelace - utxoLovelace;
         return diff <= tolerance;
       });
-      
+
       if (matchingUtxo) {
         escrowUtxo = matchingUtxo;
-      } else if (escrowUtxos.length > 1) {
-        console.warn('Aucun UTXO ne correspond au montant attendu. Utilisation du premier UTXO.');
+      } else {
+        console.warn(
+          'Aucun UTXO ne correspond au montant attendu. Utilisation du premier UTXO.'
+        );
       }
     }
-    
-    // Adresse de l'acheteur (nécessaire pour signer la transaction de libération)
-    const buyerAddress = await lucid.wallet.address();
+
+    const buyerAddress = await lucid.wallet().address();
     if (!buyerAddress) {
       return {
         success: false,
@@ -85,14 +82,18 @@ export const prepareAdaRelease = async (
       };
     }
 
-    // Libérer les fonds via le script V2 minimal
-    const txHash = await releaseFundsFromEscrowV2(escrowUtxo, sellerAddress, buyerAddress, lucid);
+    const txHash = await releaseFundsFromEscrow(
+      escrowUtxo,
+      sellerAddress,
+      buyerAddress,
+      lucid
+    );
 
-    const network = lucid.network === 'Preprod' ? 'testnet' : 'mainnet';
+    const networkName = getLucidNetworkLabel(lucid);
     const explorerUrl =
-      network === 'testnet'
-      ? `https://preprod.cardanoscan.io/transaction/${txHash}`
-      : `https://cardanoscan.io/transaction/${txHash}`;
+      networkName === 'Mainnet'
+        ? `https://cardanoscan.io/transaction/${txHash}`
+        : `https://preprod.cardanoscan.io/transaction/${txHash}`;
 
     return {
       success: true,
@@ -102,9 +103,8 @@ export const prepareAdaRelease = async (
     };
   } catch (error: any) {
     const errorMessage = error?.message || String(error);
-    console.error('❌ Erreur lors de la libération des fonds avec Lucid:', error);
-    
-    // Gérer spécifiquement les erreurs de signature
+    console.error('❌ Erreur lors de la libération des fonds:', error);
+
     if (
       errorMessage.includes('declined') ||
       errorMessage.includes('user declined') ||
@@ -112,7 +112,30 @@ export const prepareAdaRelease = async (
     ) {
       return {
         success: false,
-        message: 'Transaction annulée. Vous avez refusé de signer la transaction dans votre wallet.',
+        message:
+          'Transaction annulée. Vous avez refusé de signer la transaction dans votre wallet.',
+      };
+    }
+
+    if (
+      errorMessage.toLowerCase().includes('unrecognised message') ||
+      errorMessage.toLowerCase().includes('unrecognized message')
+    ) {
+      return {
+        success: false,
+        message:
+          "Le wallet n'a pas pu signer cette transaction de libération. Vérifiez que vous utilisez bien le wallet acheteur connecté, puis réessayez.",
+      };
+    }
+
+    if (
+      errorMessage.toLowerCase().includes('could not display its confirmation prompt') ||
+      errorMessage.toLowerCase().includes('request was not approved')
+    ) {
+      return {
+        success: false,
+        message:
+          "Le wallet n'a pas pu afficher la fenêtre de confirmation. Gardez l'onglet actif, ouvrez/déverrouillez le wallet, puis réessayez.",
       };
     }
 
@@ -122,6 +145,3 @@ export const prepareAdaRelease = async (
     };
   }
 };
-
-
-
