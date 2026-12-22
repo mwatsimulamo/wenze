@@ -9,23 +9,24 @@
 [![Cardano](https://img.shields.io/badge/Cardano-Plutus-0033AD?logo=cardano)](https://cardano.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)](https://supabase.com/)
 
-[Fonctionnalités](#-fonctionnalités) • [Installation](#-installation--démarrage) • [Escrow](#-escrow-cardano) • [Contribution](#-contribution)
+[Fonctionnalités](#fonctionnalités) • [Installation](#installation--démarrage) • [Escrow](#escrow-cardano) • [Contribution](#contribution)
 
 </div>
 
 ---
 
-## 🌟 Caractéristiques Principales
+## Caractéristiques Principales
 
-- 🔐 **Escrow Blockchain Cardano** : fonds verrouillés dans un smart contract Aiken (Plutus V3)
-- 💰 **Paiements en ADA** : Preprod Testnet via **Demeter** (API compatible Blockfrost)
-- 🧾 **Code secret de libération** : consommé uniquement après succès on-chain
-- 🎯 **Système de Points WZP** : récompenses après transaction réussie
-- 💬 **Négociation de Prix** : chat intégré + propositions
-- 🌍 **Multi-langue** : Français et Swahili
-- 🎨 **Interface Moderne** : design fluide, optimisé mobile
+- **Escrow Blockchain Cardano** : fonds verrouillés dans un smart contract Aiken (Plutus V3) jusqu'à confirmation de réception
+- **Paiements en ADA** : Preprod Testnet via **Demeter** (API compatible Blockfrost)
+- **Code secret de libération** : consommé uniquement après succès on-chain
+- **Système de Points WZP** : récompenses après transaction réussie
+- **Négociation de Prix** : chat intégré + propositions
+- **Multi-langue** : Français et Swahili
+- **Statistiques en Temps Réel** : données réelles depuis la base de données
+- **Interface Moderne** : design fluide, optimisé mobile
 
-## 🏗 Architecture
+## Architecture
 
 ### Frontend
 - **Framework** : React 18 + TypeScript
@@ -42,7 +43,7 @@
 - **Blockchain Provider (testnet)** : Demeter Blockfrost-compatible endpoint
 - **Blockchain Provider (mainnet)** : Blockfrost (optionnel)
 
-## 🚀 Installation & Démarrage
+## Installation & Démarrage
 
 ### Pré-requis
 
@@ -118,7 +119,7 @@ Accessible sur `http://localhost:5173`
 > Important : lancez les commandes git / npm depuis la **racine du monorepo** ou `frontend/` selon le cas.  
 > Le dépôt Git principal est à la racine `wenze/` (pas le `.git` éventuel dans `frontend/`).
 
-## 📱 Fonctionnalités
+## Fonctionnalités
 
 ### Authentification
 - Email / mot de passe
@@ -150,7 +151,7 @@ Accessible sur `http://localhost:5173`
 - Négociation de prix
 - Présence / lecture
 
-## 🔐 Escrow Cardano
+## Escrow Cardano
 
 ### Logique smart contract (Aiken / Plutus V3)
 
@@ -196,7 +197,7 @@ Puis synchroniser :
 
 Hash actuel (V3) : `f5af499f02f911de09c33e1faff63f4721c64140cdf53f1e9383f93f`
 
-## 📂 Structure du Projet
+## Structure du Projet
 
 ```
 wenze/
@@ -221,9 +222,13 @@ wenze/
 └── README.md
 ```
 
-## 🌐 Déploiement (Vercel)
+### Wallets Supportés
 
-1. Root Directory : `frontend`
+Nami, Eternl, Lace, Flint, Vespr, Yoroi et tout wallet compatible CIP-30.
+
+## Déploiement (Vercel)
+
+1. Importez le projet sur [Vercel](https://vercel.com), avec le **Root Directory** : `frontend`
 2. Variables d’environnement (tous les environnements) :
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
@@ -232,17 +237,23 @@ wenze/
    - (optionnel) `VITE_BLOCKFROST_PROJECT_ID`
 3. Redeploy après toute modification des variables `VITE_*`
 
-## ⚠️ État Actuel & Limitations
+## État Actuel & Limitations
 
-### ✅ Fonctionnel
-- Auth Supabase
-- Produits + négociation + chat
+### Fonctionnel
+- Authentification Supabase (Email/Password, Google OAuth)
+- Gestion des produits (publication, édition, suppression)
+- Types de prix (fixe ou négociable avec plage min-max)
+- Disponibilité des services (disponible/indisponible)
+- Négociation de prix + chat avec statut de lecture et présence en ligne
 - Escrow Lock / Release / Refund (Preprod via Demeter)
 - Code secret consommé seulement après succès on-chain
 - Badge / statut produit `escrow_web2`
 - Deadline testnet 5 minutes
+- Système de points WZP (distribution automatique)
+- Multi-langue (Français/Swahili)
+- Statistiques en temps réel
 
-### 🚧 À améliorer
+### À améliorer
 - Keeper backend dédié pour soumettre les `Refund` même sans page ouverte
 - Optimisations perf / tests automatisés
 - Passage mainnet (clés Blockfrost mainnet)
@@ -252,18 +263,36 @@ wenze/
 - Lucid Evolution + Aiken Plutus V3
 - Les anciens UTXO locked avec un **ancien hash de script** ne sont pas compatibles : refaire un paiement escrow après mise à jour du contrat
 
-## 🤝 Contribution
+## Configuration Avancée
+
+### Edge Functions Supabase
+
+Le projet inclut une Edge Function pour l'envoi d'emails de notification :
+
+- **Fonction** : `send-reward-notification`
+- **Service** : Resend API
+- **Configuration** : Voir `supabase/functions/send-reward-notification/README.md`
+
+### Système d'Administration
+
+Pour créer un compte administrateur et gérer les récompenses WZP :
+
+1. Exécutez la migration `add_is_admin_to_profiles.sql`
+2. Mettez à jour un profil avec `is_admin = true` dans Supabase
+3. Accédez à `/admin/rewards` pour gérer les récompenses
+
+## Contribution
 
 1. Fork
 2. Branche feature
 3. Commit clair (ex. `feat: migrer Blockfrost vers Demeter et corriger l'escrow Cardano`)
 4. PR
 
-## 📄 Licence
+## Licence
 
 Projet propriétaire. Tous droits réservés.
 
-## 🙏 Remerciements
+## Remerciements
 
 - [Cardano](https://cardano.org/)
 - [Demeter](https://demeter.run/)
@@ -277,4 +306,4 @@ Projet propriétaire. Tous droits réservés.
 
 *WENZE - L'avenir du commerce sécurisé en RDC*
 
-</div>
+</div> .
