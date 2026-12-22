@@ -4,6 +4,9 @@ const loaders = {
   Home: () => import('../pages/Home'),
   Listings: () => import('../pages/Listings'),
   ListingDetail: () => import('../pages/ListingDetail'),
+  Shops: () => import('../pages/Shops'),
+  ShopPage: () => import('../pages/ShopPage'),
+  ShopForm: () => import('../pages/ShopForm'),
   CardanoOption: () => import('../pages/CardanoOption'),
   Login: () => import('../pages/Login'),
   Signup: () => import('../pages/Signup'),
@@ -30,6 +33,9 @@ const loadBlockchain = () =>
 export const Home = lazy(loaders.Home);
 export const Listings = lazy(loaders.Listings);
 export const ListingDetail = lazy(loaders.ListingDetail);
+export const Shops = lazy(loaders.Shops);
+export const ShopPage = lazy(loaders.ShopPage);
+export const ShopForm = lazy(loaders.ShopForm);
 export const CardanoOption = lazy(loaders.CardanoOption);
 export const Login = lazy(loaders.Login);
 export const Signup = lazy(loaders.Signup);
@@ -54,6 +60,9 @@ const PUBLIC: [RegExp, () => Promise<unknown>][] = [
   [/^\/$/, loaders.Home],
   [/^\/annonces$/, loaders.Listings],
   [/^\/annonces\/[^/]+$/, loaders.ListingDetail],
+  [/^\/boutiques$/, loaders.Shops],
+  [/^\/boutique\/[^/]+$/, loaders.ShopPage],
+  [/^\/ma-boutique$/, loaders.ShopForm],
   [/^\/cardano$/, loaders.CardanoOption],
   [/^\/login$/, loaders.Login],
   [/^\/signup$/, loaders.Signup],

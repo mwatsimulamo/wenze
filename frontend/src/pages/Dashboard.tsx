@@ -10,6 +10,7 @@ import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/ac
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
 import { Listing, listingPrice } from '../utils/listings';
 import { useCached } from '../utils/liveData';
+import { fetchShopOf, shopOfKey } from '../utils/shops';
 
 const HEADING = `${TITLE} text-[26px] leading-tight text-basalte dark:text-white`;
 const LINK = 'inline-flex min-h-[44px] items-center font-semibold text-basalte underline underline-offset-4 dark:text-white';
@@ -48,6 +49,8 @@ const Dashboard = () => {
   const userId = user!.id;
   const { data, failed } = useCached(accountKey(userId), () => fetchAccount(userId));
 
+  const { data: shop } = useCached(shopOfKey(userId), () => fetchShopOf(userId));
+
   useEffect(() => { document.title = 'Mon compte, Uhakika'; }, []);
 
   if (failed) return <p role="alert" className="py-10 text-basalte dark:text-white">Votre compte ne se charge pas. Vérifiez votre connexion, puis rechargez la page.</p>;
@@ -66,7 +69,10 @@ const Dashboard = () => {
     <div className="mx-auto max-w-[1240px] text-[17px]">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <h1 className={`${TITLE} min-w-0 break-words text-[clamp(34px,4.2vw,50px)] leading-[1.05] text-basalte dark:text-white`}>Bonjour {firstName}</h1>
-        <Link to="/products/new" className={BUTTON_MAIN}>Publier une annonce</Link>
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
+          <Link to={shop ? `/boutique/${shop.slug}` : '/ma-boutique'} className={LINK}>{shop ? 'Ma boutique' : 'Ouvrir ma boutique'}</Link>
+          <Link to="/products/new" className={BUTTON_MAIN}>Publier une annonce</Link>
+        </div>
       </div>
 
       <section className="mt-9 rounded-[20px] bg-sable p-4 dark:bg-gray-800/60 sm:p-6">

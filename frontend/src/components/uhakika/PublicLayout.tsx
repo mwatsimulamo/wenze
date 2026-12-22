@@ -49,6 +49,7 @@ const PublicLayout = () => {
         <nav aria-label="Catégories du marché" className="bg-[#232220] lg:px-16">
           <ul className="sans-barre mx-auto flex max-w-[1240px] gap-x-6 overflow-x-auto whitespace-nowrap px-5 text-[15px] lg:px-0">
             <li><Link to="/annonces" className={NAV_LINK}>Tout voir</Link></li>
+            <li><Link to="/boutiques" className={NAV_LINK}>Boutiques</Link></li>
             {CATEGORIES.map(({ id, name }) => (
               <li key={id}><Link to={`/annonces?categorie=${id}`} aria-current={current === id ? 'page' : undefined} className={`${NAV_LINK} ${current === id ? 'underline decoration-brique decoration-[3px]' : ''}`}>{name}</Link></li>
             ))}
@@ -67,6 +68,7 @@ const PublicLayout = () => {
             <Link to="/annonces" className={NAV_LINK}>Annonces</Link>
             <Link to="/#controle" className={NAV_LINK}>Vérifier un produit</Link>
             <Link to="/products/new" className={NAV_LINK}>Vendre</Link>
+            <Link to="/ma-boutique" className={NAV_LINK}>Ma boutique</Link>
             <Link to="/cardano" className={NAV_LINK}>Option Cardano</Link>
           </nav>
           <p className="text-[15px] text-[#c9c5bc]">Goma, République démocratique du Congo</p>

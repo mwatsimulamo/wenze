@@ -5,6 +5,9 @@ import CheckList from '../components/uhakika/CheckList';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard, { ListingPhoto, SellerAvatar } from '../components/uhakika/ListingCard';
 import OfferForm from '../components/uhakika/OfferForm';
+import ShareBox, { CopyLink } from '../components/uhakika/ShareBox';
+import { ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
+import { fetchShopOf, Shop, shopOfKey } from '../utils/shops';
 import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { supabase } from '../lib/supabase';
 import { accountKey } from '../utils/account';
@@ -65,6 +68,7 @@ const ListingDetail = () => {
   const { user, loading: authLoading } = useAuth();
   const published = Boolean((useLocation().state as { published?: boolean } | null)?.published);
   const [listing, setListing] = useState<Listing | null>(() => peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null);
+  const [shop, setShop] = useState<Shop | null>(null);
   const [similar, setSimilar] = useState<Listing[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(listing ? 'ready' : 'loading');
 
@@ -94,6 +98,15 @@ const ListingDetail = () => {
     return () => { current = false; };
   }, [id]);
 
+  // La boutique est un complément : l'annonce s'affiche sans l'attendre.
+  const sellerId = listing?.seller_id;
+  useEffect(() => {
+    let current = true;
+    setShop(sellerId ? peek<Shop | null>(shopOfKey(sellerId)) ?? null : null);
+    if (sellerId) load(shopOfKey(sellerId), () => fetchShopOf(sellerId)).then((found) => current && setShop(found)).catch(console.error);
+    return () => { current = false; };
+  }, [sellerId]);
+
   if (state === 'loading') return <PageSkeleton />;
   if (state === 'failed') return <Message title="L’annonce ne se charge pas" text="Vérifiez votre connexion, puis rechargez la page." />;
   if (!listing) return <Message title="Cette annonce n’est plus en ligne" text="Elle a peut-être été retirée par le vendeur." />;
@@ -104,7 +117,7 @@ const ListingDetail = () => {
 
   const pageUrl = `${window.location.origin}/annonces/${listing.id}`;
   const available = listing.status === 'available';
-  const contactUrl = sellerWhatsAppUrl(listing, pageUrl);
+  const contactUrl = sellerWhatsAppUrl(listing, pageUrl, shop?.whatsapp);
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${pageUrl}`)}`;
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Voir le profil';
   const category = categoryOf(listing);
@@ -114,22 +127,28 @@ const ListingDetail = () => {
     <>
       <section className="px-5 pb-14 pt-6 lg:px-16 lg:pt-8">
         <div className={WRAP}>
-          {isOwner && published && (
-            <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[18px] bg-sable p-5">
-              <p><strong className="block text-[21px] leading-tight">Votre annonce est en ligne</strong>Partagez-la maintenant à vos contacts et dans vos groupes.</p>
-              <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_MAIN}>Partager sur WhatsApp</a>
-            </div>
-          )}
+          {isOwner && available && <ShareBox listing={listing} place={shop ? [shop.name, shop.addresses[0]].filter(Boolean).join(', ') : null} published={published} />}
           <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
             <ListingPhoto listing={listing} alt={`Photo de l’annonce : ${listing.title}`} className="aspect-square rounded-[22px] sm:aspect-[4/3] lg:sticky lg:top-36 lg:aspect-square" />
 
             <div className="min-w-0">
               <p className="text-[15px]"><Link to={`/annonces?categorie=${category.id}`} className="inline-flex min-h-[44px] items-center text-gris underline underline-offset-4">{category.name}</Link></p>
               <h1 className={`${TITLE} break-words text-[clamp(28px,3.2vw,42px)] leading-[1.1]`}>{listing.title}</h1>
-              <Link to={`/seller/${listing.seller_id}`} className="group mt-4 inline-flex min-h-[52px] items-center gap-3">
-                <SellerAvatar listing={listing} className="h-[52px] w-[52px] rounded-[15px] text-[21px]" />
-                <span className="min-w-0"><span className="block text-[15px] text-gris">Vendeur</span><span className="block break-words font-semibold underline-offset-4 group-hover:underline">{sellerName}</span></span>
-              </Link>
+              {shop ? (
+                <Link to={`/boutique/${shop.slug}`} className="group mt-4 inline-flex min-h-[52px] max-w-full items-center gap-3">
+                  <ShopLogo shop={shop} className="h-[60px] w-[60px] rounded-[16px] text-[23px]" />
+                  <span className="min-w-0">
+                    <span className="block break-words font-semibold underline-offset-4 group-hover:underline">{shop.name}</span>
+                    {shop.addresses[0] && <span className="block break-words text-[15px] text-gris">{shop.addresses[0]}</span>}
+                    {shop.visited_at && <VisitedBadge />}
+                  </span>
+                </Link>
+              ) : (
+                <Link to={`/seller/${listing.seller_id}`} className="group mt-4 inline-flex min-h-[52px] items-center gap-3">
+                  <SellerAvatar listing={listing} className="h-[52px] w-[52px] rounded-[15px] text-[21px]" />
+                  <span className="min-w-0"><span className="block text-[15px] text-gris">Vendeur</span><span className="block break-words font-semibold underline-offset-4 group-hover:underline">{sellerName}</span></span>
+                </Link>
+              )}
 
               <div className="mt-6 rounded-[20px] border border-[#dedbd4] p-5 sm:p-6">
                 <p className="text-[clamp(30px,3.2vw,40px)] font-extrabold leading-tight">{listingPrice(listing)}</p>
@@ -145,7 +164,8 @@ const ListingDetail = () => {
                   {canContact && listing.contact_email && (
                     <a href={`mailto:${encodeURIComponent(listing.contact_email)}?subject=${encodeURIComponent(listing.title)}`} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Écrire par email</a>
                   )}
-                  <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Partager l’annonce</a>
+                  {!isOwner && <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Partager l’annonce</a>}
+                  {!isOwner && <CopyLink text={pageUrl} className="flex-[1_1_200px]" />}
                 </div>
 
                 {isOwner && !contactUrl && (

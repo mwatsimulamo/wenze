@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { uploadImage } from '../utils/images';
 import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -126,23 +127,11 @@ const Profile = () => {
       }
 
       const file = event.target.files[0];
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user?.id}_${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(filePath, file, { upsert: true });
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(filePath);
+      const avatarUrl = await uploadImage(file, 'avatars/');
 
       const { error: updateError } = await supabase
         .from('profiles')
-        .update({ avatar_url: urlData.publicUrl })
+        .update({ avatar_url: avatarUrl })
         .eq('id', user?.id);
 
       if (updateError) throw updateError;
