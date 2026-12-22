@@ -5,6 +5,38 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/uhakika.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Site ouvert pendant une mise à jour : un fichier peut manquer, et le navigateur peut garder la mauvaise réponse.
+    // On redemande les fichiers au serveur, puis on recharge la page, une seule fois par minute et par fichier.
+    (function () {
+      function repair(urls) {
+        var key = 'uhakika-reparation:' + (urls[0] || '');
+        try {
+          if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 60000) return;
+          sessionStorage.setItem(key, String(Date.now()));
+        } catch (e) { return; }
+        // Connexion coupée : fetch échoue et on ne recharge pas. Même chose si la personne est en train d'écrire.
+        Promise.all(urls.map(function (url) { return fetch(url, { cache: 'reload' }); })).then(function () {
+          var field = document.activeElement;
+          if (!field || !/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName)) location.reload();
+        }, function () {});
+      }
+      addEventListener('error', function (event) {
+        var el = event.target;
+        if (!el || !el.tagName) return;
+        var isScript = el.tagName === 'SCRIPT';
+        var url = isScript ? el.src : el.tagName === 'LINK' && el.rel === 'stylesheet' ? el.href : '';
+        if (!url || url.indexOf(location.origin + '/assets/') !== 0) return;
+        // Un script échoue aussi quand un des fichiers dont il dépend est mauvais.
+        var linked = isScript ? [].map.call(document.querySelectorAll('link[rel="modulepreload"]'), function (link) { return link.href; }) : [];
+        repair([url].concat(linked));
+      }, true);
+      addEventListener('vite:preloadError', function (event) {
+        var found = String(event.payload && event.payload.message).match(/https?:\/\/\S+|\/assets\/\S+/);
+        repair([found ? found[0] : location.href]);
+      });
+    })();
+  </script>
   <meta name="description"
     content="Achetez et vendez à Goma. Rencontrez le vendeur, vérifiez le produit, puis payez." />
   <meta name="theme-color" content="#0A0A0A" />
