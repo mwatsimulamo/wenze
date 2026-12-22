@@ -23,7 +23,6 @@ const loaders = {
   Orders: () => import('../pages/Orders'),
   OrderDetail: () => import('../pages/OrderDetail'),
   Admin: () => import('../pages/Admin'),
-  AdminRewards: () => import('../pages/AdminRewards'),
   EditProduct: () => import('../pages/EditProduct'),
   Leaderboard: () => import('../pages/Leaderboard'),
   RewardsClaim: () => import('../pages/RewardsClaim'),
@@ -55,7 +54,6 @@ export const SellerProfile = lazy(loaders.SellerProfile);
 export const Orders = lazy(loaders.Orders);
 export const OrderDetail = lazy(loaders.OrderDetail);
 export const Admin = lazy(loaders.Admin);
-export const AdminRewards = lazy(loaders.AdminRewards);
 export const EditProduct = lazy(loaders.EditProduct);
 export const Leaderboard = lazy(loaders.Leaderboard);
 export const RewardsClaim = lazy(loaders.RewardsClaim);
@@ -73,6 +71,7 @@ const PUBLIC: [RegExp, () => Promise<unknown>][] = [
   [/^\/ma-boutique\/collections$/, loaders.MyCollections],
   [/^\/panier$/, loaders.Cart],
   [/^\/cardano$/, loaders.CardanoOption],
+  [/^\/admin(\/|$)/, loaders.Admin],
   [/^\/login$/, loaders.Login],
   [/^\/signup$/, loaders.Signup],
 ];
@@ -84,7 +83,6 @@ const ACCOUNT: [RegExp, () => Promise<unknown>][] = [
   [/^\/products\/new$/, loaders.CreateProduct],
   [/^\/products\/[^/]+\/edit$/, loaders.EditProduct],
   [/^\/seller\/[^/]+$/, loaders.SellerProfile],
-  [/^\/admin$/, loaders.Admin],
   [/^\/leaderboard$/, loaders.Leaderboard],
 ];
 

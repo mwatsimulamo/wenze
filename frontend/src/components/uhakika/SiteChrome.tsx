@@ -65,6 +65,7 @@ export const SiteFooter = () => (
         <Link to="/products/new" className={NAV_LINK}>Vendre</Link>
         <Link to="/ma-boutique" className={NAV_LINK}>Ma boutique</Link>
         <Link to="/cardano" className={`${NAV_LINK} gap-2`}>Cardano <SoonBadge /></Link>
+        <Link to="/admin" className={NAV_LINK}>Espace admin</Link>
       </nav>
       <p className="text-[15px] text-[#c9c5bc]">Goma, République démocratique du Congo</p>
     </div>

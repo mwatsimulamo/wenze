@@ -45,16 +45,22 @@ export interface Report {
   reporter_id: string | null; reason: string; details: string | null; created_at: string;
   seller: { full_name: string | null } | null;
 }
-export interface ReportGroup { key: string; reports: Report[] }
+export interface ReportGroup { key: string; reports: Report[]; urgent: boolean }
 
-/** Plusieurs personnes peuvent signaler la même annonce : une seule décision suffit. */
+// Une arnaque ou un vol coûte plus à un acheteur qu'une annonce déjà vendue.
+const WEIGHT: Record<string, number> = { scam: 3, stolen: 3, forbidden: 3, price: 2 };
+const weightOf = (reports: Report[]) => reports.reduce((sum, { reason }) => sum + (WEIGHT[reason] ?? 1), 0);
+
+/** Plusieurs personnes peuvent signaler la même annonce : une seule décision suffit. Le plus grave d'abord. */
 export const groupReports = (reports: Report[]): ReportGroup[] => {
   const groups = new Map<string, Report[]>();
   for (const report of reports) {
     const key = report.product_id ?? report.id;
     groups.set(key, [...(groups.get(key) ?? []), report]);
   }
-  return [...groups].map(([key, all]) => ({ key, reports: all })).sort((a, b) => b.reports.length - a.reports.length);
+  return [...groups]
+    .map(([key, all]) => ({ key, reports: all, urgent: weightOf(all) >= 5 }))
+    .sort((a, b) => weightOf(b.reports) - weightOf(a.reports));
 };
 
 export const fetchReports = async (): Promise<ReportGroup[]> => {
@@ -68,27 +74,41 @@ export const fetchReports = async (): Promise<ReportGroup[]> => {
   return groupReports(data as unknown as Report[]);
 };
 
-export type ListingView = 'online' | 'hidden' | 'review';
+export type ListingView = 'online' | 'hidden' | 'review' | 'all';
 export interface AdminListing {
   id: string; title: string; status: string; image_url: string | null; category: string; seller_id: string; created_at: string;
   price_ada: number; price_fc: number | null; price_usd?: number | null; price_type: 'fixed' | 'negotiable' | null; price_max: number | null;
+  description: string | null; contact_whatsapp: string | null;
   hidden_at: string | null; hidden_reason: string | null; review_requested_at: string | null;
   seller: { full_name: string | null; username: string | null } | null;
 }
 
-export const fetchAdminListings = async (view: ListingView, search = ''): Promise<AdminListing[]> => {
-  const columns = 'id, title, status, image_url, category, seller_id, created_at, price_ada, price_fc, price_type, price_max, hidden_at, hidden_reason, review_requested_at, seller:seller_id(full_name, username)';
+export const fetchAdminListings = async (view: ListingView, search = '', limit = 60): Promise<AdminListing[]> => {
+  const columns = 'id, title, description, contact_whatsapp, status, image_url, category, seller_id, created_at, price_ada, price_fc, price_type, price_max, hidden_at, hidden_reason, review_requested_at, seller:seller_id(full_name, username)';
   const { data, error } = await selectWith(columns, ['usd'], (all) => {
     let request = supabase.from('products').select(all);
     if (view === 'online') request = request.eq('status', 'available').is('hidden_at', null);
     else if (view === 'hidden') request = request.not('hidden_at', 'is', null);
-    else request = request.not('review_requested_at', 'is', null);
+    else if (view === 'review') request = request.not('review_requested_at', 'is', null);
     // % et _ sont des jokers pour la base : on cherche le texte tel quel.
     if (search.trim()) request = request.ilike('title', `%${search.trim().replace(/[\\%_]/g, '\\$&')}%`);
-    return request.order('created_at', { ascending: false }).limit(60);
+    return request.order('created_at', { ascending: false }).limit(limit);
   });
   if (error) throw error;
   return data as unknown as AdminListing[];
+};
+
+export interface Trend { listings: number; users: number }
+/** Nouveautés de la semaine d'avant, pour savoir si le marché monte ou descend. */
+export const fetchLastWeek = async (): Promise<Trend> => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const count = async (table: string) => {
+    const { count: total, error } = await supabase.from(table).select('id', { count: 'exact', head: true }).gte('created_at', ago(14)).lt('created_at', ago(7));
+    if (error) throw error;
+    return total ?? 0;
+  };
+  const [listings, users] = await Promise.all([count('products'), count('profiles')]);
+  return { listings, users };
 };
 
 export interface AdminUser {
@@ -128,4 +148,8 @@ export const setListingHidden = (id: string, hidden: boolean, reason?: string) =
   decide('admin_set_listing_hidden', { p_product_id: id, p_hidden: hidden, p_reason: reason ?? null });
 export const setSuspended = (id: string, suspended: boolean, reason?: string) =>
   decide('admin_set_suspended', { p_user_id: id, p_suspended: suspended, p_reason: reason ?? null });
+/** Masque plusieurs annonces. S'arrête à la première erreur : celles d'avant restent masquées. */
+export const hideListings = async (ids: string[], reason: string) => {
+  for (const id of ids) await setListingHidden(id, true, reason);
+};
 export const dismissReports = (ids: string[]) => call('admin_dismiss_reports', { p_report_ids: ids });

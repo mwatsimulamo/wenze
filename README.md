@@ -111,7 +111,7 @@ Sur [Vercel](https://vercel.com), choisissez `frontend` comme **Root Directory**
 
 ### Administration
 
-Mettez `is_admin = true` sur un profil dans Supabase. Un lien « Administration » apparaît alors dans son menu. Elle peut traiter les signalements, masquer une annonce, suspendre un compte et marquer une boutique comme visitée. Chaque décision entre dans un journal.
+Mettez `is_admin = true` sur un profil dans Supabase. Cette personne se connecte alors sur `/admin`, dans une interface séparée du marché. Elle peut traiter les signalements, masquer une annonce, suspendre un compte et marquer une boutique comme visitée. Chaque décision entre dans un journal.
 
 ## Option Cardano (bientôt)
 
