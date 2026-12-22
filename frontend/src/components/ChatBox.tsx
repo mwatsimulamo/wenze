@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { convertADAToFC, formatFC } from '../utils/currencyConverter';
 import { useLanguage } from '../context/LanguageContext';
 import { MessageSquare, Send, User, Check, CheckCheck, Clock, Info, AlertCircle, DollarSign, RotateCcw, Lightbulb } from 'lucide-react';
 
@@ -79,7 +80,9 @@ const ChatBox = ({ orderId, order, onProposeNewPrice }: { orderId: string; order
   }, [orderId, isOrderCompleted, fetchMessages]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Fait défiler la conversation seule, pas toute la page.
+    const list = bottomRef.current?.parentElement;
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -198,8 +201,8 @@ const ChatBox = ({ orderId, order, onProposeNewPrice }: { orderId: string; order
             <p className="text-xs text-white flex items-center gap-2">
               <DollarSign className="w-4 h-4" />
               {language === 'fr' 
-                ? `Négociation en cours - Prix proposé: ${order?.proposed_price} ADA` 
-                : `Mazungumzo yanaendelea - Bei iliyopendekezwa: ${order?.proposed_price} ADA`}
+                ? `Négociation en cours - Prix proposé : environ ${formatFC(convertADAToFC(order?.proposed_price ?? 0))} FC` 
+                : `Mazungumzo yanaendelea - Bei iliyopendekezwa: ${formatFC(convertADAToFC(order?.proposed_price ?? 0))} FC`}
             </p>
           </div>
         )}

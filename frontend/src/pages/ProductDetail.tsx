@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { prepareAdaPayment } from '../blockchain/prepareAdaPayment';
 import { convertADAToFC, convertFCToADA, formatFC, formatADA } from '../utils/currencyConverter';
+import { isDemo } from '../utils/listings';
 import { useBlockchain } from '../context/BlockchainContext';
 import ImageGallery from '../components/ImageGallery';
 import ProductCard from '../components/ProductCard';
@@ -599,8 +600,14 @@ const ProductDetail = () => {
     );
   }
 
+  // Les ADA de test ne valent rien : un vrai produit ne passe jamais par cette page.
+  if (!isDemo(product)) return <Navigate to={`/annonces/${product.id}`} replace />;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
+      <p className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 font-semibold text-amber-900">
+        Démonstration en développement. Les ADA de test ne valent rien : ne remettez jamais un vrai produit contre ce paiement.
+      </p>
       {/* Back Button - Compact */}
       <Link 
         to="/products" 

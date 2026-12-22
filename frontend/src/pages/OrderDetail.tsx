@@ -8,6 +8,8 @@ import { prepareAdaRelease, ReleaseResult } from '../blockchain/prepareAdaReleas
 import { prepareAdaPayment } from '../blockchain/prepareAdaPayment';
 import { checkEscrowStatus, cancelEscrow } from '../blockchain/escrowContract';
 import { useToast } from '../components/Toast';
+import { isDemo } from '../utils/listings';
+import MeetupOrder from '../components/uhakika/MeetupOrder';
 import { useBlockchain } from '../context/BlockchainContext';
 import { convertFCToADA, convertADAToFC, formatFC, formatADA } from '../utils/currencyConverter';
 import { CheckCircle, X, DollarSign, ShoppingCart, AlertCircle, MessageSquare, TrendingDown, RotateCcw, Smartphone, Clock as ClockIcon, Clock, Info, ExternalLink, Lightbulb, ClipboardList, Hourglass, Star } from 'lucide-react';
@@ -480,7 +482,7 @@ const OrderDetail = () => {
   const handleAcceptNegotiation = async () => {
     if (!order || !user) return;
     
-    // Vérifier que le vendeur a un wallet connecté
+    // Un wallet n'est nécessaire que pour une démonstration, payée en ADA de test
     // Utiliser la fonction utilitaire qui priorise le wallet connecté du contexte
     let sellerAddress = getSellerAddress();
     
@@ -502,7 +504,7 @@ const OrderDetail = () => {
       }
     }
     
-    if (!sellerAddress) {
+    if (!sellerAddress && isDemo(order.products ?? {})) {
       toast.warning(
         'Wallet requis pour recevoir le paiement',
         'Vous devez connecter votre wallet Cardano pour recevoir le paiement de l\'acheteur. Connectez votre wallet depuis la barre de navigation, puis revenez accepter cette proposition.'
@@ -530,10 +532,12 @@ const OrderDetail = () => {
         .insert([{
           order_id: id!,
           sender_id: user.id,
-          content: `Proposition acceptée ! Le prix final est de ${formatADA(finalPrice)} ADA. Vous pouvez maintenant procéder au paiement.`
+          content: isDemo(order.products ?? {})
+            ? `Proposition acceptée ! Le prix final est de ${formatADA(finalPrice)} ADA. Vous pouvez maintenant procéder au paiement.`
+            : 'J\'accepte votre prix. Où et quand voulez-vous voir le produit ? Vous paierez après l\'avoir vérifié.'
         }]);
 
-      toast.success('Proposition acceptée !', 'L\'acheteur a été notifié et peut maintenant payer.');
+      toast.success('Proposition acceptée !', 'L\'acheteur a été notifié.');
       fetchOrder();
     } catch (error: any) {
       console.error('Error accepting negotiation:', error);
@@ -763,7 +767,7 @@ const OrderDetail = () => {
         .insert([{
           order_id: id!,
           sender_id: user.id,
-          content: `Nouvelle proposition de prix : ${formatFC(proposedPriceFC)} FC (≈ ${formatADA(proposedPriceADA)} ADA)`
+          content: `Nouvelle proposition de prix : ${formatFC(proposedPriceFC)} FC${isDemo(order.products ?? {}) ? ` (≈ ${formatADA(proposedPriceADA)} ADA)` : ''}`
         }]);
 
       toast.success('Nouvelle proposition envoyée !', 'Le vendeur a été notifié de votre nouvelle proposition.');
@@ -783,11 +787,32 @@ const OrderDetail = () => {
   const isBuyer = user?.id === order.buyer_id;
   const isSeller = user?.id === order.seller_id;
 
+  // Un vrai produit se paie en main propre. Une commande déjà payée en ADA garde son suivi complet.
+  const isMeetup =
+    order.order_mode === 'negotiation' && order.status === 'pending' && !order.escrow_hash && !isDemo(order.products ?? {});
+
+  const openNewPrice = () => {
+    const currentPriceFC = order.products?.price_fc || convertADAToFC(order.amount_ada);
+    const lastProposedFC = order.proposed_price ? convertADAToFC(order.proposed_price) : currentPriceFC;
+    setNewNegotiatePriceFC(Math.max(1, Math.floor(lastProposedFC * 0.95)).toString());
+    setShowNewNegotiationModal(true);
+  };
+
   return (
     <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
       
       {/* Colonne Gauche: Détails Commande */}
       <div className="lg:col-span-2 space-y-6">
+        {isMeetup ? (
+          <MeetupOrder
+            order={order}
+            isSeller={isSeller}
+            processing={processing}
+            onAccept={handleAcceptNegotiation}
+            onReject={handleRejectNegotiation}
+            onNewPrice={openNewPrice}
+          />
+        ) : (
         <div className="card">
             <h1 className="text-2xl font-bold mb-4">Commande #{order.id.slice(0, 8)}</h1>
             
@@ -1111,7 +1136,6 @@ const OrderDetail = () => {
                             </div>
                         </div>
 
-                        {/* Méthodes de paiement - Plus simples */}
                         <div className="space-y-3">
                             <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Choisissez votre méthode de paiement</p>
                             
@@ -1515,6 +1539,7 @@ const OrderDetail = () => {
                 )}
             </div>
         </div>
+        )}
       </div>
 
       {/* Colonne Droite: Chat */}
@@ -1526,18 +1551,12 @@ const OrderDetail = () => {
             order?.order_mode === 'negotiation' && 
             order?.escrow_status === 'cancelled' && 
             isBuyer
-              ? () => {
-                  const currentPriceFC = order.products?.price_fc || convertADAToFC(order.amount_ada);
-                  const lastProposedFC = order.proposed_price ? convertADAToFC(order.proposed_price) : currentPriceFC;
-                  const suggestedPrice = Math.max(1, Math.floor(lastProposedFC * 0.95));
-                  setNewNegotiatePriceFC(suggestedPrice.toString());
-                  setShowNewNegotiationModal(true);
-                }
+              ? openNewPrice
               : undefined
           }
         />
         
-        <div className="mt-6 card bg-gray-50">
+        {!isMeetup && (<div className="mt-6 card bg-gray-50">
             <h3 className="font-bold text-sm text-gray-500 uppercase mb-3">Détails techniques (Simulés)</h3>
             <div className="space-y-2 text-xs text-gray-600 break-all">
                 <p><strong>Order ID:</strong> {order.id}</p>
@@ -1545,7 +1564,7 @@ const OrderDetail = () => {
                 <p><strong>Buyer:</strong> {order.buyer.wallet_address || 'Not connected'}</p>
                 <p><strong>Seller:</strong> {order.seller.wallet_address || 'Not connected'}</p>
             </div>
-        </div>
+        </div>)}
       </div>
 
       {/* Modal de nouvelle proposition après refus */}

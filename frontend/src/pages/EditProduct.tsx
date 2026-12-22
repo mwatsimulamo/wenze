@@ -17,8 +17,6 @@ const EditProduct = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   
   const NO_ESCROW_CATEGORIES = ['service', 'real_estate', 'auto'];
-  // Contact affiché à l'acheteur : obligatoire sans escrow, facultatif pour les téléphones.
-  const CONTACT_CATEGORIES = [...NO_ESCROW_CATEGORIES, 'electronics'];
   const STANDARD_CATEGORIES = ['electronics', 'fashion', 'food', 'beauty', 'diy', 'service', 'real_estate', 'auto'];
   
   const [formData, setFormData] = useState({
@@ -108,10 +106,6 @@ const EditProduct = () => {
       }
       if (value !== 'other') {
         newData.custom_category = '';
-      }
-      if (!CONTACT_CATEGORIES.includes(value)) {
-        newData.contact_whatsapp = '';
-        newData.contact_email = '';
       }
       setFormData(newData);
     } else if (name === 'fashion_type') {
@@ -268,13 +262,8 @@ const EditProduct = () => {
       }
 
       // Ajouter les contacts visibles par l'acheteur
-      if (CONTACT_CATEGORIES.includes(formData.category)) {
-        updateData.contact_whatsapp = formData.contact_whatsapp || null;
-        updateData.contact_email = formData.contact_email || null;
-      } else {
-        updateData.contact_whatsapp = null;
-        updateData.contact_email = null;
-      }
+      updateData.contact_whatsapp = formData.contact_whatsapp || null;
+      updateData.contact_email = formData.contact_email || null;
 
       // Mettre à jour l'image seulement si une nouvelle a été uploadée
       if (imageFile && finalImageUrl) {
@@ -599,13 +588,12 @@ const EditProduct = () => {
             )}
 
             {/* Champs de contact - Affichés pour catégories sans escrow */}
-            {CONTACT_CATEGORIES.includes(formData.category) && (
               <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl space-y-4">
                 <div className="flex items-start gap-2 text-green-700 mb-2">
                   <Phone className="w-4 h-4 mt-0.5" />
                   <div>
                     <p className="font-semibold text-sm">Informations de contact</p>
-                    <p className="text-xs text-green-600">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif. Pour un téléphone, WhatsApp permet aux acheteurs de vous écrire. Le numéro sera visible par tous.'}</p>
+                    <p className="text-xs text-green-600">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif, mais WhatsApp aide les acheteurs à vous écrire. Ces informations seront visibles par tous.'}</p>
                   </div>
                 </div>
 
@@ -644,7 +632,6 @@ const EditProduct = () => {
                   <span>Cette catégorie n'utilise pas l'escrow. Les acheteurs vous contacteront directement.</span>
                 </p>)}
               </div>
-            )}
           </div>
         </div>
 
