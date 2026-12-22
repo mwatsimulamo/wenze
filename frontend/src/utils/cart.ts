@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { formatFC } from './currencyConverter';
+import { formatFC, formatUSD } from './currencyConverter';
 import { Listing, listingPrice, listingPriceFC, whatsAppNumber } from './listings';
 import { Payment, PAYMENTS, Terms } from './terms';
 
@@ -74,20 +74,25 @@ export interface CartItem { listing: Listing; count: number }
 
 const isOpenPrice = ({ listing }: CartItem) => listing.price_type === 'negotiable';
 
-/** Total des prix fixes. « open » : au moins un prix reste à discuter. */
-export const cartTotal = (items: CartItem[], deliveryFee: number | null = null) => ({
-  amount: items.filter((item) => !isOpenPrice(item)).reduce((sum, { listing, count }) => sum + Math.round(listingPriceFC(listing)) * count, deliveryFee ?? 0),
-  open: items.some(isOpenPrice),
-});
+/** Total aux prix affichés, sans mélanger les monnaies. « open » : au moins un prix se discute. */
+export const cartTotal = (items: CartItem[], deliveryFee: number | null = null) => {
+  let fc = deliveryFee ?? 0;
+  let usd = 0;
+  items.forEach(({ listing, count }) => {
+    if (listing.price_usd) usd += Number(listing.price_usd) * count;
+    else fc += Math.round(listingPriceFC(listing)) * count;
+  });
+  return { text: [usd && `${formatUSD(Math.round(usd * 100) / 100)} $`, fc && `${formatFC(fc)} FC`].filter(Boolean).join(' + '), open: items.some(isOpenPrice) };
+};
 
 /** Un seul message par vendeur, avec la liste, le total et le choix de l'acheteur. */
 export const cartMessage = (items: CartItem[], choice: string, deliveryFee: number | null, origin: string): string => {
-  const { amount, open } = cartTotal(items, deliveryFee);
-  const notes = [deliveryFee ? `livraison ${formatFC(deliveryFee)} FC comprise` : '', open ? 'sans les prix à discuter' : ''].filter(Boolean).join(', ');
+  const { text, open } = cartTotal(items, deliveryFee);
+  const notes = [deliveryFee ? `livraison ${formatFC(deliveryFee)} FC comprise` : '', open ? 'prix à discuter' : ''].filter(Boolean).join(', ');
   return [
     items.length > 1 ? 'Bonjour, ces produits sont-ils encore disponibles ?' : 'Bonjour, ce produit est-il encore disponible ?',
     ...items.map(({ listing, count }) => `\n${count} x ${listing.title}, ${listingPrice(listing)}\n${origin}/annonces/${listing.id}`),
-    amount > 0 ? `\nTotal : ${formatFC(amount)} FC${notes && ` (${notes})`}` : '',
+    text ? `\nTotal : ${text}${notes && ` (${notes})`}` : '',
     `Je veux voir et vérifier avant de payer.${choice && ` ${choice}`}`,
   ].filter(Boolean).join('\n');
 };

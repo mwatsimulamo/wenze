@@ -720,7 +720,7 @@ const ProductDetail = () => {
                 return (
                   <>
                     {/* Prix fixe */}
-                    {product.price_type === 'fixed' || !product.price_type ? (
+                    {product.price_type === 'fixed' || !product.price_type || !product.price_max ? (
                       <>
                         <div className="flex items-baseline gap-2 mb-2">
                           <span className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">

@@ -20,6 +20,7 @@
     "@walletconnect/types": "^2.15.0",
     "axios": "^1.6.2",
     "bech32": "^2.0.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.292.0",
     "qrcode.react": "^3.1.0",
     "react": "^18.2.0",
@@ -27,6 +28,7 @@
     "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^20.10.0",
     "@types/react": "^18.2.37",
     "@types/react-dom": "^18.2.15",

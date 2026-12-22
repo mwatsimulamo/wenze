@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import { useParams, Link } from 'react-router-dom';
+import { Listing, listingPrice, listingPriceFC } from '../utils/listings';
 import { isExpired } from '../utils/stock';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
@@ -332,22 +333,11 @@ const SellerProfile = () => {
                     <div>
                       <div className="flex flex-col">
                         <div className="flex items-baseline gap-1">
-                          {(() => {
-                            const priceInFC = product.price_fc || convertADAToFC(product.price_ada);
-                            const priceInADA = convertFCToADA(priceInFC);
-                            return (
-                              <>
-                                <span className="text-base font-bold text-dark dark:text-white">
-                                  {formatFC(priceInFC)}
-                                </span>
-                                <span className="text-[10px] text-gray-400">FC</span>
-                              </>
-                            );
-                          })()}
+                          <span className="text-base font-bold text-dark dark:text-white">{listingPrice(product as unknown as Listing)}</span>
                         </div>
                         <span className="text-[9px] text-gray-400">
                           {(() => {
-                            const priceInFC = product.price_fc || convertADAToFC(product.price_ada);
+                            const priceInFC = listingPriceFC(product as unknown as Listing);
                             const priceInADA = convertFCToADA(priceInFC);
                             return `≈ ${formatADA(priceInADA)} ADA`;
                           })()}

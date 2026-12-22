@@ -1,15 +1,25 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CardsSkeleton } from '../components/uhakika/Loading';
+import PlaceMap from '../components/uhakika/PlaceMap';
 import ShopCard from '../components/uhakika/ShopCard';
 import { BUTTON_MAIN, GRID, TITLE, WRAP } from '../components/uhakika/styles';
 import { fetchListings, LISTINGS_KEY } from '../utils/listings';
+import { countMarkets, hasPin } from '../utils/places';
 import { useCached } from '../utils/liveData';
 import { fetchShops, SHOPS_KEY } from '../utils/shops';
 
 const Shops = () => {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const market = params.get('marche');
   const { data: shops, failed } = useCached(SHOPS_KEY, fetchShops);
   const { data: listings } = useCached(LISTINGS_KEY, fetchListings);
+
+  const markets = countMarkets(shops ?? []);
+  const shown = (shops ?? []).filter((shop) => !market || shop.market === market);
+  const pins = shown.filter(hasPin).map((shop) => ({ id: shop.slug, lat: shop.lat, lng: shop.lng, label: shop.name, detail: shop.market ?? shop.addresses[0] }));
+  const chip = (chosen: boolean) => `min-h-[48px] rounded-xl px-4 font-semibold ${chosen ? 'bg-basalte text-white' : 'bg-sable hover:bg-galet'}`;
 
   useEffect(() => { document.title = 'Boutiques à Goma, Uhakika'; }, []);
 
@@ -27,9 +37,19 @@ const Shops = () => {
         ) : shops.length === 0 ? (
           <p className="mt-8 max-w-[56ch] text-[19px]">Aucune boutique pour le moment. La vôtre peut être la première, c’est gratuit.</p>
         ) : (
+          <>
+          {markets.length > 0 && (
+            <div role="group" aria-label="Marché" className="mt-7 flex flex-wrap gap-2.5">
+              <button type="button" aria-pressed={!market} onClick={() => setParams({}, { replace: true })} className={chip(!market)}>Tous les marchés</button>
+              {markets.map(({ market: name, count }) => <button key={name} type="button" aria-pressed={market === name} onClick={() => setParams({ marche: name }, { replace: true })} className={chip(market === name)}>{name} <span className="font-normal">{count}</span></button>)}
+            </div>
+          )}
+          {pins.length > 0 && <div className="mt-6"><PlaceMap label="Carte des boutiques" pins={pins} onOpen={(slug) => navigate(`/boutique/${slug}`)} className="h-[340px] sm:h-[420px]" /></div>}
+          {shown.length === 0 && <p className="mt-8">Aucune boutique dans ce marché pour le moment.</p>}
           <div className={`${GRID} mt-8`}>
-            {shops.map((shop) => <ShopCard key={shop.id} shop={shop} count={listings?.filter((item) => item.seller_id === shop.owner_id).length ?? 0} />)}
+            {shown.map((shop) => <ShopCard key={shop.id} shop={shop} count={listings?.filter((item) => item.seller_id === shop.owner_id).length ?? 0} />)}
           </div>
+          </>
         )}
       </div>
     </section>

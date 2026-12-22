@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { accountKey } from '../utils/account';
 import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY } from '../utils/listings';
@@ -13,9 +13,12 @@ import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
-import { convertFCToADA, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
+import { hasColumns } from '../utils/columns';
+import PlaceFields, { cleanPlace } from '../components/uhakika/PlaceFields';
+import { NO_PLACE, Place } from '../utils/places';
+import PriceFields, { EMPTY_PRICE, isPriceValid, Price, priceColumns } from '../components/uhakika/PriceFields';
 import { categoryOf, suggestStoredCategory } from '../utils/categories';
-import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Shirt, Footprints, TrendingUp, AlertTriangle, CheckCircle, X, Minus, Plus } from 'lucide-react';
+import { Camera, Upload, ArrowLeft, Package, Tag, FileText, Ruler, Phone, Mail, Footprints, AlertTriangle, CheckCircle } from 'lucide-react';
 
 const CreateProduct = () => {
   const navigate = useNavigate();
@@ -31,10 +34,6 @@ const CreateProduct = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    price_fc: '',
-    price_type: 'fixed', // 'fixed' or 'negotiable'
-    price_min: '',
-    price_max: '',
     category: 'electronics',
     condition: 'new', // 'new' or 'used'
     fashion_type: '',
@@ -50,9 +49,12 @@ const CreateProduct = () => {
   const pieces = Math.min(9999, Math.max(1, Math.round(Number(quantity)) || 1));
   const { data: hasStock } = useCached(STOCK_KEY, checkStock);
 
+  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
+  // Avec une boutique, l'annonce prend son marché et sa position.
+  const hasPlace = hasStock !== undefined && hasColumns('place') && shop === null;
+
   // Vide : comme la boutique, ou cash et mobile money sans boutique.
   const [ownTerms, setOwnTerms] = useState<Terms | null>(null);
-  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
   const shopTerms = shop ? termsOf({ category: '' }, shop) : null;
   const delivers = canDeliver(formData.category);
   // La boutique n'a pas fini de charger : on n'écrit rien, l'annonce la suivra.
@@ -64,16 +66,8 @@ const CreateProduct = () => {
       : { payments: null, delivery: false, delivery_fee_fc: null, delivery_area: null };
   };
 
-  // Calculer le prix en ADA en temps réel
-  const priceInADA = useMemo(() => {
-    if (formData.price_type === 'fixed' && formData.price_fc && !isNaN(parseFloat(formData.price_fc))) {
-      return convertFCToADA(parseFloat(formData.price_fc));
-    } else if (formData.price_type === 'negotiable' && formData.price_min && formData.price_max) {
-      const avgPrice = (parseFloat(formData.price_min) + parseFloat(formData.price_max)) / 2;
-      return convertFCToADA(avgPrice);
-    }
-    return 0;
-  }, [formData.price_fc, formData.price_type, formData.price_min, formData.price_max]);
+  const [place, setPlace] = useState<Place>(NO_PLACE);
+  const [price, setPrice] = useState<Price>(EMPTY_PRICE);
 
   const withCategory = (data: typeof formData, category: string): typeof formData => ({
     ...data,
@@ -105,16 +99,6 @@ const CreateProduct = () => {
         newData.shoe_number = '';
       }
       setFormData(newData);
-    } else if (name === 'price_type') {
-      // Réinitialiser les champs de prix selon le type
-      const newData: any = { ...formData, [name]: value };
-      if (value === 'fixed') {
-        newData.price_min = '';
-        newData.price_max = '';
-      } else if (value === 'negotiable') {
-        newData.price_fc = '';
-      }
-      setFormData(newData);
     } else {
       setFormData({ ...formData, [name]: value });
     }
@@ -142,21 +126,9 @@ const CreateProduct = () => {
     e.preventDefault();
     if (!user) return;
 
-    // Validation du prix selon le type
-    if (formData.price_type === 'fixed') {
-      if (!formData.price_fc || parseFloat(formData.price_fc) <= 0) {
-        toast.warning('Prix requis', 'Veuillez entrer un prix valide en Francs Congolais.');
-        return;
-      }
-    } else if (formData.price_type === 'negotiable') {
-      if (!formData.price_min || !formData.price_max || parseFloat(formData.price_min) <= 0 || parseFloat(formData.price_max) <= 0) {
-        toast.warning('Prix requis', 'Veuillez entrer des limites de prix valides (minimum et maximum).');
-        return;
-      }
-      if (parseFloat(formData.price_min) >= parseFloat(formData.price_max)) {
-        toast.warning('Prix invalide', 'Le prix minimum doit être inférieur au prix maximum.');
-        return;
-      }
+    if (!isPriceValid(price)) {
+      toast.warning('Prix requis', 'Écrivez un prix plus grand que zéro.');
+      return;
     }
 
     // Validation pour les catégories sans escrow
@@ -213,29 +185,14 @@ const CreateProduct = () => {
         ? formData.custom_category.trim() 
         : formData.category;
 
-      // Construire l'objet de données de manière propre
-      // price_fc est la valeur fixe, price_ada sera calculé à l'affichage selon le taux actuel
       const productData: any = {
         seller_id: user.id,
         title: formData.title,
         description: formData.description,
-        price_type: formData.price_type,
+        ...priceColumns(price),
         category: finalCategory,
         status: 'available',
       };
-
-      // Ajouter les prix selon le type
-      if (formData.price_type === 'fixed') {
-        productData.price_fc = parseFloat(formData.price_fc);
-        productData.price_ada = priceInADA;
-      } else if (formData.price_type === 'negotiable') {
-        productData.price_min = parseFloat(formData.price_min);
-        productData.price_max = parseFloat(formData.price_max);
-        // Pour l'affichage, on prend le prix moyen comme référence
-        const avgPrice = (parseFloat(formData.price_min) + parseFloat(formData.price_max)) / 2;
-        productData.price_fc = avgPrice;
-        productData.price_ada = convertFCToADA(avgPrice);
-      }
 
       // Ajouter la condition du produit (nouveau/occasion) - seulement pour les produits (pas les services)
       if (formData.category !== 'service') {
@@ -277,6 +234,7 @@ const CreateProduct = () => {
       }
 
       Object.assign(productData, termFields());
+      if (hasPlace) Object.assign(productData, cleanPlace(place));
       if (hasStock && delivers) productData.quantity = pieces;
 
       const { error, data } = await supabase
@@ -499,119 +457,7 @@ const CreateProduct = () => {
               />
             </div>
 
-            {/* Prix - Type et montant en 2 colonnes */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-gray-400" />
-                  Type de prix
-                </label>
-                <select 
-                  name="price_type" 
-                  required
-                  className="w-full px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white dark:focus:bg-gray-800 transition outline-none text-sm appearance-none"
-                  value={formData.price_type}
-                  onChange={handleChange}
-                >
-                  <option value="fixed">Prix fixe</option>
-                  <option value="negotiable">Prix négociable</option>
-                </select>
-              </div>
-
-              {/* Prix fixe */}
-              {formData.price_type === 'fixed' && (
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                    <DollarSign className="w-3.5 h-3.5 text-gray-400" />
-                    {formData.category === 'service' ? 'Tarif (FC)' : 'Prix (FC)'}
-                  </label>
-                  <div className="relative">
-                    <input 
-                      type="number" 
-                      name="price_fc" 
-                      required={formData.price_type === 'fixed'}
-                      min="0"
-                      step="100"
-                      className="w-full px-3 py-2.5 pr-12 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white dark:focus:bg-gray-800 transition outline-none text-sm"
-                      value={formData.price_fc}
-                      onChange={handleChange}
-                      placeholder="0"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium text-xs">FC</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Conversion ADA - Compact */}
-            {formData.price_type === 'fixed' && formData.price_fc && parseFloat(formData.price_fc) > 0 && (
-              <div className="p-2.5 bg-primary/5 dark:bg-primary/10 border border-primary/20 dark:border-primary/30 rounded-lg">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <TrendingUp className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-gray-600 dark:text-gray-300">≈ {formatADA(priceInADA)} ADA</span>
-                  </div>
-                  <span className="text-[10px] text-green-600 dark:text-green-400 font-medium flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-                    Temps réel
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Prix négociable - Layout 2 colonnes */}
-            {formData.price_type === 'negotiable' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                    <Minus className="w-3.5 h-3.5 text-gray-400" />
-                    Prix minimum (FC)
-                  </label>
-                  <div className="relative">
-                    <input 
-                      type="number" 
-                      name="price_min" 
-                      required={formData.price_type === 'negotiable'}
-                      min="0"
-                      step="100"
-                      className="w-full px-3 py-2.5 pr-12 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white dark:focus:bg-gray-800 transition outline-none text-sm"
-                      value={formData.price_min}
-                      onChange={handleChange}
-                      placeholder="0"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium text-xs">FC</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                    <Plus className="w-3.5 h-3.5 text-gray-400" />
-                    Prix maximum (FC)
-                  </label>
-                  <div className="relative">
-                    <input 
-                      type="number" 
-                      name="price_max" 
-                      required={formData.price_type === 'negotiable'}
-                      min="0"
-                      step="100"
-                      className="w-full px-3 py-2.5 pr-12 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white dark:focus:bg-gray-800 transition outline-none text-sm"
-                      value={formData.price_max}
-                      onChange={handleChange}
-                      placeholder="0"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-medium text-xs">FC</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            {formData.price_type === 'negotiable' && formData.price_min && formData.price_max && parseFloat(formData.price_min) >= parseFloat(formData.price_max) && (
-              <div className="p-2.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-                <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  Le prix minimum doit être inférieur au prix maximum
-                </p>
-              </div>
-            )}
+            <PriceFields value={price} onChange={setPrice} dollars={hasStock !== undefined && hasColumns('usd')} label={formData.category === 'service' ? 'Tarif' : 'Prix'} />
 
             {/* Disponibilité pour les services - Compact */}
             {formData.category === 'service' && (
@@ -763,6 +609,8 @@ const CreateProduct = () => {
         </div>
 
         {hasStock && delivers && <QuantityField value={quantity} onChange={setQuantity} />}
+
+        {hasPlace && <section className="rounded-xl border border-gray-200 bg-white p-4 text-base text-basalte shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"><PlaceFields value={place} onChange={setPlace} /></section>}
 
         {termsReady() && shop !== undefined && <ListingTerms value={ownTerms} onChange={setOwnTerms} shop={shopTerms} delivery={delivers} />}
 

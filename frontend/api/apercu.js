@@ -19,12 +19,17 @@ const read = async (table, columns, filter) => {
   return (await response.json())[0];
 };
 
-const price = ({ price_type: type, price_min: min, price_max: max, price_fc: fixed }) =>
-  type === 'negotiable' && min && max && min < max ? `${fc(min)} à ${fc(max)}` : fixed ? fc(fixed) : '';
+const price = ({ price_type: type, price_max: max, price_fc: fixed, price_usd: usd }) => {
+  if (usd) return `${String(Number(usd)).replace('.', ',')} $`;
+  const asked = (type === 'negotiable' && max) || fixed;
+  return asked ? fc(asked) : '';
+};
 
 const describe = async (kind, id, rayon) => {
   if (kind === 'annonces' && /^[0-9a-f-]{36}$/i.test(id)) {
-    const item = await read('products', 'title,description,image_url,price_fc,price_type,price_min,price_max,status', `id=eq.${id}`);
+    const columns = 'title,description,image_url,price_fc,price_type,price_max,status';
+    // price_usd manque tant que add_dollar_price_and_places.sql n'a pas été exécuté.
+    const item = await read('products', `${columns},price_usd`, `id=eq.${id}`).catch(() => read('products', columns, `id=eq.${id}`));
     if (item) {
       return {
         title: [short(item.title, 70), item.status === 'available' ? price(item) : item.status === 'sold' ? 'vendu' : 'plus disponible'].filter(Boolean).join(', '),

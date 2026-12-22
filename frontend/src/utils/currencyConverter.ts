@@ -3,7 +3,11 @@
 const FC_TO_ADA_RATE_FALLBACK = 2400; // 1 ADA = 2400 FC (fallback)
 
 // Taux USD vers FC (Francs Congolais) - Fallback
-const USD_TO_FC_RATE_FALLBACK = 2800; // 1 USD ≈ 2800 FC (approximatif, à ajuster)
+const USD_TO_FC_RATE_FALLBACK = 2300; // Taux de décembre 2026, si l'API ne répond jamais
+
+// Dernier taux connu : même ancien, il est plus juste que la valeur de secours.
+const USD_KEY = 'usd_to_fc_rate';
+let usdRate = Number(localStorage.getItem(USD_KEY)) || USD_TO_FC_RATE_FALLBACK;
 
 /**
  * Récupère le taux USD vers FC depuis une API de taux de change
@@ -23,14 +27,16 @@ async function fetchUSDToFCRate(): Promise<number> {
     const usdToCdfRate = data.rates?.CDF;
     
     if (usdToCdfRate && usdToCdfRate > 0) {
+      usdRate = usdToCdfRate;
+      localStorage.setItem(USD_KEY, String(usdToCdfRate));
       return usdToCdfRate;
     }
     
-    // Si pas de CDF, utiliser le fallback
-    return USD_TO_FC_RATE_FALLBACK;
+    // Si pas de CDF, garder le dernier taux connu
+    return usdRate;
   } catch (error) {
     console.warn('Erreur lors de la récupération du taux USD/FC:', error);
-    return USD_TO_FC_RATE_FALLBACK;
+    return usdRate;
   }
 }
 
@@ -86,7 +92,10 @@ class CurrencyConverterService implements CurrencyConverter {
     this.fetching = true;
 
     try {
-      // 1. Récupérer le prix ADA en USD depuis CoinGecko
+      // 1. Le taux du dollar d'abord : il sert aussi quand le prix de l'ADA manque
+      const usdToFcRate = await fetchUSDToFCRate();
+
+      // 2. Récupérer le prix ADA en USD depuis CoinGecko
       const adaResponse = await fetch(
         'https://api.coingecko.com/api/v3/simple/price?ids=cardano&vs_currencies=usd',
         {
@@ -106,9 +115,6 @@ class CurrencyConverterService implements CurrencyConverter {
       if (!adaPriceUSD || adaPriceUSD <= 0) {
         throw new Error('Invalid ADA price');
       }
-
-      // 2. Récupérer le taux USD vers FC depuis l'API
-      const usdToFcRate = await fetchUSDToFCRate();
 
       // 3. Calculer le taux ADA vers FC
       // Si 1 ADA = X USD et 1 USD = Y FC, alors 1 ADA = X * Y FC
@@ -220,6 +226,8 @@ export const currencyConverter = new CurrencyConverterService();
 // Export des fonctions utilitaires
 export const convertFCToADA = (fc: number) => currencyConverter.fcToAda(fc);
 export const convertADAToFC = (ada: number) => currencyConverter.adaToFc(ada);
+export const convertUSDToFC = (usd: number) => Math.round(usd * usdRate);
+export const formatUSD = (amount: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
 export const formatFC = (amount: number) => currencyConverter.formatFC(amount);
 export const formatADA = (amount: number) => currencyConverter.formatADA(amount);
 export const getExchangeRate = () => currencyConverter.getRate();

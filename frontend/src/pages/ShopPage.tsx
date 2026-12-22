@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CardsSkeleton, PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
+import { CryptoBadge, MarketLine } from '../components/uhakika/Badges';
+import PlaceView from '../components/uhakika/PlaceView';
+import { hasColumns } from '../utils/columns';
+import { hasPin } from '../utils/places';
 import { Mark } from '../components/uhakika/Logo';
 import { CopyLink } from '../components/uhakika/ShareBox';
 import { shopCover, ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
@@ -89,7 +93,9 @@ const ShopPage = () => {
           <div className="mt-4 grid gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <div className="min-w-0">
               <h1 className={`${TITLE} break-words text-[clamp(30px,3.6vw,46px)] leading-[1.05]`}>{shop.name}</h1>
+              {shop.market && <p className="mt-2"><MarketLine market={shop.market} className="!text-[19px]" /></p>}
               {shop.visited_at && <p className="mt-2"><VisitedBadge /></p>}
+              {shop.payments?.includes('crypto') && <p className="mt-3"><CryptoBadge /></p>}
               {shop.description && <p className="mt-3 max-w-[60ch] whitespace-pre-line break-words text-[19px]">{shop.description}</p>}
               {isOwner ? (
                 <>
@@ -101,6 +107,7 @@ const ShopPage = () => {
                     {collections && <Link to="/ma-boutique/collections" className={BUTTON_OUTLINE}>Mes collections</Link>}
                   </div>
                   {termsReady() && !shop.payments && <p className="mt-5 rounded-[14px] bg-sable p-4"><strong className="block">Dites comment on peut vous payer</strong>Ajoutez aussi la livraison si vous en faites. <Link to="/ma-boutique" className="font-semibold underline underline-offset-4">Compléter ma boutique</Link></p>}
+                  {hasColumns('place') && !hasPin(shop) && <p className="mt-5 rounded-[14px] bg-sable p-4"><strong className="block">Montrez où vous êtes</strong>Choisissez votre marché et placez votre point sur la carte. <Link to="/ma-boutique" className="font-semibold underline underline-offset-4">Ajouter ma position</Link></p>}
                   <p className="mt-3 text-gris">Le message contient votre boutique et vos 6 derniers produits, chacun avec son lien.</p>
                 </>
               ) : (
@@ -152,6 +159,7 @@ const ShopPage = () => {
         ) : (
           <div className={`${GRID} mt-5`}>{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>
         )}
+        {hasPin(shop) && <div className="mt-12"><PlaceView place={shop} address={shop.addresses[0]} name={shop.name} /></div>}
       </div>
     </section>
   );

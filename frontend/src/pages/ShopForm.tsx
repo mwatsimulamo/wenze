@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import TermsFields from '../components/uhakika/TermsFields';
+import PlaceFields, { cleanPlace } from '../components/uhakika/PlaceFields';
+import { hasColumns } from '../utils/columns';
+import { NO_PLACE, Place } from '../utils/places';
 import { BUTTON_MAIN, BUTTON_OUTLINE, TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { uploadImage } from '../utils/images';
@@ -49,6 +52,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
   const [terms, setTerms] = useState<Terms>(shop?.payments
     ? { payments: shop.payments, delivery: shop.delivery, delivery_fee_fc: shop.delivery_fee_fc, delivery_area: shop.delivery_area }
     : DEFAULT_TERMS);
+  const [place, setPlace] = useState<Place>(shop ? { market: shop.market ?? null, lat: shop.lat ?? null, lng: shop.lng ?? null } : NO_PLACE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -88,6 +92,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
         whatsapp_groups: groups.filter((group) => group.url.trim()).map((group, i) => ({ name: group.name.trim() || `le groupe ${i + 1}`, url: cleanGroupUrl(group.url)! })),
         hours: hours.trim() || null,
         ...terms,
+        ...cleanPlace(place),
       }, shop);
       [SHOPS_KEY, LISTINGS_KEY, shopOfKey(userId), `boutique-${saved.slug}`].forEach(forget);
       navigate(`/boutique/${saved.slug}`);
@@ -121,6 +126,7 @@ const Form = ({ shop, userId }: { shop: Shop | null; userId: string }) => {
         <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={3} placeholder="Chaussures et sacs pour femmes, neufs et occasion" className={FIELD} />
       </label>
       <Lines legend="Adresses" hint="Écrivez l’avenue, le quartier et un repère connu." values={addresses} onChange={setAddresses} max={5} add="Ajouter une adresse" placeholder="Av. du Commerce, à côté de la pharmacie" />
+      {hasColumns('place') && <PlaceFields value={place} onChange={setPlace} />}
       {termsReady() && <TermsFields value={terms} onChange={setTerms} />}
       <label className={LABEL}>Horaires <span className="font-normal text-gris">(facultatif)</span>
         <input value={hours} onChange={(event) => setHours(event.target.value)} maxLength={120} placeholder="Lundi à samedi, 8 h à 18 h" className={FIELD} />
