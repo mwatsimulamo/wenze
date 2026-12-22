@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CheckList from '../components/uhakika/CheckList';
+import { PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard, { ListingPhoto } from '../components/uhakika/ListingCard';
 import OfferForm from '../components/uhakika/OfferForm';
 import { BUTTON_DARK, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { supabase } from '../lib/supabase';
+import { accountKey } from '../utils/account';
 import { categoryOf } from '../utils/categories';
-import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, listingPrice, sellerWhatsAppUrl, similarListings } from '../utils/listings';
+import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, LISTINGS_KEY, listingPrice, sellerWhatsAppUrl, similarListings } from '../utils/listings';
+import { forget, load, peek } from '../utils/liveData';
 import { rememberViewed } from '../utils/recentlyViewed';
 
 const Fact = ({ label, value }: { label: string; value: string | null }) =>
@@ -36,6 +39,8 @@ const OwnerActions = ({ listing }: { listing: Listing }) => {
     if (!window.confirm(`Supprimer définitivement « ${listing.title} » ?`)) return;
     const { data, error: cause } = await supabase.from('products').delete().eq('id', listing.id).select('id');
     if (!cause && data?.length) {
+      forget(LISTINGS_KEY);
+      forget(accountKey(listing.seller_id));
       navigate('/annonces', { replace: true });
       return;
     }
@@ -57,39 +62,43 @@ const OwnerActions = ({ listing }: { listing: Listing }) => {
 
 const ListingDetail = () => {
   const { id } = useParams();
-  const { user } = useAuth();
-  const [listing, setListing] = useState<Listing | null>(null);
+  const { user, loading: authLoading } = useAuth();
+  const [listing, setListing] = useState<Listing | null>(() => peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null);
   const [similar, setSimilar] = useState<Listing[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>(listing ? 'ready' : 'loading');
 
   useEffect(() => {
     let current = true;
-    setState('loading');
+    // L'annonce déjà vue dans la liste s'affiche tout de suite, puis se met à jour.
+    const known = peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null;
+    setListing(known);
+    setSimilar(known ? similarListings(known, peek<Listing[]>(LISTINGS_KEY) ?? []) : []);
+    setState(known ? 'ready' : 'loading');
     fetchListing(id ?? '')
       .then((found) => {
         if (!current) return;
         setListing(found);
         setState('ready');
-        setSimilar([]);
         if (found) {
           rememberViewed(found.id);
           // Les annonces proches sont un bonus : leur absence ne doit pas gêner la page.
-          fetchListings().then((all) => current && setSimilar(similarListings(found, all))).catch(console.error);
+          load(LISTINGS_KEY, fetchListings).then((all) => current && setSimilar(similarListings(found, all))).catch(console.error);
         }
         document.title = found ? `${found.title}, Uhakika` : 'Annonce introuvable, Uhakika';
       })
       .catch((error) => {
         console.error('Chargement de l’annonce impossible :', error);
-        if (current) setState('failed');
+        if (current && !known) setState('failed');
       });
     return () => { current = false; };
   }, [id]);
 
-  if (state === 'loading') return <p className={`${SECTION} text-gris`}>Chargement de l’annonce…</p>;
+  if (state === 'loading') return <PageSkeleton />;
   if (state === 'failed') return <Message title="L’annonce ne se charge pas" text="Vérifiez votre connexion, puis rechargez la page." />;
   if (!listing) return <Message title="Cette annonce n’est plus en ligne" text="Elle a peut-être été retirée par le vendeur." />;
 
   const isOwner = user?.id === listing.seller_id;
+  if (isDemo(listing) && authLoading) return <PageSkeleton />;
   if (isDemo(listing) && !isOwner) return <Navigate to={`/annonces/${listing.id}/cardano`} replace />;
 
   const pageUrl = `${window.location.origin}/annonces/${listing.id}`;

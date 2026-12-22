@@ -1,78 +1,58 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppSkeleton, PageSkeleton } from './components/uhakika/Loading';
 import PublicLayout from './components/uhakika/PublicLayout';
+import {
+  AdminProducts, AdminRewards, BlockchainProvider, CardanoOption, CreateProduct, Dashboard, EditProduct, ForgotPassword,
+  Home, Layout, Leaderboard, ListingDetail, Listings, Login, OrderDetail, Orders, preloadPage, ProductDetail, Profile,
+  ResetPassword, RewardsClaim, SellerProfile, Signup,
+} from './utils/pages';
 import { ToastProvider } from './components/Toast';
 import { ExchangeRateProvider } from './context/ExchangeRateContext';
 
-// Lazy load pages for better performance
-const Home = lazy(() => import('./pages/Home'));
-const Listings = lazy(() => import('./pages/Listings'));
-const ListingDetail = lazy(() => import('./pages/ListingDetail'));
-const CardanoOption = lazy(() => import('./pages/CardanoOption'));
-const Login = lazy(() => import('./pages/Login'));
-const Signup = lazy(() => import('./pages/Signup'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const Profile = lazy(() => import('./pages/Profile'));
-const CreateProduct = lazy(() => import('./pages/CreateProduct'));
-const ProductDetail = lazy(() => import('./pages/ProductDetail'));
-const SellerProfile = lazy(() => import('./pages/SellerProfile'));
-const Orders = lazy(() => import('./pages/Orders'));
-const OrderDetail = lazy(() => import('./pages/OrderDetail'));
-const AdminProducts = lazy(() => import('./pages/AdminProducts'));
-const AdminRewards = lazy(() => import('./pages/AdminRewards'));
-const EditProduct = lazy(() => import('./pages/EditProduct'));
-const Leaderboard = lazy(() => import('./pages/Leaderboard'));
-const RewardsClaim = lazy(() => import('./pages/RewardsClaim'));
+// Un lien touché ou survolé prépare sa page.
+const useLinkPreload = () => {
+  useEffect(() => {
+    const prepare = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.('a[href^="/"]');
+      if (link) preloadPage(new URL((link as HTMLAnchorElement).href).pathname);
+    };
+    const events = ['pointerover', 'touchstart', 'focusin'] as const;
+    events.forEach((name) => document.addEventListener(name, prepare, { passive: true }));
+    return () => events.forEach((name) => document.removeEventListener(name, prepare));
+  }, []);
+};
 
-// Le code Cardano est lourd : il ne se charge pas sur les pages publiques.
-const Layout = lazy(() => import('./components/Layout'));
-const BlockchainProvider = lazy(() =>
-  import('./context/BlockchainContext').then((module) => ({ default: module.BlockchainProvider })));
-
-const LoadingSpinner = () => (
-  <div className="flex items-center justify-center min-h-screen">
-    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-  </div>
-);
+/** Attend de savoir qui est connecté, sans bloquer les pages publiques. */
+const WaitForAuth = ({ children }: { children: React.ReactNode }) =>
+  useAuth().loading ? <AppSkeleton /> : <>{children}</>;
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
-  
-  if (loading) return <div className="p-10 text-center">Chargement...</div>;
-  
-  if (!user) {
-    return <Navigate to="/login" />;
-  }
-
-  return <>{children}</>;
+  if (loading) return <PageSkeleton />;
+  return user ? <>{children}</> : <Navigate to="/login" />;
 };
 
 // Redirect authenticated users away from auth pages
 const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
-  
-  if (loading) return <div className="p-10 text-center">Chargement...</div>;
-  
-  if (user) {
-    return <Navigate to="/" />;
-  }
-
-  return <>{children}</>;
+  if (loading) return <AppSkeleton />;
+  return user ? <Navigate to="/" /> : <>{children}</>;
 };
 
 // Les anciens liens déjà partagés continuent de marcher.
 const ToListing = () => <Navigate to={`/annonces/${useParams().id}`} replace />;
 
 function App() {
+  useLinkPreload();
+
   return (
     <AuthProvider>
         <ExchangeRateProvider>
           <ToastProvider>
             <Router>
-            <Suspense fallback={<LoadingSpinner />}>
+            <Suspense fallback={<AppSkeleton />}>
               <Routes>
                 {/* Auth pages - Full screen without Layout */}
                 <Route path="/login" element={
@@ -90,7 +70,7 @@ function App() {
                     <ForgotPassword />
                   </AuthRoute>
                 } />
-                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/reset-password" element={<WaitForAuth><ResetPassword /></WaitForAuth>} />
 
                 {/* Pages publiques Uhakika */}
                 <Route element={<PublicLayout />}>
@@ -105,9 +85,10 @@ function App() {
                 <Route path="/products" element={<Navigate to="/annonces" replace />} />
                 {/* All other pages with Layout */}
                 <Route path="/*" element={
+                  <WaitForAuth>
                   <BlockchainProvider>
                   <Layout>
-                    <Suspense fallback={<LoadingSpinner />}>
+                    <Suspense fallback={<PageSkeleton />}>
                       <Routes>
                         <Route path="/products/:id" element={<ToListing />} />
                         <Route path="/annonces/:id/cardano" element={<ProductDetail />} />
@@ -164,6 +145,7 @@ function App() {
                     </Suspense>
                   </Layout>
                   </BlockchainProvider>
+                  </WaitForAuth>
                 } />
               </Routes>
             </Suspense>

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { WalletData } from '../components/WalletModal';
 import { parseCborBalance, verifyNetwork } from '../blockchain/walletUtils';
 import { checkNetwork } from '../blockchain/config';
-import { initLucid, resetLucid } from '../blockchain/lucidService';
+import { initLucid, resetLucid } from '../blockchain/onDemand';
 import type { LucidEvolution } from '@lucid-evolution/lucid';
 import { getWalletConnector, ConnectedWallet } from '../wallet/connector';
 
@@ -219,10 +219,11 @@ export const BlockchainProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setWalletApi(null);
     setNetwork(null);
     setLucid(null);
-    resetLucid();
+    // Sans portefeuille, le code Cardano n'a jamais été chargé : rien à remettre à zéro.
+    if (wallet) void resetLucid();
     localStorage.removeItem('wenze-wallet-id');
     localStorage.removeItem('wenze-wallet-data');
-  }, []);
+  }, [wallet]);
 
   // Valeur du contexte - toujours définie
   const contextValue: BlockchainContextType = {

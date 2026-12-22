@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
+import { load, peek } from '../utils/liveData';
 import { getWZPTotal } from '../utils/getWZPTotal';
 import { Link } from 'react-router-dom';
 import { 
@@ -35,8 +37,8 @@ const Profile = () => {
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<Profile | null>(() => peek<Profile>(`profil:${user?.id}`) ?? null);
+  const [loading, setLoading] = useState(!profile);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -49,8 +51,8 @@ const Profile = () => {
   });
   
   const [form, setForm] = useState({
-    full_name: '',
-    username: '',
+    full_name: profile?.full_name || '',
+    username: profile?.username || '',
   });
 
   useEffect(() => {
@@ -75,6 +77,7 @@ const Profile = () => {
 
       if (data) {
         setProfile(data);
+        void load(`profil:${user?.id}`, async () => data);
         setForm({
           full_name: data.full_name || '',
           username: data.username || '',
@@ -191,17 +194,7 @@ const Profile = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <svg className="animate-spin h-10 w-10 text-primary mx-auto mb-4" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
-          </svg>
-          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
@@ -235,7 +228,7 @@ const Profile = () => {
           {/* Profile Header Card */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             {/* Cover */}
-            <div className="h-32 bg-gradient-to-r from-primary via-blue-500 to-violet-500 relative">
+            <div className="h-32 bg-kivu dark:bg-gray-700 relative">
               <div className="absolute bottom-0 left-6 transform translate-y-1/2">
                 <div className="relative">
                   {profile?.avatar_url ? (
@@ -258,10 +251,7 @@ const Profile = () => {
                     className="absolute -bottom-1 -right-1 w-10 h-10 bg-primary rounded-xl shadow-lg flex items-center justify-center hover:bg-primary-600 transition disabled:opacity-50 text-white"
                   >
                     {uploading ? (
-                      <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                      </svg>
+                      <Dots />
                     ) : (
                       <Camera className="w-5 h-5" />
                     )}
@@ -363,10 +353,7 @@ const Profile = () => {
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary text-white rounded-xl font-semibold hover:bg-primary-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-primary/20"
                   >
                     {saving ? (
-                      <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                      </svg>
+                      <Dots />
                     ) : (
                       <>
                         <Save className="w-5 h-5" />
@@ -406,17 +393,17 @@ const Profile = () => {
         {/* Sidebar Stats */}
         <div className="space-y-6">
           {/* WZP Card */}
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-2xl p-6 border border-amber-200 dark:border-amber-800">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-                <Award className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+              <div className="w-12 h-12 bg-kivu rounded-xl flex items-center justify-center">
+                <Award className="w-6 h-6 text-basalte" />
               </div>
               <div>
-                <p className="text-sm text-amber-700 dark:text-amber-300 font-medium">Points WZP</p>
-                <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{wzpTotal.toFixed(2)}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">Points WZP</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{wzpTotal.toFixed(2)}</p>
               </div>
             </div>
-            <p className="text-xs text-amber-600/70 dark:text-amber-400/70">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
               Gagnés via transactions ADA
             </p>
           </div>

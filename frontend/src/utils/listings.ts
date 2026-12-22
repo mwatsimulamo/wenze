@@ -46,7 +46,16 @@ const fetchAvailable = async (): Promise<Listing[]> => {
 };
 
 export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
+/** Clé des annonces gardées en mémoire (voir liveData). */
+export const LISTINGS_KEY = 'annonces';
 export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable()).filter(isDemo);
+
+/** Toutes les annonces d'une personne, vendues comprises. */
+export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> => {
+  const { data, error } = await supabase.from('products').select(COLUMNS).eq('seller_id', sellerId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data as unknown as Listing[];
+};
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
   const { data, error } = await supabase.from('products').select(COLUMNS).eq('id', id).maybeSingle();

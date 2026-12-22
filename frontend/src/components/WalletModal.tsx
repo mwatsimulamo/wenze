@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Copy, Check, ExternalLink, Loader2 } from 'lucide-react';
+import { Dots } from './uhakika/Loading';
+import { X, Copy, Check, ExternalLink } from 'lucide-react';
 
 // Wallet Configuration
 const CARDANO_WALLETS = [
@@ -567,7 +568,7 @@ const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, onConnect })
                       )}
                       {isConnecting && (
                         <div className="absolute inset-0 bg-black/60 rounded-xl flex items-center justify-center backdrop-blur-sm">
-                          <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+                          <Dots />
                         </div>
                       )}
                       {!isInstalled && (

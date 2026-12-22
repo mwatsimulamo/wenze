@@ -1,12 +1,16 @@
-import React from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import CardanoChatBot from "./CardanoChatBot";
+
+const CardanoChatBot = lazy(() => import("./CardanoChatBot"));
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   // L'assistant répond sur Cardano : il accompagne seulement les pages de démonstration.
-  const isCardanoPage = useLocation().pathname.endsWith("/cardano");
+  const { pathname } = useLocation();
+  const isCardanoPage = pathname.endsWith("/cardano");
+
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
     <div className="min-h-screen bg-gray-50/50 dark:bg-gray-900 flex flex-col transition-colors">
@@ -15,7 +19,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         {children}
       </main>
       <Footer />
-      {isCardanoPage && <CardanoChatBot />}
+      {isCardanoPage && <Suspense fallback={null}><CardanoChatBot /></Suspense>}
     </div>
   );
 };

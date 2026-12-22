@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { PageSkeleton } from './Loading';
 import Logo from './Logo';
 
 const NAV_LINK = 'inline-flex min-h-[44px] items-center font-medium underline-offset-4 hover:underline';
@@ -33,7 +34,7 @@ const PublicLayout = () => {
       </header>
 
       <main className="flex-grow">
-        <Outlet />
+        <Suspense fallback={<PageSkeleton />}><Outlet /></Suspense>
       </main>
 
       <footer className="bg-brume px-5 py-8 lg:px-16">

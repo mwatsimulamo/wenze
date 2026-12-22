@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Dots } from './uhakika/Loading';
 import { useLanguage } from '../context/LanguageContext';
-import { MessageCircle, X, Send, Bot, Loader2, Sparkles, User } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, Sparkles, User } from 'lucide-react';
 
 interface ChatMessage {
   id: string;
@@ -1243,7 +1244,7 @@ const CardanoChatBot: React.FC = () => {
                   </div>
                   <div className="flex-1">
                     <div className="inline-block bg-white dark:bg-gray-800 rounded-xl rounded-tl-sm px-3 py-2.5 border border-gray-200 dark:border-gray-700 shadow-sm">
-                      <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin text-violet-600" />
+                      <Dots />
                     </div>
                   </div>
                 </div>
@@ -1278,7 +1279,7 @@ const CardanoChatBot: React.FC = () => {
                   className="flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 bg-violet-600 text-white rounded-lg flex items-center justify-center hover:bg-violet-700 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-violet-600 shadow-sm"
                 >
                   {isLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" />
+                    <Dots />
                   ) : (
                     <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   )}

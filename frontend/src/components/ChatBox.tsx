@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { Dots } from './uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
@@ -327,7 +328,7 @@ const ChatBox = ({ orderId, order, onProposeNewPrice }: { orderId: string; order
               />
               {sending && (
                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
-                  <Clock className="w-4 h-4 text-gray-400 animate-spin" />
+                  <Dots />
                 </div>
               )}
             </div>
@@ -338,7 +339,7 @@ const ChatBox = ({ orderId, order, onProposeNewPrice }: { orderId: string; order
               title={language === 'fr' ? 'Envoyer' : 'Tuma'}
             >
               {sending ? (
-                <Clock className="w-5 h-5 animate-spin" />
+                <Dots />
               ) : (
                 <Send className="w-5 h-5" />
               )}
