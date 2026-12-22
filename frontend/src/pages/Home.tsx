@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoryTiles from '../components/uhakika/CategoryTiles';
 import Hero from '../components/uhakika/Hero';
+import PromoVideo from '../components/uhakika/PromoVideo';
 import { Mark } from '../components/uhakika/Logo';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
@@ -54,6 +55,7 @@ const Home = () => {
   return (
     <>
       <Hero />
+      <PromoVideo />
 
       <section className="px-5 pt-12 lg:px-16">
         <nav aria-label="Catégories" className={WRAP}>
