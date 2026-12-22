@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { ensureProfile } from '../utils/profile';
 import { supabase } from '../lib/supabase';
 import { clearCache } from '../utils/liveData';
 import { Session, User } from '@supabase/supabase-js';
@@ -30,34 +31,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // Garder le même objet évite de tout recharger au simple renouvellement de la session.
     setUser((current) => (current && next && current.id === next.id && current.updated_at === next.updated_at ? current : next));
     setLoading(false);
-    if (next && changed) void ensureUserProfile(next);
-  };
-
-  // S'assurer que chaque utilisateur auth a un profil dans la table "profiles"
-  const ensureUserProfile = async (authUser: User) => {
-    try {
-      const fullName =
-        (authUser.user_metadata as any)?.full_name ||
-        (authUser.user_metadata as any)?.name ||
-        '';
-
-      const { error } = await supabase
-        .from('profiles')
-        .upsert(
-          {
-            id: authUser.id,
-            full_name: fullName,
-          },
-          // Ne pas écraser le nom que l'utilisateur a pu changer dans son profil
-          { onConflict: 'id', ignoreDuplicates: true }
-        );
-
-      if (error) {
-        console.warn('⚠️ Erreur lors de la création/mise à jour du profil:', error);
-      }
-    } catch (err) {
-      console.warn('⚠️ Exception lors de ensureUserProfile:', err);
-    }
+    if (next && changed) ensureProfile(next).catch((error) => console.warn('Profil non créé :', error));
   };
 
   useEffect(() => {
