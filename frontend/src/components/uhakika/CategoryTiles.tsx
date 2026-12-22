@@ -21,7 +21,7 @@ const CategoryTiles = ({ listings }: { listings: Listing[] }) => {
               <Link to={`/annonces?categorie=${category.id}`} className="group flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
                 <ListingPhoto listing={cover} alt="" className="h-[104px] w-full flex-none sm:h-[92px] sm:w-[92px]" />
                 <span className="min-w-0">
-                  <span className="block font-titre text-[18px] font-bold leading-tight tracking-tight underline-offset-4 group-hover:underline sm:text-[21px]">{category.name}</span>
+                  <span className="block font-titre text-[18px] font-bold leading-tight tracking-tight underline-offset-4 group-hover:underline lg:text-[21px]">{category.name}</span>
                   <span className="mt-1 block text-[15px] text-gris">{count > 1 ? `${count} annonces` : '1 annonce'}</span>
                 </span>
               </Link>

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoryTiles from '../components/uhakika/CategoryTiles';
-import MarketStall, { Volcano } from '../components/uhakika/MarketStall';
-import SearchBox from '../components/uhakika/SearchBox';
+import Hero from '../components/uhakika/Hero';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
@@ -47,24 +46,7 @@ const Home = () => {
 
   return (
     <>
-      <section className="relative -mt-px bg-basalte px-5 pb-10 pt-6 text-white lg:px-16 lg:pb-14">
-        <div className="absolute inset-0 overflow-hidden"><Volcano /></div>
-        <div className={`${WRAP} relative flex flex-wrap items-center gap-x-14 gap-y-10`}>
-          <div className="relative z-10 min-w-0 flex-[1_1_320px]">
-            <h1 className={`${TITLE} text-[clamp(42px,5.4vw,72px)] leading-none`}>
-              <span className="whitespace-nowrap">Voyez-le,</span>{' '}
-              <span className="whitespace-nowrap">vérifiez-le,</span>{' '}
-              <span className="whitespace-nowrap">puis payez.</span>
-            </h1>
-            <p className="mt-6 max-w-[36ch] text-xl text-[#dfe5e6]">
-              Le marché de Goma, pour tous les produits. Rencontrez le vendeur, vérifiez, puis payez en cash ou par mobile money.
-            </p>
-            <SearchBox listings={listings ?? []} />
-            <p lang="sw" className="mt-5 text-lg text-[#b9c6ca]">Ona. Hakikisha. Kisha lipa.</p>
-          </div>
-          <div className="min-w-0 flex-[1_1_320px]"><MarketStall /></div>
-        </div>
-      </section>
+      <Hero listings={listings ?? []} />
 
       <section className="px-5 pt-14 lg:px-16 lg:pt-16">
         <nav aria-label="Catégories" className={WRAP}>

@@ -3,7 +3,6 @@ import { supabase } from "../lib/supabase";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
 import Logo from '../components/uhakika/Logo';
-import { Volcano } from '../components/uhakika/MarketStall';
 
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -86,8 +85,6 @@ const Signup = () => {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center overflow-hidden bg-basalte px-4 py-8 sm:px-6">
-      <Volcano />
-
       {/* Main content */}
       <div className="relative z-10 w-full max-w-[400px] sm:max-w-[420px]">
         <Link to="/" aria-label="Uhakika, accueil" className="mb-6 flex justify-center"><Logo onDark /></Link>

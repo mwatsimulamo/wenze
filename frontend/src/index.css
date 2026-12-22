@@ -215,3 +215,26 @@ body {
 .animate-slide-in-right {
   animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+/* Accueil : la photo se fond dans un fond de la même teinte. */
+.accueil {
+  background: linear-gradient(#cfccc5, #d6d3cd 74%, #e6e6e4 90%);
+}
+
+.accueil-photo {
+  -webkit-mask-image: linear-gradient(transparent, #000 32%);
+  mask-image: linear-gradient(transparent, #000 32%);
+}
+
+@media (min-width: 640px) {
+  .accueil-photo {
+    -webkit-mask-image: linear-gradient(transparent, #000 14%);
+    mask-image: linear-gradient(transparent, #000 14%);
+  }
+}
+
+@media (min-width: 1024px) {
+  .accueil-photo {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+    mask-image: linear-gradient(90deg, transparent, #000 40%);
+  }
+}
