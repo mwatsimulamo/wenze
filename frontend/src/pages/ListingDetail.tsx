@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CheckList from '../components/uhakika/CheckList';
-import { ListingPhoto } from '../components/uhakika/ListingCard';
+import ListingCard, { ListingPhoto } from '../components/uhakika/ListingCard';
 import OfferForm from '../components/uhakika/OfferForm';
-import { BUTTON_DARK, BUTTON_OUTLINE, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
+import { BUTTON_DARK, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { supabase } from '../lib/supabase';
 import { categoryOf } from '../utils/categories';
-import { conditionLabel, fetchListing, isDemo, Listing, listingPrice, sellerWhatsAppUrl } from '../utils/listings';
+import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, listingPrice, sellerWhatsAppUrl, similarListings } from '../utils/listings';
+import { rememberViewed } from '../utils/recentlyViewed';
 
 const Fact = ({ label, value }: { label: string; value: string | null }) =>
   value ? (
@@ -58,6 +59,7 @@ const ListingDetail = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const [listing, setListing] = useState<Listing | null>(null);
+  const [similar, setSimilar] = useState<Listing[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
@@ -68,6 +70,12 @@ const ListingDetail = () => {
         if (!current) return;
         setListing(found);
         setState('ready');
+        setSimilar([]);
+        if (found) {
+          rememberViewed(found.id);
+          // Les annonces proches sont un bonus : leur absence ne doit pas gêner la page.
+          fetchListings().then((all) => current && setSimilar(similarListings(found, all))).catch(console.error);
+        }
         document.title = found ? `${found.title}, Uhakika` : 'Annonce introuvable, Uhakika';
       })
       .catch((error) => {
@@ -165,6 +173,15 @@ const ListingDetail = () => {
           <CheckList key={listing.id} checks={category.checks} />
         </div>
       </section>
+
+      {similar.length > 0 && (
+        <section className={SECTION}>
+          <div className={WRAP}>
+            <h2 className={H2}>À voir aussi</h2>
+            <div className={`${GRID} mt-8`}>{similar.map((item) => <ListingCard key={item.id} listing={item} />)}</div>
+          </div>
+        </section>
+      )}
     </>
   );
 };

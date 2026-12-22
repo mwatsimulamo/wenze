@@ -1,3 +1,15 @@
+// Les pages internes utilisent encore les noms bleu, violet, rose… : ils pointent tous vers la palette Uhakika.
+const lac = {
+  50: '#F1F6F8', 100: '#E3EEF2', 200: '#CFE3EA', 300: '#A9C9D5', 400: '#7FA9B9', 500: '#47778D',
+  600: '#2F5D73', 700: '#264C5F', 800: '#1D3B4A', 900: '#162D39', 950: '#0E1F28',
+};
+const FROIDES = ['blue', 'sky', 'cyan', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'];
+const VERTES = ['green', 'emerald', 'teal'];
+const partout = (noms, couleur) => Object.fromEntries(noms.map((nom) => [nom, couleur]));
+
+// Les boutons et bandeaux en dégradé deviennent des aplats sombres.
+const aplat = { ...lac, 500: '#2D3438', 600: 'rgb(var(--aplat) / <alpha-value>)', 700: 'rgb(var(--aplat) / <alpha-value>)', 800: '#16191B', 900: '#16191B', 950: '#0B0D0E' };
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
@@ -9,20 +21,9 @@ export default {
     extend: {
       // 👇 C'EST ICI QU'IL MANQUAIT L'OBJET 'colors'
       colors: {
-        primary: {
-          DEFAULT: '#0055D4',
-          50: '#E6F0FF',
-          100: '#CCE0FF',
-          200: '#99C2FF',
-          300: '#66A3FF',
-          400: '#3385FF',
-          500: '#0055D4',
-          600: '#0044AA',
-          700: '#003380',
-          800: '#002255',
-          900: '#00112B',
-        },
-        secondary: '#0EA5E9',
+        ...partout(FROIDES, lac),
+        primary: { ...lac, DEFAULT: 'rgb(var(--primary) / <alpha-value>)' },
+        secondary: '#2F5D73',
         // Marque Uhakika. « verifie » est réservé au logo et aux contrôles réussis.
         basalte: '#16191B',
         kivu: '#CFE3EA',
@@ -32,11 +33,18 @@ export default {
       },
       // 👆 FIN DE L'OBJET 'colors'
 
+      // Texte et bordures s'éclaircissent en mode sombre ; les fonds restent foncés sous un texte blanc.
+      backgroundColor: { primary: { ...lac, DEFAULT: 'rgb(var(--primary-fond) / <alpha-value>)' } },
+      gradientColorStops: {
+        ...partout([...FROIDES, 'primary'], { ...aplat, DEFAULT: 'rgb(var(--aplat) / <alpha-value>)' }),
+        ...partout(VERTES, { 500: '#2F5D73', 600: '#264C5F', 700: '#1D3B4A' }),
+      },
+
       fontFamily: {
         'titre': ['"Familjen Grotesk"', '"Trebuchet MS"', 'sans-serif'],
         'texte': ['Figtree', '"Segoe UI"', 'sans-serif'],
-        'sans': ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
-        'display': ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        'sans': ['Figtree', '"Segoe UI"', 'sans-serif'],
+        'display': ['Figtree', '"Segoe UI"', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out forwards',
@@ -102,8 +110,8 @@ export default {
         }
       },
       boxShadow: {
-        'glow': '0 0 40px -10px rgba(0, 86, 210, 0.3)',
-        'glow-lg': '0 0 60px -15px rgba(0, 86, 210, 0.4)',
+        'glow': '0 0 40px -10px rgba(22, 25, 27, 0.2)',
+        'glow-lg': '0 0 60px -15px rgba(22, 25, 27, 0.25)',
         'inner-glow': 'inset 0 2px 20px 0 rgba(255, 255, 255, 0.05)',
       },
       backgroundImage: {

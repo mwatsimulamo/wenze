@@ -583,7 +583,7 @@ const ProductDetail = () => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
           </svg>
-          <p className="text-gray-500">Chargement...</p>
+          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
         </div>
       </div>
     );
@@ -592,7 +592,7 @@ const ProductDetail = () => {
   if (!product) {
     return (
       <div className="text-center py-16">
-        <h2 className="text-xl font-bold text-dark mb-2">Produit introuvable</h2>
+        <h2 className="text-xl font-bold text-dark mb-2 dark:text-white">Produit introuvable</h2>
         <Link to="/products" className="text-primary hover:underline">
           Retour au marché
         </Link>
@@ -605,7 +605,7 @@ const ProductDetail = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
-      <p className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 font-semibold text-amber-900">
+      <p className="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 font-semibold text-amber-900 dark:bg-amber-900/30 dark:text-amber-300">
         Démonstration en développement. Les ADA de test ne valent rien : ne remettez jamais un vrai produit contre ce paiement.
       </p>
       {/* Back Button - Compact */}
@@ -977,7 +977,7 @@ const ProductDetail = () => {
                         {/* Logos des réseaux Mobile Money */}
                         <div className="flex items-center gap-1.5">
                           {/* M-Pesa Logo */}
-                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200">
+                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                             <img 
                               src="/mobile-money/mpesa.png" 
                               alt="M-Pesa"
@@ -988,7 +988,7 @@ const ProductDetail = () => {
                             />
                           </div>
                           {/* Airtel Logo */}
-                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200">
+                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                             <img 
                               src="/mobile-money/airtel.png" 
                               alt="Airtel"
@@ -999,7 +999,7 @@ const ProductDetail = () => {
                             />
                           </div>
                           {/* Orange Logo */}
-                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200">
+                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                             <img 
                               src="/mobile-money/orange.png" 
                               alt="Orange"
@@ -1010,7 +1010,7 @@ const ProductDetail = () => {
                             />
                           </div>
                           {/* Africell Logo */}
-                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200">
+                          <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center p-1 shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
                             <img 
                               src="/mobile-money/africell.png" 
                               alt="Africell"
@@ -1067,14 +1067,14 @@ const ProductDetail = () => {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm"
           onClick={(e) => e.target === e.currentTarget && setShowContactModal(false)}
         >
-          <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm overflow-hidden shadow-2xl animate-slide-up sm:animate-scale-in mx-auto">
+          <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full sm:max-w-sm overflow-hidden shadow-2xl animate-slide-up sm:animate-scale-in mx-auto dark:bg-gray-800">
             {/* Drag indicator (mobile) */}
             <div className="sm:hidden flex justify-center pt-3 pb-1">
               <div className="w-10 h-1 bg-gray-300 rounded-full" />
             </div>
 
             {/* Compact Header */}
-            <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-gray-100">
+            <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-gray-100 dark:border-gray-700">
               <div className="flex items-center gap-3">
                 {product.profiles?.avatar_url ? (
                   <img 
@@ -1088,25 +1088,25 @@ const ProductDetail = () => {
                   </div>
                 )}
                 <div>
-                  <p className="font-semibold text-dark text-sm">{product.profiles?.full_name || 'Vendeur'}</p>
+                  <p className="font-semibold text-dark text-sm dark:text-white">{product.profiles?.full_name || 'Vendeur'}</p>
                   <p className="text-xs text-gray-400">Prestataire</p>
                 </div>
               </div>
               <button 
                 onClick={() => setShowContactModal(false)}
-                className="p-2 hover:bg-gray-100 rounded-full transition"
+                className="p-2 hover:bg-gray-100 rounded-full transition dark:hover:bg-gray-700"
               >
                 <X className="w-5 h-5 text-gray-400" />
               </button>
             </div>
 
             {/* Service Quick Info */}
-            <div className="px-5 py-3 bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-100">
-              <p className="text-xs text-gray-500 mb-0.5">Service</p>
-              <p className="font-medium text-dark text-sm line-clamp-1">{product.title}</p>
-              <p className="text-green-600 font-bold text-lg">
+            <div className="px-5 py-3 bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-100 dark:from-green-900/30 dark:to-emerald-900/30 dark:border-green-800">
+              <p className="text-xs text-gray-500 mb-0.5 dark:text-gray-400">Service</p>
+              <p className="font-medium text-dark text-sm line-clamp-1 dark:text-white">{product.title}</p>
+              <p className="text-green-600 font-bold text-lg dark:text-green-300">
                 {formatFC(getPriceInFC(product))} FC
-                <span className="text-xs font-normal text-gray-500 ml-1">
+                <span className="text-xs font-normal text-gray-500 ml-1 dark:text-gray-400">
                   (≈ {formatADA(getCurrentPriceInADA(product))} ADA)
                 </span>
               </p>
@@ -1114,7 +1114,7 @@ const ProductDetail = () => {
 
             {/* Contact Buttons */}
             <div className="p-5 space-y-3">
-              <p className="text-xs text-gray-500 text-center mb-3">
+              <p className="text-xs text-gray-500 text-center mb-3 dark:text-gray-400">
                 Choisissez votre moyen de contact préféré
               </p>
 
@@ -1169,14 +1169,14 @@ const ProductDetail = () => {
               <Link
                 to={`/seller/${product.seller_id}`}
                 onClick={() => setShowContactModal(false)}
-                className="flex items-center justify-center gap-2 w-full py-3 bg-gray-100 hover:bg-gray-200 rounded-xl transition text-gray-600 font-medium text-sm"
+                className="flex items-center justify-center gap-2 w-full py-3 bg-gray-100 hover:bg-gray-200 rounded-xl transition text-gray-600 font-medium text-sm dark:bg-gray-700 dark:hover:bg-gray-700 dark:text-gray-300"
               >
                 <Star className="w-4 h-4" />
                 Voir le profil du vendeur
               </Link>
 
               {/* Warning */}
-              <p className="text-[10px] text-center text-amber-600 bg-amber-50 py-2 px-3 rounded-lg flex items-center justify-center gap-1">
+              <p className="text-[10px] text-center text-amber-600 bg-amber-50 py-2 px-3 rounded-lg flex items-center justify-center gap-1 dark:text-amber-300 dark:bg-amber-900/30">
                 <AlertTriangle className="w-3 h-3" />
                 Service sans protection escrow - Vérifiez la fiabilité du prestataire
               </p>
@@ -1402,16 +1402,16 @@ const ProductDetail = () => {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={(e) => e.target === e.currentTarget && !deleting && setShowDeleteModal(false)}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-scale-in">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-scale-in dark:bg-gray-800">
             {/* Header */}
-            <div className="px-6 pt-6 pb-4 border-b border-gray-100">
+            <div className="px-6 pt-6 pb-4 border-b border-gray-100 dark:border-gray-700">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
-                  <Trash2 className="w-6 h-6 text-red-600" />
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0 dark:bg-red-900/30">
+                  <Trash2 className="w-6 h-6 text-red-600 dark:text-red-300" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-dark">Supprimer le produit</h3>
-                  <p className="text-sm text-gray-500 mt-1">Action irréversible</p>
+                  <h3 className="text-xl font-bold text-dark dark:text-white">Supprimer le produit</h3>
+                  <p className="text-sm text-gray-500 mt-1 dark:text-gray-400">Action irréversible</p>
                 </div>
               </div>
             </div>
@@ -1419,18 +1419,18 @@ const ProductDetail = () => {
             {/* Content */}
             <div className="px-6 py-6">
               <div className="mb-4">
-                <p className="text-gray-700 leading-relaxed">
+                <p className="text-gray-700 leading-relaxed dark:text-gray-200">
                   Êtes-vous sûr de vouloir supprimer ce produit ?
                 </p>
-                <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl">
-                  <p className="font-semibold text-amber-800 text-sm mb-1">{product.title}</p>
-                  <p className="text-amber-700 text-xs">
+                <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl dark:bg-amber-900/30 dark:border-amber-800">
+                  <p className="font-semibold text-amber-800 text-sm mb-1 dark:text-amber-300">{product.title}</p>
+                  <p className="text-amber-700 text-xs dark:text-amber-300">
                     Cette action supprimera définitivement le produit et toutes les données associées.
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+              <div className="flex items-center gap-3 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg dark:text-gray-400 dark:bg-gray-900">
                 <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
                 <span>
                   Les commandes en cours, messages et avis liés à ce produit seront également supprimés.
@@ -1443,7 +1443,7 @@ const ProductDetail = () => {
               <button
                 onClick={() => setShowDeleteModal(false)}
                 disabled={deleting}
-                className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:hover:bg-gray-700 dark:text-gray-200"
               >
                 Annuler
               </button>
@@ -1494,7 +1494,7 @@ const ProductDetail = () => {
                   <p className="text-[10px] text-green-400">Coming Soon</p>
                 </div>
               </div>
-              <button onClick={() => setShowMobileMoneyModal(false)} className="p-1.5 hover:bg-white/10 rounded-lg transition text-gray-500 hover:text-white">
+              <button onClick={() => setShowMobileMoneyModal(false)} className="p-1.5 hover:bg-white/10 rounded-lg transition text-gray-500 hover:text-white dark:text-gray-400">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1505,7 +1505,7 @@ const ProductDetail = () => {
               <div className="grid grid-cols-2 gap-3">
                 {/* M-Pesa */}
                 <div className="relative p-3 rounded-xl flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-green-500/50 hover:shadow-lg hover:shadow-green-500/10 transition-all duration-200 cursor-not-allowed">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5 dark:bg-gray-800">
                     <img 
                       src="/mobile-money/mpesa.png" 
                       alt="M-Pesa"
@@ -1523,7 +1523,7 @@ const ProductDetail = () => {
 
                 {/* Airtel */}
                 <div className="relative p-3 rounded-xl flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-red-500/50 hover:shadow-lg hover:shadow-red-500/10 transition-all duration-200 cursor-not-allowed">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5 dark:bg-gray-800">
                     <img 
                       src="/mobile-money/airtel.png" 
                       alt="Airtel"
@@ -1541,7 +1541,7 @@ const ProductDetail = () => {
 
                 {/* Orange */}
                 <div className="relative p-3 rounded-xl flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-orange-500/50 hover:shadow-lg hover:shadow-orange-500/10 transition-all duration-200 cursor-not-allowed">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5 dark:bg-gray-800">
                     <img 
                       src="/mobile-money/orange.png" 
                       alt="Orange"
@@ -1559,7 +1559,7 @@ const ProductDetail = () => {
 
                 {/* Africell */}
                 <div className="relative p-3 rounded-xl flex flex-col items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-blue-500/50 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-200 cursor-not-allowed">
-                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden bg-white p-1.5 dark:bg-gray-800">
                     <img 
                       src="/mobile-money/africell.png" 
                       alt="Africell"

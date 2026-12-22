@@ -317,7 +317,7 @@ const EditProduct = () => {
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
           </svg>
-          <p className="text-gray-500">Chargement du produit...</p>
+          <p className="text-gray-500 dark:text-gray-400">Chargement du produit...</p>
         </div>
       </div>
     );
@@ -329,28 +329,28 @@ const EditProduct = () => {
       <div className="flex items-center gap-3 sm:gap-4 mb-6 sm:mb-8">
         <Link 
           to={`/products/${id}`} 
-          className="p-2 hover:bg-gray-100 active:bg-gray-200 rounded-xl transition"
+          className="p-2 hover:bg-gray-100 active:bg-gray-200 rounded-xl transition dark:hover:bg-gray-700"
         >
-          <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-gray-600" />
+          <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-gray-600 dark:text-gray-300" />
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-dark">Modifier le produit</h1>
-          <p className="text-gray-500 mt-0.5 sm:mt-1 text-sm sm:text-base">Mettez à jour les informations</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-dark dark:text-white">Modifier le produit</h1>
+          <p className="text-gray-500 mt-0.5 sm:mt-1 text-sm sm:text-base dark:text-gray-400">Mettez à jour les informations</p>
         </div>
       </div>
       
       <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {/* Image Upload Section */}
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-6 border-b border-gray-100">
-            <h2 className="font-semibold text-dark flex items-center gap-2 text-sm sm:text-base">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden dark:bg-gray-800 dark:border-gray-700">
+          <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700">
+            <h2 className="font-semibold text-dark flex items-center gap-2 text-sm sm:text-base dark:text-white">
               <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               Photo du produit
             </h2>
           </div>
           
           <div className="p-4 sm:p-6">
-            <div className="relative border-2 border-dashed border-gray-200 rounded-xl sm:rounded-2xl p-6 sm:p-8 bg-gray-50 hover:bg-gray-100 hover:border-primary/50 transition-all cursor-pointer group active:bg-gray-200">
+            <div className="relative border-2 border-dashed border-gray-200 rounded-xl sm:rounded-2xl p-6 sm:p-8 bg-gray-50 hover:bg-gray-100 hover:border-primary/50 transition-all cursor-pointer group active:bg-gray-200 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-700">
               <input 
                 type="file" 
                 accept="image/*" 
@@ -370,7 +370,7 @@ const EditProduct = () => {
                   <div className="w-14 h-14 sm:w-16 sm:h-16 bg-primary/10 rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:bg-primary/20 transition">
                     <Upload className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
                   </div>
-                  <p className="font-semibold text-dark mb-1 text-sm sm:text-base">Cliquez pour ajouter une photo</p>
+                  <p className="font-semibold text-dark mb-1 text-sm sm:text-base dark:text-white">Cliquez pour ajouter une photo</p>
                   <p className="text-xs sm:text-sm text-gray-400">PNG, JPG jusqu'à 10MB</p>
                 </div>
               )}
@@ -379,9 +379,9 @@ const EditProduct = () => {
         </div>
 
         {/* Product Details */}
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-6 border-b border-gray-100">
-            <h2 className="font-semibold text-dark flex items-center gap-2 text-sm sm:text-base">
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 shadow-sm overflow-hidden dark:bg-gray-800 dark:border-gray-700">
+          <div className="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700">
+            <h2 className="font-semibold text-dark flex items-center gap-2 text-sm sm:text-base dark:text-white">
               <Package className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               Détails du produit
             </h2>
@@ -389,7 +389,7 @@ const EditProduct = () => {
           
           <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
             <div>
-              <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+              <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                 <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                 Titre
               </label>
@@ -397,7 +397,7 @@ const EditProduct = () => {
                 type="text" 
                 name="title" 
                 required
-                className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base"
+                className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                 value={formData.title}
                 onChange={handleChange}
                 placeholder="Ex: iPhone 13 Pro Max 256GB"
@@ -405,7 +405,7 @@ const EditProduct = () => {
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+              <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                 <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                 Description
               </label>
@@ -413,7 +413,7 @@ const EditProduct = () => {
                 name="description" 
                 required
                 rows={4}
-                className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none resize-none text-sm sm:text-base"
+                className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none resize-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                 value={formData.description}
                 onChange={handleChange}
                 placeholder="Décrivez votre produit en détail..."
@@ -422,7 +422,7 @@ const EditProduct = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                   <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                   Prix (Francs Congolais)
                 </label>
@@ -433,7 +433,7 @@ const EditProduct = () => {
                     required
                     min="0"
                     step="100"
-                    className="w-full px-3 sm:px-4 py-3 sm:py-3.5 pr-16 sm:pr-20 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base"
+                    className="w-full px-3 sm:px-4 py-3 sm:py-3.5 pr-16 sm:pr-20 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                     value={formData.price_fc}
                     onChange={handleChange}
                     placeholder="0"
@@ -446,17 +446,17 @@ const EditProduct = () => {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-primary" />
-                        <span className="text-xs text-gray-600">Équivalent en ADA:</span>
+                        <span className="text-xs text-gray-600 dark:text-gray-300">Équivalent en ADA:</span>
                       </div>
                       <span className="text-sm font-bold text-primary">
                         {formatADA(priceInADA)} ADA
                       </span>
                     </div>
                     <div className="mt-1 flex items-center justify-between">
-                      <span className="text-[10px] text-gray-500">
+                      <span className="text-[10px] text-gray-500 dark:text-gray-400">
                         Taux: 1 ADA = {getExchangeRate().toLocaleString('fr-FR')} FC
                       </span>
-                      <span className="text-[10px] text-green-600 font-medium flex items-center gap-1">
+                      <span className="text-[10px] text-green-600 font-medium flex items-center gap-1 dark:text-green-300">
                         <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
                         Temps réel
                       </span>
@@ -465,11 +465,11 @@ const EditProduct = () => {
                 )}
               </div>
               <div>
-                <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 block">Catégorie</label>
+                <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 block dark:text-gray-200">Catégorie</label>
                 <select 
                   name="category" 
                   required
-                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none"
+                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none dark:bg-gray-900 dark:border-gray-700"
                   value={formData.category}
                   onChange={handleChange}
                 >
@@ -489,14 +489,14 @@ const EditProduct = () => {
             {/* Condition (nouveau/occasion) - seulement pour les produits (pas les services) */}
             {formData.category !== 'service' && (
               <div>
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                   <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                   État du produit
                 </label>
                 <select 
                   name="condition" 
                   required
-                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none"
+                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none dark:bg-gray-900 dark:border-gray-700"
                   value={formData.condition}
                   onChange={handleChange}
                 >
@@ -511,14 +511,14 @@ const EditProduct = () => {
               <div className="space-y-4">
                 {/* Type de produit Mode */}
                 <div>
-                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                     <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                     Type de produit
                   </label>
                   <select 
                     name="fashion_type" 
                     required
-                    className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none"
+                    className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base appearance-none dark:bg-gray-900 dark:border-gray-700"
                     value={formData.fashion_type}
                     onChange={handleChange}
                   >
@@ -531,7 +531,7 @@ const EditProduct = () => {
                 {/* Taille - Affiché uniquement pour Habit */}
                 {formData.fashion_type === 'habit' && (
                   <div>
-                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                       <Ruler className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                       Taille
                     </label>
@@ -539,7 +539,7 @@ const EditProduct = () => {
                       type="text" 
                       name="size" 
                       required
-                      className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base"
+                      className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                       value={formData.size}
                       onChange={handleChange}
                       placeholder="Ex: M, L, XL, 42, etc."
@@ -550,7 +550,7 @@ const EditProduct = () => {
                 {/* Numéro - Affiché uniquement pour Soulier */}
                 {formData.fashion_type === 'soulier' && (
                   <div>
-                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                    <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                       <Footprints className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                       Numéro
                     </label>
@@ -558,7 +558,7 @@ const EditProduct = () => {
                       type="text" 
                       name="shoe_number" 
                       required
-                      className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base"
+                      className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                       value={formData.shoe_number}
                       onChange={handleChange}
                       placeholder="Ex: 40, 42, 44, etc."
@@ -571,7 +571,7 @@ const EditProduct = () => {
             {/* Catégorie personnalisée - Affiché uniquement pour Autres */}
             {formData.category === 'other' && (
               <div>
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
                   <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
                   Nom de votre catégorie
                 </label>
@@ -579,7 +579,7 @@ const EditProduct = () => {
                   type="text" 
                   name="custom_category" 
                   required
-                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base"
+                  className="w-full px-3 sm:px-4 py-3 sm:py-3.5 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
                   value={formData.custom_category}
                   onChange={handleChange}
                   placeholder="Ex: Livres, Jouets, Sport..."
@@ -588,24 +588,24 @@ const EditProduct = () => {
             )}
 
             {/* Champs de contact - Affichés pour catégories sans escrow */}
-              <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl space-y-4">
-                <div className="flex items-start gap-2 text-green-700 mb-2">
+              <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-xl space-y-4 dark:bg-green-900/30 dark:border-green-800">
+                <div className="flex items-start gap-2 text-green-700 mb-2 dark:text-green-300">
                   <Phone className="w-4 h-4 mt-0.5" />
                   <div>
                     <p className="font-semibold text-sm">Informations de contact</p>
-                    <p className="text-xs text-green-600">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif, mais WhatsApp aide les acheteurs à vous écrire. Ces informations seront visibles par tous.'}</p>
+                    <p className="text-xs text-green-600 dark:text-green-300">{NO_ESCROW_CATEGORIES.includes(formData.category) ? 'Au moins un moyen de contact est obligatoire' : 'Facultatif, mais WhatsApp aide les acheteurs à vous écrire. Ces informations seront visibles par tous.'}</p>
                   </div>
                 </div>
 
                 <div>
-                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-200">
                     <Phone className="w-3.5 h-3.5 text-green-500" />
                     Numéro WhatsApp
                   </label>
                   <input 
                     type="tel" 
                     name="contact_whatsapp" 
-                    className="w-full px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition outline-none text-sm sm:text-base"
+                    className="w-full px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition outline-none text-sm sm:text-base dark:bg-gray-800 dark:border-gray-700"
                     value={formData.contact_whatsapp}
                     onChange={handleChange}
                     placeholder="+243 XXX XXX XXX"
@@ -613,21 +613,21 @@ const EditProduct = () => {
                 </div>
 
                 <div>
-                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+                  <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 dark:text-gray-200">
                     <Mail className="w-3.5 h-3.5 text-blue-500" />
                     Adresse Email
                   </label>
                   <input 
                     type="email" 
                     name="contact_email" 
-                    className="w-full px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition outline-none text-sm sm:text-base"
+                    className="w-full px-3 sm:px-4 py-3 bg-white border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition outline-none text-sm sm:text-base dark:bg-gray-800 dark:border-gray-700"
                     value={formData.contact_email}
                     onChange={handleChange}
                     placeholder="votre@email.com"
                   />
                 </div>
 
-                {NO_ESCROW_CATEGORIES.includes(formData.category) && (<p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg flex items-center gap-1.5">
+                {NO_ESCROW_CATEGORIES.includes(formData.category) && (<p className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg flex items-center gap-1.5 dark:text-amber-300 dark:bg-amber-900/30">
                   <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span>Cette catégorie n'utilise pas l'escrow. Les acheteurs vous contacteront directement.</span>
                 </p>)}

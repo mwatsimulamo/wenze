@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import HeroPhone, { Volcano } from '../components/uhakika/HeroPhone';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import CategoryTiles from '../components/uhakika/CategoryTiles';
+import MarketStall, { Volcano } from '../components/uhakika/MarketStall';
+import SearchBox from '../components/uhakika/SearchBox';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
 import { fetchListings, Listing } from '../utils/listings';
-
-// Catégories mises en avant pour montrer comment vérifier un produit.
-const FEATURED = CATEGORIES.filter(({ id }) => ['telephones', 'ordinateurs', 'electromenager', 'mode'].includes(id));
+import { getRecentlyViewed } from '../utils/recentlyViewed';
 
 const STEPS = [
   { title: 'Choisissez', text: 'Comparez les photos, l’état et le prix. Les vendeurs publient gratuitement.' },
@@ -25,10 +25,9 @@ const QUESTIONS = [
 ];
 
 const Home = () => {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
   const [listings, setListings] = useState<Listing[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [guide, setGuide] = useState(CATEGORIES[0]);
 
   useEffect(() => {
     document.title = 'Uhakika, acheter et vendre à Goma';
@@ -41,58 +40,51 @@ const Home = () => {
       });
   }, []);
 
-  const handleSearch = (event: React.FormEvent) => {
-    event.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/annonces?q=${encodeURIComponent(q)}` : '/annonces');
-  };
+  const recent = getRecentlyViewed()
+    .map((id) => listings?.find((listing) => listing.id === id))
+    .filter((listing): listing is Listing => Boolean(listing))
+    .slice(0, 4);
 
   return (
     <>
-      <section className="relative -mt-px overflow-hidden bg-basalte px-5 pt-6 text-white lg:px-16">
-        <Volcano />
-        <div className={`${WRAP} relative flex flex-wrap items-center gap-x-14 gap-y-8`}>
-          <div className="min-w-0 flex-[1_1_320px] pb-6">
+      <section className="relative -mt-px bg-basalte px-5 pb-10 pt-6 text-white lg:px-16 lg:pb-14">
+        <div className="absolute inset-0 overflow-hidden"><Volcano /></div>
+        <div className={`${WRAP} relative flex flex-wrap items-center gap-x-14 gap-y-10`}>
+          <div className="relative z-10 min-w-0 flex-[1_1_320px]">
             <h1 className={`${TITLE} text-[clamp(42px,5.4vw,72px)] leading-none`}>
               <span className="whitespace-nowrap">Voyez-le,</span>{' '}
               <span className="whitespace-nowrap">vérifiez-le,</span>{' '}
               <span className="whitespace-nowrap">puis payez.</span>
             </h1>
-            <p className="mt-6 max-w-[34ch] text-xl text-[#dfe5e6]">
-              Achetez et vendez à Goma. Rencontrez le vendeur, vérifiez le produit, puis payez en cash ou par mobile money.
+            <p className="mt-6 max-w-[36ch] text-xl text-[#dfe5e6]">
+              Le marché de Goma, pour tous les produits. Rencontrez le vendeur, vérifiez, puis payez en cash ou par mobile money.
             </p>
-            <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-[520px] flex-wrap gap-2.5">
-              <label htmlFor="recherche" className="w-full font-medium">Que cherchez-vous ?</label>
-              <input
-                id="recherche"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Téléphone, chaussures…"
-                className="min-h-[52px] min-w-0 flex-[1_1_180px] rounded-xl bg-white px-4 text-basalte placeholder:text-gris focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-kivu"
-              />
-              <button type="submit" className={`${BUTTON_LIGHT} !bg-kivu hover:!bg-white`}>Chercher</button>
-            </form>
-            <p lang="sw" className="mt-6 text-lg text-[#b9c6ca]">Ona. Hakikisha. Kisha lipa.</p>
+            <SearchBox listings={listings ?? []} />
+            <p lang="sw" className="mt-5 text-lg text-[#b9c6ca]">Ona. Hakikisha. Kisha lipa.</p>
           </div>
-          <div className="min-w-0 flex-[1_1_320px]"><HeroPhone /></div>
+          <div className="min-w-0 flex-[1_1_320px]"><MarketStall /></div>
         </div>
       </section>
 
-      <section className="px-5 pt-14 lg:px-16">
+      <section className="px-5 pt-14 lg:px-16 lg:pt-16">
         <nav aria-label="Catégories" className={WRAP}>
-          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {CATEGORIES.map(({ id, name, icon: Icon }) => (
-              <li key={id}>
-                <Link to={`/annonces?categorie=${id}`} className="flex h-full min-h-[60px] items-center gap-2 rounded-xl bg-brume px-3 py-3 text-[15px] font-semibold leading-tight hover:bg-kivu sm:gap-3 sm:px-4 sm:text-[17px]">
-                  <Icon className="h-6 w-6 flex-none" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="min-w-0">{name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 className={`${H2} mb-8`}>Que voulez-vous acheter ?</h2>
+          {listings === null && !failed ? (
+            <div className="h-60 rounded-2xl bg-brume motion-safe:animate-pulse" />
+          ) : (
+            <CategoryTiles listings={listings ?? []} />
+          )}
         </nav>
       </section>
+
+      {recent.length > 0 && (
+        <section className="px-5 pt-16 lg:px-16">
+          <div className={WRAP}>
+            <h2 className={H2}>Vus récemment</h2>
+            <div className={`${GRID} mt-8`}>{recent.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>
+          </div>
+        </section>
+      )}
 
       <section className={SECTION}>
         <div className={WRAP}>
@@ -133,21 +125,31 @@ const Home = () => {
 
       <section id="controle" className={SECTION}>
         <div className={WRAP}>
-          <h2 className={H2}>Que vérifier avant de payer ?</h2>
+          <h2 className={H2}>Comment vérifier ?</h2>
           <p className="mt-5 max-w-[56ch] text-[19px] text-gris">
-            Chaque annonce a sa liste à cocher devant le vendeur. S’il refuse un contrôle, ne payez pas.
+            Choisissez un type de produit. Chaque annonce a aussi sa liste à cocher devant le vendeur.
           </p>
-          <div className="mt-9 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURED.map(({ id, name, icon: Icon, checks }) => (
-              <div key={id}>
-                <Icon className="h-8 w-8" strokeWidth={1.5} aria-hidden="true" />
-                <h3 className={`${TITLE} mt-3 text-[23px] leading-tight`}>{name}</h3>
-                <ul className="mt-3 border-t border-[#cdd3d1]">
-                  {checks.map(({ title }) => <li key={title} className="border-b border-[#cdd3d1] py-2.5">{title}</li>)}
-                </ul>
-              </div>
+          <div role="group" aria-label="Type de produit" className="mt-7 flex flex-wrap gap-2.5">
+            {CATEGORIES.map((category) => (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={category.id === guide.id}
+                onClick={() => setGuide(category)}
+                className={`min-h-[44px] rounded-xl px-4 text-base font-medium focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-basalte ${category.id === guide.id ? 'bg-basalte text-white' : 'bg-brume hover:bg-kivu'}`}
+              >
+                {category.name}
+              </button>
             ))}
           </div>
+          <ul aria-live="polite" className="mt-8 grid gap-x-12 border-t border-[#cdd3d1] sm:grid-cols-2">
+            {guide.checks.map(({ title, how }) => (
+              <li key={title} className="border-b border-[#cdd3d1] py-4">
+                <strong className="font-semibold">{title}</strong>
+                <p className="text-gris">{how}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

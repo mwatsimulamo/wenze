@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES, categoryOf } from '../utils/categories';
-import { fetchListings, Listing, listingPriceFC, matchesSearch } from '../utils/listings';
+import { fetchListings, Listing, listingPriceFC } from '../utils/listings';
+import { closestListings, parseQuery, searchListings } from '../utils/search';
+import { formatFC } from '../utils/currencyConverter';
 
 const FIELD = 'mt-1.5 min-h-[52px] w-full rounded-xl border-2 border-[#7a868b] bg-white px-4 placeholder:text-gris focus:border-basalte focus:outline-none';
 
@@ -36,15 +38,16 @@ const Listings = () => {
   };
 
   const results = useMemo(() => {
-    const found = (listings ?? []).filter((item) =>
-      matchesSearch(item, query)
-      && (!category || categoryOf(item).id === category.id)
+    const found = searchListings(listings ?? [], query).filter((item) =>
+      (!category || categoryOf(item).id === category.id)
       && (!condition || item.condition === condition));
     if (sort === 'prix') found.sort((a, b) => listingPriceFC(a) - listingPriceFC(b));
     if (sort === 'prix-haut') found.sort((a, b) => listingPriceFC(b) - listingPriceFC(a));
     return found;
   }, [listings, query, category, condition, sort]);
 
+  const { min, max } = parseQuery(query);
+  const closest = results.length === 0 && query ? closestListings(listings ?? [], query) : [];
   const filtered = Boolean(query || category || condition);
 
   return (
@@ -88,15 +91,16 @@ const Listings = () => {
           <p className="mt-8 text-gris">Chargement des annonces…</p>
         ) : results.length > 0 ? (
           <>
-            <p aria-live="polite" className="mt-6 text-gris">{results.length > 1 ? `${results.length} annonces` : '1 annonce'}</p>
+            <p aria-live="polite" className="mt-6 text-gris">{results.length > 1 ? `${results.length} annonces` : '1 annonce'}{min && ` à plus de ${formatFC(min)} FC`}{max && ` à moins de ${formatFC(max)} FC`}</p>
             <div className={`${GRID} mt-5`}>
               {results.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
             </div>
           </>
         ) : (
+          <>
           <div className="mt-8 rounded-2xl bg-kivu p-7">
             <h2 className={`${TITLE} break-words text-[28px] leading-tight`}>
-              {query ? `Aucune annonce pour « ${query} »` : 'Pas encore d’annonce ici'}
+              {query ? `Aucune annonce pour « ${query} »` : 'Pas encore d’annonce ici'}
             </h2>
             <p className="mt-2">
               {filtered ? 'Essayez un autre mot, ou regardez toutes les annonces.' : 'Soyez la première personne à publier. C’est gratuit.'}
@@ -107,6 +111,13 @@ const Listings = () => {
               <Link to="/products/new" className={`${BUTTON_DARK} mt-5`}>Publier une annonce</Link>
             )}
           </div>
+          {closest.length > 0 && (
+            <>
+              <h2 className={`${TITLE} mt-12 text-[30px] leading-tight`}>Cela s’en approche</h2>
+              <div className={`${GRID} mt-6`}>{closest.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div>
+            </>
+          )}
+          </>
         )}
       </div>
     </section>

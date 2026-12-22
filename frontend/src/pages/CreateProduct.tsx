@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { convertFCToADA, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
+import { categoryOf, suggestStoredCategory } from '../utils/categories';
 import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Shirt, Footprints, TrendingUp, AlertTriangle, CheckCircle, X, Minus, Plus } from 'lucide-react';
 
 const CreateProduct = () => {
@@ -16,6 +17,7 @@ const CreateProduct = () => {
   
   const NO_ESCROW_CATEGORIES = ['service', 'real_estate', 'auto'];
   
+  const [categoryChosen, setCategoryChosen] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -45,21 +47,24 @@ const CreateProduct = () => {
     return 0;
   }, [formData.price_fc, formData.price_type, formData.price_min, formData.price_max]);
 
+  const withCategory = (data: typeof formData, category: string): typeof formData => ({
+    ...data,
+    category,
+    ...(category !== 'fashion' && { fashion_type: '', size: '', shoe_number: '' }),
+    ...(category !== 'other' && { custom_category: '' }),
+  });
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
     // Réinitialiser les champs selon les changements
     if (name === 'category') {
-      const newData: any = { ...formData, [name]: value };
-      if (value !== 'fashion') {
-        newData.fashion_type = '';
-        newData.size = '';
-        newData.shoe_number = '';
-      }
-      if (value !== 'other') {
-        newData.custom_category = '';
-      }
-      setFormData(newData);
+      setCategoryChosen(true);
+      setFormData(withCategory(formData, value));
+    } else if (name === 'title') {
+      // Tant que la personne n'a pas choisi la catégorie, le titre la propose.
+      const suggestion = categoryChosen ? null : suggestStoredCategory(value);
+      setFormData({ ...(suggestion ? withCategory(formData, suggestion) : formData), title: value });
     } else if (name === 'fashion_type') {
       const newData: any = { ...formData, [name]: value };
       // Réinitialiser taille et numéro selon le type
@@ -435,6 +440,11 @@ const CreateProduct = () => {
                   'Ex: Entrez le titre de votre annonce...'
                 }
               />
+              {!categoryChosen && suggestStoredCategory(formData.title) && (
+                <p aria-live="polite" className="mt-1.5 text-sm text-gray-600 dark:text-gray-300">
+                  Catégorie choisie d'après le titre : <strong>{categoryOf({ category: formData.category, title: formData.title }).name}</strong>. Vous pouvez la changer.
+                </p>
+              )}
             </div>
 
             {/* Description - Compact */}

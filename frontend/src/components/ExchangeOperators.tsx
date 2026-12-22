@@ -95,7 +95,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
       <>
         <button
           onClick={() => setIsOpen(true)}
-          className="group aspect-square sm:aspect-auto flex flex-col items-center justify-center sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5 bg-gradient-to-br from-amber-400 to-orange-500 rounded-3xl text-white shadow-lg shadow-orange-500/10 hover:shadow-xl hover:shadow-orange-500/20 transition-all active:scale-[0.97] sm:hover:-translate-y-1 w-full"
+          className="group aspect-square sm:aspect-auto flex flex-col items-center justify-center sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5 bg-gradient-to-br from-primary-600 to-primary-600 rounded-3xl text-white shadow-lg hover:shadow-xl transition-all active:scale-[0.97] sm:hover:-translate-y-1 w-full"
         >
           <div className="w-14 h-14 sm:w-12 sm:h-12 bg-white/20 backdrop-blur rounded-2xl sm:rounded-xl flex items-center justify-center">
             <ArrowLeftRight className="w-7 h-7 sm:w-6 sm:h-6" />
@@ -115,7 +115,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
               {/* Header */}
-              <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-6 text-white">
+              <div className="bg-gradient-to-r from-primary-600 to-primary-600 p-6 text-white">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold">
@@ -169,7 +169,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
                       {operator.website && (
                         <button
                           onClick={() => handleWebsite(operator.website!)}
-                          className="flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition text-sm font-medium"
+                          className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition text-sm font-medium"
                         >
                           <ExternalLink className="w-4 h-4" />
                           {language === 'fr' ? 'Ouvrir le site' : 'Fungua tovuti'}
@@ -219,7 +219,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition shadow-sm bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white"
+        className="flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium transition shadow-sm bg-white/10 hover:bg-white/20 text-white"
         title={language === 'fr' ? 'Échanger ADA ↔ FC' : 'Badilisha ADA ↔ FC'}
       >
         <ArrowLeftRight size={16} />
@@ -236,7 +236,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
           />
           <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50">
             {/* Header */}
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-4 text-white">
+            <div className="bg-gradient-to-r from-primary-600 to-primary-600 p-4 text-white">
               <h3 className="font-bold text-lg">
                 {language === 'fr' ? 'Opérateurs d\'Échange' : 'Waendeshaji wa Ubadilishaji'}
               </h3>
@@ -281,7 +281,7 @@ const ExchangeOperators: React.FC<ExchangeOperatorsProps> = ({
                           handleWebsite(operator.website!);
                           setIsOpen(false);
                         }}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition text-xs font-medium"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition text-xs font-medium"
                       >
                         <ExternalLink className="w-3 h-3" />
                         {language === 'fr' ? 'Site' : 'Tovuti'}

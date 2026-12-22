@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { categoryOf } from './categories';
 import { convertADAToFC, convertFCToADA, formatFC } from './currencyConverter';
 
 export interface Listing {
@@ -32,15 +33,6 @@ const COLUMNS =
  */
 export const isDemo = (item: { title?: string | null }): boolean =>
   /^\s*d[ée]mo(nstration)?(?!\p{L})/iu.test(item.title ?? '');
-
-const normalize = (text: string) =>
-  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-export const matchesSearch = (listing: Listing, query: string): boolean => {
-  const text = normalize(`${listing.title} ${listing.description ?? ''}`);
-  const compact = text.replace(/\s/g, '');
-  return normalize(query).split(/\s+/).filter(Boolean).every((word) => text.includes(word) || compact.includes(word));
-};
 
 const fetchAvailable = async (): Promise<Listing[]> => {
   const { data, error } = await supabase
@@ -108,4 +100,16 @@ export const sendOffer = async (listing: Listing, buyerId: string, priceFC: numb
   }]);
   if (messageError) console.error('Message non envoyé :', messageError);
   return data.id;
+};
+
+/** Autres annonces à montrer : même catégorie d'abord, puis prix le plus proche. */
+export const similarListings = (listing: Listing, all: Listing[], count = 4): Listing[] => {
+  const category = categoryOf(listing).id;
+  const price = listingPriceFC(listing);
+  const distance = (item: Listing) => Math.abs(Math.log((listingPriceFC(item) + 1) / (price + 1)));
+  return all
+    .filter((item) => item.id !== listing.id && item.title.trim().length >= 4)
+    .sort((a, b) =>
+      Number(categoryOf(b).id === category) - Number(categoryOf(a).id === category) || distance(a) - distance(b))
+    .slice(0, count);
 };
