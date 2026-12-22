@@ -2,12 +2,15 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
+import PublicLayout from './components/uhakika/PublicLayout';
 import { ToastProvider } from './components/Toast';
 import { ExchangeRateProvider } from './context/ExchangeRateContext';
 import { BlockchainProvider } from './context/BlockchainContext';
 
 // Lazy load pages for better performance
 const Home = lazy(() => import('./pages/Home'));
+const Phones = lazy(() => import('./pages/Phones'));
+const PhoneDetail = lazy(() => import('./pages/PhoneDetail'));
 const Login = lazy(() => import('./pages/Login'));
 const Signup = lazy(() => import('./pages/Signup'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -84,12 +87,18 @@ function App() {
                 } />
                 <Route path="/reset-password" element={<ResetPassword />} />
 
+                {/* Pages publiques Uhakika */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/telephones" element={<Phones />} />
+                  <Route path="/telephones/:id" element={<PhoneDetail />} />
+                </Route>
+
                 {/* All other pages with Layout */}
                 <Route path="/*" element={
                   <Layout>
                     <Suspense fallback={<LoadingSpinner />}>
                       <Routes>
-                        <Route path="/" element={<Home />} />
                         <Route path="/products" element={<Products />} />
                         <Route path="/products/:id" element={<ProductDetail />} />
                         <Route path="/seller/:id" element={<SellerProfile />} />

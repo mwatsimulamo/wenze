@@ -29,6 +29,7 @@ import {
   Trophy,
 } from "lucide-react";
 import WalletModal, { WalletData } from "./WalletModal";
+import Logo from "./uhakika/Logo";
 import ExchangeOperators from "./ExchangeOperators";
 import { logger } from "../utils/logger";
 import { useMessageNotifications } from "../hooks/useMessageNotifications";
@@ -252,28 +253,12 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="bg-primary text-white shadow-lg sticky top-0 z-40 backdrop-blur-md bg-opacity-95">
+      <nav className="bg-basalte text-white shadow-lg sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             {/* Logo */}
-            <Link to="/" className="flex items-center space-x-3 group">
-              <img
-                src="/logo.png"
-                alt="WENZE"
-                className="h-10 w-auto object-contain bg-white rounded-full p-1 shadow-md"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  e.currentTarget.nextElementSibling?.classList.remove(
-                    "hidden"
-                  );
-                }}
-              />
-              <div className="hidden h-10 w-10 bg-white rounded-full flex items-center justify-center text-primary font-extrabold shadow-md">
-                W
-              </div>
-              <span className="font-bold text-2xl tracking-tight hidden sm:block">
-                WENZE
-              </span>
+            <Link to="/" aria-label="Uhakika, accueil" className="flex items-center">
+              <Logo onDark />
             </Link>
 
             {/* Desktop Menu */}
@@ -985,8 +970,8 @@ const Navbar = () => {
                   <button
                     onClick={() => {
                       const message = language === 'fr' 
-                        ? 'Bonjour, je souhaite échanger des ADA contre des FC via WENZE.'
-                        : 'Hujambo, nataka kubadilisha ADA na FC kupitia WENZE.';
+                        ? 'Bonjour, je souhaite échanger des ADA contre des FC via Uhakika.'
+                        : 'Hujambo, nataka kubadilisha ADA na FC kupitia Uhakika.';
                       window.open(`https://wa.me/243999320786?text=${encodeURIComponent(message)}`, '_blank');
                       setShowExchangeModal(false);
                     }}
@@ -1027,8 +1012,8 @@ const Navbar = () => {
                   <button
                     onClick={() => {
                       const message = language === 'fr' 
-                        ? 'Bonjour, je souhaite échanger des ADA contre des FC via WENZE.'
-                        : 'Hujambo, nataka kubadilisha ADA na FC kupitia WENZE.';
+                        ? 'Bonjour, je souhaite échanger des ADA contre des FC via Uhakika.'
+                        : 'Hujambo, nataka kubadilisha ADA na FC kupitia Uhakika.';
                       window.open(`https://wa.me/243970204238?text=${encodeURIComponent(message)}`, '_blank');
                       setShowExchangeModal(false);
                     }}

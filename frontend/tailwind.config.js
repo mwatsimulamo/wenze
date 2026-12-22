@@ -23,10 +23,18 @@ export default {
           900: '#00112B',
         },
         secondary: '#0EA5E9',
+        // Marque Uhakika. « verifie » est réservé au logo et aux contrôles réussis.
+        basalte: '#16191B',
+        kivu: '#CFE3EA',
+        brume: '#E6EAE8',
+        gris: '#4B5358',
+        verifie: { DEFAULT: '#0B8A4D', clair: '#35D07F', texte: '#087A43' },
       },
       // 👆 FIN DE L'OBJET 'colors'
 
       fontFamily: {
+        'titre': ['"Familjen Grotesk"', '"Trebuchet MS"', 'sans-serif'],
+        'texte': ['Figtree', '"Segoe UI"', 'sans-serif'],
         'sans': ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
         'display': ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },

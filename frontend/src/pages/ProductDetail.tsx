@@ -1117,7 +1117,7 @@ const ProductDetail = () => {
                   <a
                     href={`https://wa.me/${product.contact_whatsapp.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
                       `Bonjour ${product.profiles?.full_name || ''}!\n\n` +
-                      `Je vous contacte depuis Wenze concernant:\n` +
+                      `Je vous contacte depuis Uhakika concernant:\n` +
                       `"${product.title}"\n` +
                       `Prix: ${formatFC(getPriceInFC(product))} FC (≈ ${formatADA(getCurrentPriceInADA(product))} ADA)\n\n` +
                       `Je souhaiterais avoir plus d'informations. Merci!`
@@ -1139,10 +1139,10 @@ const ProductDetail = () => {
                 {product.contact_email && (
                   <a
                     href={`mailto:${product.contact_email}?subject=${encodeURIComponent(
-                      `[Wenze] Demande pour: ${product.title}`
+                      `[Uhakika] Demande pour: ${product.title}`
                     )}&body=${encodeURIComponent(
                       `Bonjour ${product.profiles?.full_name || ''},\n\n` +
-                      `Je vous contacte via la plateforme Wenze concernant:\n\n` +
+                      `Je vous contacte via la plateforme Uhakika concernant:\n\n` +
                       `"${product.title}"\n` +
                       `Prix: ${formatFC(getPriceInFC(product))} FC (≈ ${formatADA(getCurrentPriceInADA(product))} ADA)\n\n` +
                       `Je souhaiterais avoir plus d'informations. Merci de votre retour!\n\n` +
