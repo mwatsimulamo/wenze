@@ -167,26 +167,10 @@ export const claimReward = async (
       };
     }
 
-    const { month, year } = getCurrentRewardPeriod();
-
-    // Calculer la récompense
-    const rewardADA = calculateRewardADA(eligibility.rank!, eligibility.wzpPoints!);
-
-    // Créer la réclamation
-    const { data: claim, error: insertError } = await supabase
-      .from('wzp_rewards_claims')
-      .insert({
-        user_id: userId,
-        month,
-        year,
-        rank_position: eligibility.rank!,
-        wzp_points: eligibility.wzpPoints!,
-        reward_ada: rewardADA,
-        cardano_address: cardanoAddress,
-        status: 'pending',
-      })
-      .select()
-      .single();
+    // Le rang, les points et le montant sont calculés par la base
+    const { data: claim, error: insertError } = await supabase.rpc('claim_wzp_reward', {
+      p_cardano_address: cardanoAddress,
+    });
 
     if (insertError) {
       console.error('Erreur lors de la création de la réclamation:', insertError);
@@ -199,7 +183,7 @@ export const claimReward = async (
     return {
       success: true,
       claim: claim as RewardClaim,
-      message: `Récompense de ${rewardADA.toFixed(2)} ADA réclamée avec succès !`,
+      message: `Récompense de ${Number(claim.reward_ada).toFixed(2)} ADA réclamée avec succès !`,
     };
   } catch (error: any) {
     console.error('Erreur lors de la réclamation:', error);

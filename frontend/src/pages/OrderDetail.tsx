@@ -10,7 +10,6 @@ import { checkEscrowStatus, cancelEscrow } from '../blockchain/escrowContract';
 import { useToast } from '../components/Toast';
 import { useBlockchain } from '../context/BlockchainContext';
 import { convertFCToADA, convertADAToFC, formatFC, formatADA } from '../utils/currencyConverter';
-import { distributeWZPAfterTransaction } from '../utils/distributeWZP';
 import { CheckCircle, X, DollarSign, ShoppingCart, AlertCircle, MessageSquare, TrendingDown, RotateCcw, Smartphone, Clock as ClockIcon, Clock, Info, ExternalLink, Lightbulb, ClipboardList, Hourglass, Star } from 'lucide-react';
 
 const OrderDetail = () => {
@@ -332,26 +331,8 @@ const OrderDetail = () => {
               }
             }
 
-            const amountAda =
-              order?.final_price || order?.proposed_price || order?.amount_ada || 0;
-            if (order?.buyer_id && order?.seller_id && amountAda > 0) {
-              const wzpResult = await distributeWZPAfterTransaction(
-                id!,
-                order.buyer_id,
-                order.seller_id,
-                amountAda
-              );
-              if (wzpResult.success && wzpResult.buyerWZP) {
-                toast.success(
-                  'Fonds libérés !',
-                  `Transférés au vendeur. ${wzpResult.buyerWZP.toFixed(2)} WZP distribués.`
-                );
-              } else {
-                toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
-              }
-            } else {
-              toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
-            }
+            // Les points WZP sont attribués par la base quand la commande passe à « completed »
+            toast.success('Fonds libérés !', 'Les fonds ont été transférés au vendeur.');
 
             if (releaseResult.explorerUrl) {
               console.log('🔗 Explorateur:', releaseResult.explorerUrl);
@@ -717,21 +698,6 @@ const OrderDetail = () => {
           console.error('Error updating product status:', productError);
         } else {
           console.log('✅ Produit marqué en cours d’escrow:', order.product_id);
-        }
-      }
-
-      // Distribuer les WZP uniquement pour les transactions RÉELLES réussies
-      if (paymentPrep.status === 'success' && !paymentPrep.txHash.startsWith('simulated_') && order?.buyer_id && order?.seller_id) {
-        const wzpResult = await distributeWZPAfterTransaction(
-          id!,
-          order.buyer_id,
-          order.seller_id,
-          priceToPay
-        );
-        
-        if (wzpResult.success && wzpResult.buyerWZP) {
-          console.log(`✅ ${wzpResult.buyerWZP.toFixed(2)} WZP distribués pour cette transaction réelle`);
-          toast.success('WZP distribués !', `${wzpResult.buyerWZP.toFixed(2)} WZP ont été attribués pour cette transaction.`);
         }
       }
 
