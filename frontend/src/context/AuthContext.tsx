@@ -29,10 +29,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         .upsert(
           {
             id: authUser.id,
-            email: authUser.email,
             full_name: fullName,
           },
-          { onConflict: 'id' }
+          // Ne pas écraser le nom que l'utilisateur a pu changer dans son profil
+          { onConflict: 'id', ignoreDuplicates: true }
         );
 
       if (error) {

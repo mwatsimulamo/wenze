@@ -3,6 +3,7 @@
  */
 
 import { supabase } from '../lib/supabase';
+import { getUserEmailsAsAdmin } from './profiles';
 import { RewardClaim } from './wzpRewards';
 import { sendRewardNotification } from './emailNotifications';
 
@@ -38,7 +39,7 @@ export const getAllRewardClaims = async (filters?: {
       .from('wzp_rewards_claims')
       .select(`
         *,
-        profiles:user_id(id, username, full_name, email)
+        profiles:user_id(id, username, full_name)
       `)
       .order('created_at', { ascending: false });
 
@@ -59,9 +60,13 @@ export const getAllRewardClaims = async (filters?: {
       throw error;
     }
 
+    const emails = await getUserEmailsAsAdmin((data || []).map((claim: any) => claim.user_id));
+
     return (data || []).map((claim: any) => ({
       ...claim,
-      user: claim.profiles || undefined,
+      user: claim.profiles
+        ? { ...claim.profiles, email: emails.get(claim.user_id) ?? null }
+        : undefined,
     })) as RewardClaimWithUser[];
   } catch (error: any) {
     console.error('Erreur lors de la récupération des réclamations:', error);
@@ -90,15 +95,18 @@ export const updateRewardClaimStatus = async (
         .from('wzp_rewards_claims')
         .select(`
           *,
-          profiles:user_id(id, username, full_name, email)
+          profiles:user_id(id, username, full_name)
         `)
         .eq('id', claimId)
         .single();
       
       if (data) {
+        const emails = await getUserEmailsAsAdmin([data.user_id]);
         claimData = {
           ...data,
-          user: data.profiles || undefined,
+          user: data.profiles
+            ? { ...data.profiles, email: emails.get(data.user_id) ?? null }
+            : undefined,
         } as RewardClaimWithUser;
       }
     }

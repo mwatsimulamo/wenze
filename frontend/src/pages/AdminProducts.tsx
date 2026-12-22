@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { getUserEmailsAsAdmin } from '../utils/profiles';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { Search, Trash2, AlertTriangle, X } from 'lucide-react';
@@ -62,15 +63,21 @@ const AdminProducts = () => {
         .from('products')
         .select(`
           *,
-          profiles:seller_id(id, full_name, email)
+          profiles:seller_id(id, full_name)
         `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
+      const emails = await getUserEmailsAsAdmin((data || []).map((p: any) => p.seller_id));
+
       const formattedProducts = data?.map((p: any) => ({
         ...p,
-        seller: p.profiles || { id: p.seller_id, full_name: 'Inconnu', email: '' }
+        seller: {
+          id: p.seller_id,
+          full_name: p.profiles?.full_name || 'Inconnu',
+          email: emails.get(p.seller_id) || '',
+        }
       })) || [];
 
       setProducts(formattedProducts);

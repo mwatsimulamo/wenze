@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ChatBox from '../components/ChatBox';
@@ -97,8 +98,8 @@ const OrderDetail = () => {
       .select(`
           *,
           products:product_id(*),
-          buyer:buyer_id(*),
-          seller:seller_id(*)
+          buyer:buyer_id(${PUBLIC_PROFILE_COLUMNS}),
+          seller:seller_id(${PUBLIC_PROFILE_COLUMNS})
       `)
       .eq('id', id)
       .single();

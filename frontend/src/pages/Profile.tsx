@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
 import { getWZPTotal } from '../utils/getWZPTotal';
 import { Link } from 'react-router-dom';
 import { 
@@ -22,7 +23,6 @@ import {
 
 interface Profile {
   id: string;
-  email: string;
   username: string | null;
   full_name: string | null;
   avatar_url: string | null;
@@ -65,7 +65,7 @@ const Profile = () => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select(PUBLIC_PROFILE_COLUMNS)
         .eq('id', user?.id)
         .single();
 

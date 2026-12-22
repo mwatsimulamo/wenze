@@ -89,7 +89,6 @@ const ProductDetail = () => {
   const [showContactModal, setShowContactModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [sellerEmail, setSellerEmail] = useState<string | null>(null);
   const [showNegotiateModal, setShowNegotiateModal] = useState(false);
   const [negotiatePriceFC, setNegotiatePriceFC] = useState<string>('');
   const [negotiating, setNegotiating] = useState(false);
@@ -115,7 +114,7 @@ const ProductDetail = () => {
       const [productResult, sellerProductsResult] = await Promise.all([
         supabase
           .from('products')
-          .select('*, profiles:seller_id(username, full_name, avatar_url, reputation_score, is_verified, email, wallet_address)')
+          .select('*, profiles:seller_id(username, full_name, avatar_url, reputation_score, is_verified, wallet_address)')
           .eq('id', productId)
           .single(),
         // Préparer la requête pour les autres produits du vendeur (sera exécutée après si nécessaire)
@@ -125,7 +124,7 @@ const ProductDetail = () => {
       if (productResult.error) throw productResult.error;
       setProduct(productResult.data);
 
-      // Fetch seller's other products count, email, and verification level en parallèle
+      // Fetch seller's other products count and verification level en parallèle
       if (productResult.data?.seller_id) {
         const [countResult, verificationResult] = await Promise.all([
           supabase
@@ -144,11 +143,6 @@ const ProductDetail = () => {
         
         if (verificationResult.data) {
           setSellerVerification(verificationResult.data);
-        }
-
-        // Get seller email if available
-        if (productResult.data.profiles?.email) {
-          setSellerEmail(productResult.data.profiles.email);
         }
       }
     } catch (error) {
@@ -1158,9 +1152,9 @@ const ProductDetail = () => {
                 )}
 
                 {/* Email Button */}
-                {(product.contact_email || sellerEmail) && (
+                {product.contact_email && (
                   <a
-                    href={`mailto:${product.contact_email || sellerEmail}?subject=${encodeURIComponent(
+                    href={`mailto:${product.contact_email}?subject=${encodeURIComponent(
                       `[Wenze] Demande pour: ${product.title}`
                     )}&body=${encodeURIComponent(
                       `Bonjour ${product.profiles?.full_name || ''},\n\n` +
