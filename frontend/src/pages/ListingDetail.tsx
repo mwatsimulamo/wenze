@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CheckList from '../components/uhakika/CheckList';
 import { PageSkeleton } from '../components/uhakika/Loading';
-import ListingCard, { ListingPhoto } from '../components/uhakika/ListingCard';
+import ListingCard, { ListingPhoto, SellerAvatar } from '../components/uhakika/ListingCard';
 import OfferForm from '../components/uhakika/OfferForm';
-import { BUTTON_DARK, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
+import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { supabase } from '../lib/supabase';
 import { accountKey } from '../utils/account';
 import { categoryOf } from '../utils/categories';
@@ -15,7 +15,7 @@ import { rememberViewed } from '../utils/recentlyViewed';
 
 const Fact = ({ label, value }: { label: string; value: string | null }) =>
   value ? (
-    <div className="flex justify-between gap-5 border-b border-[#cdd3d1] py-3.5">
+    <div className="flex justify-between gap-5 border-b border-[#dedbd4] py-3.5">
       <dt className="text-gris">{label}</dt>
       <dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
     </div>
@@ -26,7 +26,7 @@ const Message = ({ title, text }: { title: string; text: string }) => (
     <div className={WRAP}>
       <h1 className={`${TITLE} text-[36px] leading-tight`}>{title}</h1>
       <p className="mt-3">{text}</p>
-      <Link to="/annonces" className={`${BUTTON_DARK} mt-6`}>Voir les annonces</Link>
+      <Link to="/annonces" className={`${BUTTON_MAIN} mt-6`}>Voir les annonces</Link>
     </div>
   </section>
 );
@@ -53,8 +53,8 @@ const OwnerActions = ({ listing }: { listing: Listing }) => {
 
   return (
     <>
-      <Link to={`/products/${listing.id}/edit`} className={`${BUTTON_DARK} flex-[1_1_220px]`}>Modifier mon annonce</Link>
-      <button type="button" onClick={handleDelete} className={`${BUTTON_OUTLINE} flex-[1_1_220px]`}>Supprimer</button>
+      <Link to={`/products/${listing.id}/edit`} className={`${BUTTON_MAIN} flex-[1_1_100%]`}>Modifier mon annonce</Link>
+      <button type="button" onClick={handleDelete} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Supprimer</button>
       {error && <p role="alert" className="w-full font-semibold">{error}</p>}
     </>
   );
@@ -63,6 +63,7 @@ const OwnerActions = ({ listing }: { listing: Listing }) => {
 const ListingDetail = () => {
   const { id } = useParams();
   const { user, loading: authLoading } = useAuth();
+  const published = Boolean((useLocation().state as { published?: boolean } | null)?.published);
   const [listing, setListing] = useState<Listing | null>(() => peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null);
   const [similar, setSimilar] = useState<Listing[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(listing ? 'ready' : 'loading');
@@ -111,53 +112,59 @@ const ListingDetail = () => {
 
   return (
     <>
-      <section className="px-5 pb-16 pt-8 lg:px-16">
-        <div className={`${WRAP} flex flex-wrap items-start gap-x-16 gap-y-8`}>
-          <ListingPhoto listing={listing} alt={`Photo de l’annonce : ${listing.title}`} className="aspect-square min-w-0 flex-[1_1_320px]" />
-
-          <div className="min-w-0 flex-[1_1_320px]">
-            <h1 className={`${TITLE} break-words text-[clamp(34px,4.2vw,54px)] leading-[1.05]`}>{listing.title}</h1>
-            <p className={`${TITLE} mt-3.5 text-[clamp(30px,3.4vw,42px)] leading-tight`}>{listingPrice(listing)}</p>
-            {listing.price_type === 'negotiable' && <p className="text-gris">Prix à discuter</p>}
-
-            <dl className="mt-6 border-t border-[#cdd3d1]">
-              <Fact label="Catégorie" value={category.name} />
-              <Fact label="État" value={conditionLabel(listing)} />
-              <Fact label="Taille" value={listing.size} />
-              <Fact label="Pointure" value={listing.shoe_number} />
-              <div className="flex items-center justify-between gap-5 border-b border-[#cdd3d1]">
-                <dt className="text-gris">Vendeur</dt>
-                <dd className="min-w-0">
-                  <Link to={`/seller/${listing.seller_id}`} className="inline-flex min-h-[52px] items-center break-words text-right font-semibold underline underline-offset-4">{sellerName}</Link>
-                </dd>
-              </div>
-            </dl>
-
-            {!available && <p className="mt-6 text-[19px] font-semibold">Cette annonce n’est plus disponible.</p>}
-
-            <div className="mt-7 flex flex-wrap gap-3">
-              {isOwner && <OwnerActions listing={listing} />}
-              {canContact && contactUrl && (
-                <a href={contactUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_DARK} flex-[1_1_220px]`}>Écrire sur WhatsApp</a>
-              )}
-              {canContact && listing.contact_email && (
-                <a href={`mailto:${encodeURIComponent(listing.contact_email)}?subject=${encodeURIComponent(listing.title)}`} className={`${BUTTON_OUTLINE} flex-[1_1_220px]`}>Écrire par email</a>
-              )}
-              <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_OUTLINE} flex-[1_1_220px]`}>Partager l’annonce</a>
+      <section className="px-5 pb-14 pt-6 lg:px-16 lg:pt-8">
+        <div className={WRAP}>
+          {isOwner && published && (
+            <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[18px] bg-sable p-5">
+              <p><strong className="block text-[21px] leading-tight">Votre annonce est en ligne</strong>Partagez-la maintenant à vos contacts et dans vos groupes.</p>
+              <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={BUTTON_MAIN}>Partager sur WhatsApp</a>
             </div>
+          )}
+          <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
+            <ListingPhoto listing={listing} alt={`Photo de l’annonce : ${listing.title}`} className="aspect-square rounded-[22px] sm:aspect-[4/3] lg:sticky lg:top-36 lg:aspect-square" />
 
-            {isOwner && !contactUrl && (
-              <p className="mt-4 font-medium">Ajoutez votre numéro WhatsApp à l’annonce pour que les acheteurs puissent vous écrire.</p>
-            )}
-            {canContact && (
-              <>
-                <OfferForm key={listing.id} listing={listing} />
-                <p className="mt-5 font-medium">Ne payez jamais avant d’avoir vu et vérifié. Ensuite, payez le vendeur en cash ou par mobile money.</p>
+            <div className="min-w-0">
+              <p className="text-[15px]"><Link to={`/annonces?categorie=${category.id}`} className="inline-flex min-h-[44px] items-center text-gris underline underline-offset-4">{category.name}</Link></p>
+              <h1 className={`${TITLE} break-words text-[clamp(28px,3.2vw,42px)] leading-[1.1]`}>{listing.title}</h1>
+              <Link to={`/seller/${listing.seller_id}`} className="group mt-4 inline-flex min-h-[52px] items-center gap-3">
+                <SellerAvatar listing={listing} className="h-[52px] w-[52px] rounded-[15px] text-[21px]" />
+                <span className="min-w-0"><span className="block text-[15px] text-gris">Vendeur</span><span className="block break-words font-semibold underline-offset-4 group-hover:underline">{sellerName}</span></span>
+              </Link>
+
+              <div className="mt-6 rounded-[20px] border border-[#dedbd4] p-5 sm:p-6">
+                <p className="text-[clamp(30px,3.2vw,40px)] font-extrabold leading-tight">{listingPrice(listing)}</p>
+                {listing.price_type === 'negotiable' && <p className="text-gris">Prix à discuter</p>}
+                {!available && <p className="mt-3 text-[19px] font-semibold">Cette annonce n’est plus disponible.</p>}
+                {canContact && <p className="mt-3">Ne payez jamais avant d’avoir vu et vérifié. Ensuite, payez le vendeur en cash ou par mobile money.</p>}
+
+                <div className="mt-5 flex flex-wrap gap-3">
+                  {isOwner && <OwnerActions listing={listing} />}
+                  {canContact && contactUrl && (
+                    <a href={contactUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_MAIN} flex-[1_1_100%]`}>Écrire sur WhatsApp</a>
+                  )}
+                  {canContact && listing.contact_email && (
+                    <a href={`mailto:${encodeURIComponent(listing.contact_email)}?subject=${encodeURIComponent(listing.title)}`} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Écrire par email</a>
+                  )}
+                  <a href={shareUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Partager l’annonce</a>
+                </div>
+
+                {isOwner && !contactUrl && (
+                  <p className="mt-4 font-medium">Ajoutez votre numéro WhatsApp à l’annonce pour que les acheteurs puissent vous écrire.</p>
+                )}
+                {canContact && <OfferForm key={listing.id} listing={listing} />}
+              </div>
+
+              <dl className="mt-6">
+                <Fact label="État" value={conditionLabel(listing)} />
+                <Fact label="Taille" value={listing.size} />
+                <Fact label="Pointure" value={listing.shoe_number} />
+              </dl>
+              {canContact && (
                 <p className="mt-4 text-[15px] text-gris">
                   En développement : <Link to="/cardano" className="underline underline-offset-4">le paiement protégé sur Cardano</Link>.
                 </p>
-              </>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -171,11 +178,11 @@ const ListingDetail = () => {
         </section>
       )}
 
-      <section className={`${SECTION} bg-kivu`}>
+      <section className={`${SECTION} bg-sable`}>
         <div className={`${WRAP} flex flex-wrap items-start gap-x-[72px] gap-y-8`}>
           <div className="min-w-0 flex-[1_1_320px]">
             <h2 className={H2}>Le jour du rendez-vous</h2>
-            <p className="mt-4 max-w-[42ch] text-[19px] text-[#3d4a50]">
+            <p className="mt-4 max-w-[42ch] text-[19px] text-[#45423d]">
               Choisissez un lieu public, en journée. Ouvrez cette page devant le vendeur et cochez chaque point. S’il refuse un contrôle, ne payez pas.
             </p>
           </div>

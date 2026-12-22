@@ -21,11 +21,11 @@ export interface Listing {
   status: string;
   seller_id: string;
   created_at: string;
-  seller: { full_name: string | null; username: string | null } | null;
+  seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
 }
 
 const COLUMNS =
-  'id, title, description, price_ada, price_fc, price_type, price_min, price_max, image_url, condition, size, shoe_number, contact_whatsapp, contact_email, category, status, seller_id, created_at, seller:seller_id(full_name, username)';
+  'id, title, description, price_ada, price_fc, price_type, price_min, price_max, image_url, condition, size, shoe_number, contact_whatsapp, contact_email, category, status, seller_id, created_at, seller:seller_id(full_name, username, avatar_url)';
 
 /**
  * Annonce de démonstration : son titre commence par « Démo ». Elle seule peut être payée en ADA,

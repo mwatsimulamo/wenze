@@ -1,4 +1,7 @@
 import React, { useState, useMemo } from 'react';
+import { accountKey } from '../utils/account';
+import { LISTINGS_KEY } from '../utils/listings';
+import { forget } from '../utils/liveData';
 import { Dots } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
@@ -293,8 +296,11 @@ const CreateProduct = () => {
         throw error;
       }
       
-      toast.success('Produit publié !', 'Votre annonce est maintenant visible sur le marché.');
-      navigate('/products');
+      forget(LISTINGS_KEY);
+      if (user) forget(accountKey(user.id));
+      const published = data?.[0]?.id;
+      if (!published) toast.success('Produit publié !', 'Votre annonce est maintenant visible sur le marché.');
+      navigate(published ? `/annonces/${published}` : '/annonces', { state: { published: true } });
     } catch (error: any) {
       console.error('Error creating product:', error);
       const errorMessage = error.message || 'Impossible de créer le produit. Réessayez.';

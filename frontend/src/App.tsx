@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { useReturnPath, useReturnState } from './utils/returnTo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppSkeleton, PageSkeleton } from './components/uhakika/Loading';
 import PublicLayout from './components/uhakika/PublicLayout';
@@ -30,15 +31,17 @@ const WaitForAuth = ({ children }: { children: React.ReactNode }) =>
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
+  const returnState = useReturnState();
   if (loading) return <PageSkeleton />;
-  return user ? <>{children}</> : <Navigate to="/login" />;
+  return user ? <>{children}</> : <Navigate to="/login" state={returnState} replace />;
 };
 
 // Redirect authenticated users away from auth pages
 const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
+  const returnPath = useReturnPath();
   if (loading) return <AppSkeleton />;
-  return user ? <Navigate to="/" /> : <>{children}</>;
+  return user ? <Navigate to={returnPath} replace /> : <>{children}</>;
 };
 
 // Les anciens liens déjà partagés continuent de marcher.

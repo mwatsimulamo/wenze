@@ -228,7 +228,7 @@ const Profile = () => {
           {/* Profile Header Card */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
             {/* Cover */}
-            <div className="h-32 bg-kivu dark:bg-gray-700 relative">
+            <div className="h-32 bg-sable dark:bg-gray-700 relative">
               <div className="absolute bottom-0 left-6 transform translate-y-1/2">
                 <div className="relative">
                   {profile?.avatar_url ? (
@@ -395,7 +395,7 @@ const Profile = () => {
           {/* WZP Card */}
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-kivu rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 bg-sable rounded-xl flex items-center justify-center">
                 <Award className="w-6 h-6 text-basalte" />
               </div>
               <div>

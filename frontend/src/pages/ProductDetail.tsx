@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
+import { useReturnState } from '../utils/returnTo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
 import { prepareAdaPayment } from '../blockchain/onDemand';
@@ -78,6 +79,7 @@ interface Product {
 const ProductDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const returnState = useReturnState();
   const { user } = useAuth();
   const toast = useToast();
   const { lucid, isConnected: walletConnected, wallet } = useBlockchain(); // Récupérer Lucid et statut wallet
@@ -174,7 +176,7 @@ const ProductDetail = () => {
 
   const handleBuy = async () => {
     if (!user) {
-      navigate('/login');
+      navigate('/login', { state: returnState });
       return;
     }
     if (!product) return;
@@ -374,7 +376,7 @@ const ProductDetail = () => {
 
   const handleStartNegotiation = () => {
     if (!user) {
-      navigate('/login');
+      navigate('/login', { state: returnState });
       return;
     }
     if (!product) return;

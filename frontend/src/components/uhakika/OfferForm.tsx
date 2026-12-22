@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useReturnState } from '../../utils/returnTo';
 import { Listing, listingPriceFC, sendOffer } from '../../utils/listings';
-import { BUTTON_DARK, TITLE } from './styles';
+import { Dots } from './Loading';
+import { BUTTON_MAIN, TITLE } from './styles';
 
 /** Écrire au vendeur sur le site, avec un prix. Marche même s'il n'a pas indiqué de WhatsApp. */
 const OfferForm = ({ listing }: { listing: Listing }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const returnState = useReturnState();
   const [price, setPrice] = useState(() => String(Math.round(listingPriceFC(listing))));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -31,8 +34,8 @@ const OfferForm = ({ listing }: { listing: Listing }) => {
   };
 
   return (
-    <div className="mt-6 rounded-2xl bg-brume p-5">
-      <h2 className={`${TITLE} text-[22px] leading-tight`}>Écrire au vendeur sur Uhakika</h2>
+    <div className="mt-6 rounded-[16px] bg-sable p-5">
+      <h2 className={`${TITLE} text-[22px] leading-tight`}>Proposer un prix</h2>
       {user ? (
         <form onSubmit={handleSubmit} noValidate>
           <label htmlFor="prix" className="mt-3 block font-medium">Votre prix en FC</label>
@@ -44,10 +47,10 @@ const OfferForm = ({ listing }: { listing: Listing }) => {
               min="1"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
-              className="min-h-[52px] min-w-0 flex-[1_1_140px] rounded-xl border-2 border-[#7a868b] bg-white px-4 focus:border-basalte focus:outline-none"
+              className="min-h-[52px] min-w-0 flex-[1_1_140px] rounded-xl border-2 border-[#85817a] bg-white px-4 focus:border-basalte focus:outline-none"
             />
-            <button type="submit" disabled={sending} className={`${BUTTON_DARK} flex-[1_1_140px] disabled:opacity-60`}>
-              {sending ? 'Envoi…' : 'Envoyer'}
+            <button type="submit" disabled={sending} className={`${BUTTON_MAIN} flex-[1_1_140px] disabled:opacity-60`}>
+              {sending ? <Dots /> : 'Envoyer mon offre'}
             </button>
           </div>
           {error && <p role="alert" className="mt-3 font-semibold">{error}</p>}
@@ -56,7 +59,7 @@ const OfferForm = ({ listing }: { listing: Listing }) => {
       ) : (
         <>
           <p className="mt-2">Connectez-vous pour envoyer un message avec votre prix. Vous ne payez rien maintenant.</p>
-          <Link to="/login" className={`${BUTTON_DARK} mt-4`}>Se connecter</Link>
+          <Link to="/login" state={returnState} className={`${BUTTON_MAIN} mt-4`}>Se connecter</Link>
         </>
       )}
     </div>

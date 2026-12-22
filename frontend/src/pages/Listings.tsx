@@ -2,14 +2,14 @@ import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
-import { BUTTON_DARK, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
+import { BUTTON_MAIN, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES, categoryOf } from '../utils/categories';
 import { fetchListings, LISTINGS_KEY, listingPriceFC } from '../utils/listings';
 import { useCached } from '../utils/liveData';
 import { closestListings, parseQuery, searchListings } from '../utils/search';
 import { formatFC } from '../utils/currencyConverter';
 
-const FIELD = 'mt-1.5 min-h-[52px] w-full rounded-xl border-2 border-[#7a868b] bg-white px-4 placeholder:text-gris focus:border-basalte focus:outline-none';
+const FIELD = 'mt-1.5 min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 placeholder:text-gris focus:border-basalte focus:outline-none';
 
 const Listings = () => {
   const [params, setParams] = useSearchParams();
@@ -19,7 +19,7 @@ const Listings = () => {
   const sort = params.get('tri') ?? '';
   const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
 
-  const heading = category?.name ?? 'Toutes les annonces';
+  const heading = category?.name ?? (query ? `« ${query} »` : 'Toutes les annonces');
   useEffect(() => { document.title = `${heading} à Goma, Uhakika`; }, [heading]);
 
   const setFilter = (name: string, value: string) => {
@@ -45,14 +45,10 @@ const Listings = () => {
   return (
     <section className={SECTION}>
       <div className={WRAP}>
-        <h1 className={`${TITLE} text-[clamp(36px,4.2vw,54px)] leading-[1.05]`}>{heading}</h1>
+        <h1 className={`${TITLE} text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>{heading}</h1>
 
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block font-medium">
-            Recherche
-            <input type="search" value={query} onChange={(event) => setFilter('q', event.target.value)} placeholder="Tecno, chaussures…" className={FIELD} />
-          </label>
-          <label className="block font-medium">
+        <div className="mt-7 grid gap-4 grid-cols-2 sm:grid-cols-3">
+          <label className="col-span-2 block font-medium sm:col-span-1">
             Catégorie
             <select value={category?.id ?? ''} onChange={(event) => setFilter('categorie', event.target.value)} className={FIELD}>
               <option value="">Toutes</option>
@@ -90,7 +86,7 @@ const Listings = () => {
           </>
         ) : (
           <>
-          <div className="mt-8 rounded-2xl bg-kivu p-7">
+          <div className="mt-8 rounded-[18px] bg-sable p-7">
             <h2 className={`${TITLE} break-words text-[28px] leading-tight`}>
               {query ? `Aucune annonce pour « ${query} »` : 'Pas encore d’annonce ici'}
             </h2>
@@ -98,9 +94,9 @@ const Listings = () => {
               {filtered ? 'Essayez un autre mot, ou regardez toutes les annonces.' : 'Soyez la première personne à publier. C’est gratuit.'}
             </p>
             {filtered ? (
-              <button type="button" onClick={() => setParams({}, { replace: true })} className={`${BUTTON_DARK} mt-5`}>Voir toutes les annonces</button>
+              <button type="button" onClick={() => setParams({}, { replace: true })} className={`${BUTTON_MAIN} mt-5`}>Voir toutes les annonces</button>
             ) : (
-              <Link to="/products/new" className={`${BUTTON_DARK} mt-5`}>Publier une annonce</Link>
+              <Link to="/products/new" className={`${BUTTON_MAIN} mt-5`}>Publier une annonce</Link>
             )}
           </div>
           {closest.length > 0 && (

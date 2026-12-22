@@ -1,34 +1,50 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Listing, listingPrice } from '../../utils/listings';
+import { Search } from 'lucide-react';
+import { fetchListings, Listing, LISTINGS_KEY, listingPrice } from '../../utils/listings';
+import { load, peek } from '../../utils/liveData';
 import { searchListings, suggestCategories } from '../../utils/search';
-import { BUTTON_DARK } from './styles';
+import { ListingPhoto } from './ListingCard';
 
-/** Recherche avec propositions : catégories et annonces, pendant la frappe. */
-const SearchBox = ({ listings }: { listings: Listing[] }) => {
+/** Recherche de l'en-tête, avec propositions pendant la frappe : catégories et annonces. */
+const SearchBox = ({ initial = '' }: { initial?: string }) => {
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initial);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [listings, setListings] = useState<Listing[]>(() => peek<Listing[]>(LISTINGS_KEY) ?? []);
+
+  // Les annonces ne se chargent que si la personne veut chercher.
+  const prepare = () => {
+    setOpen(true);
+    const known = peek<Listing[]>(LISTINGS_KEY);
+    if (known) setListings(known);
+    else load(LISTINGS_KEY, fetchListings).then(setListings).catch(() => {});
+  };
 
   const options = useMemo(() => {
     if (query.trim().length < 2) return [];
     return [
       ...suggestCategories(query).map(({ id, name, icon: Icon }) => ({
-        key: `c-${id}`, to: `/annonces?categorie=${id}`, label: name, detail: 'Catégorie', image: null as string | null, icon: <Icon className="h-6 w-6" aria-hidden="true" />,
+        key: `c-${id}`, to: `/annonces?categorie=${id}`, label: name, detail: 'Catégorie', picture: <Icon className="h-6 w-6" aria-hidden="true" />,
       })),
-      ...searchListings(listings, query).slice(0, 4).map((listing) => ({
-        key: listing.id, to: `/annonces/${listing.id}`, label: listing.title, detail: listingPrice(listing), image: listing.image_url, icon: null,
+      ...searchListings(listings, query).slice(0, 5).map((listing) => ({
+        key: listing.id, to: `/annonces/${listing.id}`, label: listing.title, detail: listingPrice(listing), picture: <ListingPhoto listing={listing} alt="" className="h-full w-full" />,
       })),
     ];
   }, [listings, query]);
 
   const expanded = open && options.length > 0;
 
+  const go = (to: string) => {
+    setOpen(false);
+    navigate(to);
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (expanded && options[active]) navigate(options[active].to);
-    else navigate(query.trim() ? `/annonces?q=${encodeURIComponent(query.trim())}` : '/annonces');
+    if (expanded && options[active]) go(options[active].to);
+    else go(query.trim() ? `/annonces?q=${encodeURIComponent(query.trim())}` : '/annonces');
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -41,13 +57,12 @@ const SearchBox = ({ listings }: { listings: Listing[] }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} role="search" className="mt-7 flex max-w-[520px] flex-wrap gap-2.5">
-      <label htmlFor="recherche" className="w-full font-medium">Que cherchez-vous ?</label>
-      <div className="relative min-w-0 flex-[1_1_180px]">
+    <form onSubmit={handleSubmit} role="search" className="relative w-full font-texte text-[17px]">
+      <div className="flex rounded-[14px] bg-white focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-brique">
         <input
-          id="recherche"
           type="search"
           role="combobox"
+          aria-label="Que cherchez-vous ?"
           autoComplete="off"
           aria-expanded={expanded}
           aria-controls="propositions"
@@ -55,39 +70,38 @@ const SearchBox = ({ listings }: { listings: Listing[] }) => {
           aria-activedescendant={expanded && active >= 0 ? `proposition-${active}` : undefined}
           value={query}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(-1); }}
-          onFocus={() => setOpen(true)}
+          onFocus={prepare}
           onBlur={() => setOpen(false)}
           onKeyDown={handleKeyDown}
-          placeholder="Viatu, frigo…"
-          className="min-h-[52px] w-full rounded-xl bg-white px-4 text-basalte placeholder:text-gris focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-basalte"
+          placeholder="Viatu, frigo, robe…"
+          className="min-h-[48px] min-w-0 flex-1 rounded-l-[14px] bg-transparent px-4 text-basalte outline-none placeholder:text-gris"
         />
-        {expanded && (
-          <ul id="propositions" role="listbox" aria-label="Propositions" className="absolute left-0 top-full w-[min(calc(100vw-40px),520px)] z-20 mt-2 overflow-hidden rounded-xl bg-white py-1.5 text-basalte shadow-xl">
-            {options.map((option, i) => (
-              <li
-                key={option.key}
-                id={`proposition-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => navigate(option.to)}
-                onMouseEnter={() => setActive(i)}
-                className={`flex min-h-[56px] cursor-pointer items-center gap-3 px-3 py-1.5 ${i === active ? 'bg-kivu' : ''}`}
-              >
-                <span className="flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-brume">
-                  {option.image ? <img src={option.image} alt="" className="h-full w-full object-cover" /> : option.icon}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold leading-tight">{option.label}</span>
-                  <span className="block text-[15px] leading-tight text-gris">{option.detail}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <button type="submit" aria-label="Chercher" className="flex w-14 flex-none items-center justify-center rounded-r-[14px] bg-brique text-white transition-colors hover:bg-[#a33608]">
+          <Search className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+        </button>
       </div>
-      <button type="submit" className={BUTTON_DARK}>Chercher</button>
-      <p className="w-full text-[15px]">Essayez « chaussures moins de 50 000 ».</p>
+      {expanded && (
+        <ul id="propositions" role="listbox" aria-label="Propositions" className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-[14px] bg-white py-1.5 text-basalte shadow-xl">
+          {options.map((option, i) => (
+            <li
+              key={option.key}
+              id={`proposition-${i}`}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => go(option.to)}
+              onMouseEnter={() => setActive(i)}
+              className={`flex min-h-[56px] cursor-pointer items-center gap-3 px-3 py-1.5 ${i === active ? 'bg-sable' : ''}`}
+            >
+              <span className="flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-[11px] bg-galet">{option.picture}</span>
+              <span className="min-w-0">
+                <span className="block truncate font-semibold leading-tight">{option.label}</span>
+                <span className="block text-[15px] leading-tight text-gris">{option.detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </form>
   );
 };

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
-import { BUTTON_DARK, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
+import { BUTTON_MAIN, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { fetchDemos, Listing } from '../utils/listings';
 
 const STEPS = [
@@ -33,7 +33,7 @@ const CardanoOption = () => {
           <p className="mt-5 max-w-[60ch] text-[19px]">
             Cette option est en développement. Vous n’en avez pas besoin pour acheter ou vendre sur Uhakika.
           </p>
-          <p className="mt-5 max-w-[60ch] rounded-2xl bg-kivu p-5 font-semibold">
+          <p className="mt-5 max-w-[60ch] rounded-2xl bg-sable p-5 font-semibold">
             La démonstration utilise des ADA de test, qui ne valent rien. Ne remettez jamais un vrai produit contre ces ADA.
           </p>
           <ol className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-7">
@@ -47,7 +47,7 @@ const CardanoOption = () => {
         </div>
       </section>
 
-      <section className={`${SECTION} bg-brume`}>
+      <section className={`${SECTION} bg-galet`}>
         <div className={WRAP}>
           <h2 className={H2}>Essayer la démonstration</h2>
           <p className="mt-4 max-w-[60ch]">
@@ -64,7 +64,7 @@ const CardanoOption = () => {
           ) : (
             <p className="mt-6 font-semibold">Aucune annonce de démonstration pour le moment.</p>
           )}
-          <Link to="/products/new" className={`${BUTTON_DARK} mt-8`}>Créer une démonstration</Link>
+          <Link to="/products/new" className={`${BUTTON_MAIN} mt-8`}>Créer une démonstration</Link>
         </div>
       </section>
     </>

@@ -15,13 +15,16 @@ const CategoryTiles = ({ listings }: { listings: Listing[] }) => {
   return (
     <>
       {filled.length > 0 && (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
-          {filled.map(({ category, count, cover }) => (
-            <li key={category.id}>
-              <Link to={`/annonces?categorie=${category.id}`} className="group flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
-                <ListingPhoto listing={cover} alt="" className="h-[104px] w-full flex-none sm:h-[92px] sm:w-[92px]" />
-                <span className="min-w-0">
-                  <span className="block font-titre text-[18px] font-bold leading-tight tracking-tight underline-offset-4 group-hover:underline lg:text-[21px]">{category.name}</span>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+          {filled.map(({ category: { id, name, icon: Icon }, count, cover }) => (
+            <li key={id}>
+              <Link to={`/annonces?categorie=${id}`} className="group block h-full overflow-hidden rounded-[18px] border border-[#e6e3dc] bg-white transition-shadow hover:shadow-[0_10px_30px_rgba(10,10,10,.09)]">
+                <ListingPhoto listing={cover} alt="" className="aspect-[16/9]" />
+                <span className="relative block px-3 pb-4 sm:px-5 sm:pb-5">
+                  <span className="-mt-6 flex h-11 w-11 items-center justify-center rounded-[13px] border-[3px] border-white bg-basalte text-white sm:-mt-7 sm:h-[54px] sm:w-[54px] sm:rounded-[15px]">
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </span>
+                  <span className="mt-2.5 block text-[17px] font-bold leading-tight sm:text-[20px]">{name}</span>
                   <span className="mt-1 block text-[15px] text-gris">{count > 1 ? `${count} annonces` : '1 annonce'}</span>
                 </span>
               </Link>
@@ -30,10 +33,10 @@ const CategoryTiles = ({ listings }: { listings: Listing[] }) => {
         </ul>
       )}
       {empty.length > 0 && (
-        <ul className={`flex flex-wrap gap-2.5 ${filled.length ? 'mt-8' : ''}`}>
+        <ul className={`flex flex-wrap gap-2.5 ${filled.length ? 'mt-6' : ''}`}>
           {empty.map(({ category: { id, name, icon: Icon } }) => (
             <li key={id}>
-              <Link to={`/annonces?categorie=${id}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brume px-4 text-base font-medium hover:bg-kivu">
+              <Link to={`/annonces?categorie=${id}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-sable px-4 text-base font-medium hover:bg-galet">
                 <Icon className="h-5 w-5" aria-hidden="true" />{name}
               </Link>
             </li>

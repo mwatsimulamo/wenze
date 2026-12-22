@@ -175,7 +175,7 @@ const SellerProfile = () => {
       {/* Seller Header */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-gray-100 overflow-hidden mb-6 sm:mb-8 dark:bg-gray-800 dark:border-gray-700">
         {/* Cover */}
-        <div className="h-24 sm:h-32 bg-kivu dark:bg-gray-700"></div>
+        <div className="h-24 sm:h-32 bg-sable dark:bg-gray-700"></div>
         
         <div className="px-4 sm:px-6 pb-6">
           {/* Avatar & Basic Info */}

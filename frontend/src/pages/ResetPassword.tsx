@@ -106,7 +106,7 @@ const ResetPassword = () => {
             </p>
             <Link
               to="/forgot-password"
-              className="block w-full bg-kivu text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
+              className="block w-full bg-sable text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
             >
               Demander un nouveau lien
             </Link>
@@ -257,7 +257,7 @@ const ResetPassword = () => {
                 <button
                   type="submit"
                   disabled={loading || password !== confirmPassword}
-                  className="w-full bg-kivu text-basalte font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-white active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+                  className="w-full bg-sable text-basalte font-medium py-2.5 sm:py-3 px-4 rounded-xl hover:bg-white active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center gap-2">
@@ -282,7 +282,7 @@ const ResetPassword = () => {
 
               <Link
                 to="/login"
-                className="block w-full text-center bg-kivu text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
+                className="block w-full text-center bg-sable text-basalte font-medium py-3 px-4 rounded-xl hover:bg-white transition-all duration-300"
               >
                 Se connecter maintenant
               </Link>
