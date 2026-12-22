@@ -1,159 +1,124 @@
-# WENZE - Marketplace Sécurisée sur Cardano
+# Uhakika
 
-<div align="center">
+**Voyez-le, vérifiez-le, puis payez.**
 
-**Une marketplace moderne et sécurisée construite pour la République Démocratique du Congo, intégrant la blockchain Cardano pour garantir la sécurité des transactions via un système d'escrow décentralisé.**
+Uhakika (« certitude » en swahili) est un marché en ligne pour tous les produits à Goma, en République démocratique du Congo. L'acheteur trouve un produit, discute le prix, rencontre le vendeur, vérifie, puis paie en cash ou par mobile money.
 
-[![React](https://img.shields.io/badge/React-18.2.0-61DAFB?logo=react)](https://reactjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.2.2-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Cardano](https://img.shields.io/badge/Cardano-Plutus-0033AD?logo=cardano)](https://cardano.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)](https://supabase.com/)
+[![Uhakika](frontend/public/partage.jpg)](https://wenze-vhzs.vercel.app)
 
-[Fonctionnalités](#fonctionnalités) • [Installation](#installation--démarrage) • [Escrow](#escrow-cardano) • [Contribution](#contribution)
+**[Voir le site](https://wenze-vhzs.vercel.app)** · [Vidéo de présentation](frontend/public/video/uhakika-large.mp4) · [Nouveautés](CHANGELOG.md) · [Installation](#installation) · [Option Cardano](#option-cardano-bientôt)
 
-</div>
+> Version **0.9.0 (bêta)**. Uhakika est le nouveau nom, encore provisoire, de Wenze. Le dépôt et certains fichiers gardent l'ancien nom.
 
----
+## Ce que l'on peut faire
 
-## Caractéristiques Principales
+### Acheter
+- Chercher par mots, prix ou quartier, par exemple « chaussures moins de 50 000 »
+- Filtrer selon la catégorie : à louer ou à vendre, stockage, marque, quartier
+- Voir le prix en francs congolais ou en dollars, et **proposer son prix sur le produit**
+- Trouver le vendeur sur la carte ou dans un marché, et lui écrire sur WhatsApp
+- Suivre une liste de contrôle avant de payer
+- Garder des produits dans un panier rangé par boutique
 
-- **Escrow Blockchain Cardano** : fonds verrouillés dans un smart contract Aiken (Plutus V3) jusqu'à confirmation de réception
-- **Paiements en ADA** : Preprod Testnet via **Demeter** (API compatible Blockfrost)
-- **Code secret de libération** : consommé uniquement après succès on-chain
-- **Système de Points WZP** : récompenses après transaction réussie
-- **Négociation de Prix** : chat intégré + propositions
-- **Multi-langue** : Français et Swahili
-- **Statistiques en Temps Réel** : données réelles depuis la base de données
-- **Interface Moderne** : design fluide, optimisé mobile
+### Vendre
+- Publier gratuitement, avec des questions adaptées à chacune des 12 catégories
+- Ouvrir une boutique avec adresses, horaires, moyens de paiement et livraison
+- Créer des collections et partager ses produits dans les groupes et statuts WhatsApp
+- Suivre les quantités et marquer les produits vendus
 
-## Architecture
+### Compte
+- Connexion par email ou avec Google
+- Interface en français, avec une partie en swahili
 
-### Frontend
-- **Framework** : React 18 + TypeScript
-- **Build Tool** : Vite
-- **Styling** : TailwindCSS
-- **Blockchain** : Lucid Evolution (`@lucid-evolution/lucid`) + Demeter Preprod
-- **Smart Contracts** : Aiken Plutus V3 (`frontend/contracts/escrow`)
-- **Routing** : React Router v6
+Consulter les annonces et contacter un vendeur sur WhatsApp ne demande pas de compte.
 
-### Backend & Infrastructure
-- **Database** : Supabase (PostgreSQL)
-- **Authentication** : Supabase Auth (Email/Password, Google OAuth)
-- **API** : Supabase REST API + RPC
-- **Blockchain Provider (testnet)** : Demeter Blockfrost-compatible endpoint
-- **Blockchain Provider (mainnet)** : Blockfrost (optionnel)
+## Comment se passe un achat
 
-## Installation & Démarrage
+1. **Choisir** un produit et comparer.
+2. **Discuter** le prix et fixer un rendez-vous dans un lieu public, en journée.
+3. **Vérifier** le produit en main, point par point.
+4. **Payer** en cash ou par mobile money. Si le produit ne convient pas, repartir sans payer.
 
-### Pré-requis
+Uhakika ne reçoit pas cet argent : le paiement se fait directement entre l'acheteur et le vendeur.
 
-- Node.js (v18+)
-- npm ou yarn
-- Un compte [Supabase](https://supabase.com)
-- Un projet **Demeter** (Preprod) pour l’API Cardano
-- Un wallet Cardano CIP-30 (Nami, Eternl, Lace, etc.) sur **Preprod**
+## Technique
 
-### 1. Configuration Supabase
+| Partie | Outils |
+|---|---|
+| Site | React 18, TypeScript, Vite, Tailwind CSS, React Router 6 |
+| Carte | Leaflet et OpenStreetMap |
+| Données et comptes | Supabase (PostgreSQL, Auth, Storage) |
+| Aperçus WhatsApp et Facebook | Fonction Vercel `frontend/api/apercu.js` |
+| Option Cardano | Aiken (Plutus V3), Lucid Evolution, Demeter (Preprod) |
 
-1. Créez un projet Supabase
-2. Appliquez les migrations dans `supabase/migrations/` (éditeur SQL ou CLI)
-3. Récupérez :
-   - `Project URL` → `VITE_SUPABASE_URL`
-   - `anon public key` → `VITE_SUPABASE_ANON_KEY`
-
-Migrations escrow / codes secrets importantes :
-- `fix_order_release_codes_rls.sql`
-- `mark_release_code_used_only_after_onchain_success.sql`
-- `expire_stale_escrows_testnet.sql` (support applicatif testnet)
-- `restrict_expire_stale_escrows_testnet.sql` (à exécuter juste après : réserve la fonction au backend)
-- `harden_access_control.sql` (à exécuter après la mise en ligne du frontend correspondant : protège les emails, les droits admin, les commandes et les notes)
-- `harden_rewards_and_messages.sql` (à exécuter en dernier, après la mise en ligne du frontend correspondant : protège les points WZP, les réclamations et les messages)
-
-### 2. Configuration Demeter (Preprod)
-
-1. Créez / ouvrez votre projet Demeter Preprod
-2. Récupérez :
-   - URL Blockfrost-compatible → `VITE_DEMETER_BLOCKFROST_URL_PREPROD`
-   - Clé API → `VITE_DEMETER_BLOCKFROST_KEY_PREPROD`
-
-Exemple d’URL :
 ```text
-https://cardano-preprod.blockfrost-m1.demeter.run
+wenze/
+├── frontend/
+│   ├── api/                      Aperçus des liens partagés
+│   ├── contracts/escrow/         Contrat Aiken
+│   ├── public/                   Images, vidéo, contrat compilé
+│   └── src/
+│       ├── blockchain/           Paiement, libération et remboursement Cardano
+│       ├── components/uhakika/   Éléments du marché
+│       ├── pages/
+│       └── utils/                Catégories, formulaires, recherche, prix, boutiques
+├── backend/                      API Express, facultative
+├── supabase/
+│   ├── migrations/               Scripts SQL
+│   └── functions/                Email de récompense
+├── supabase_schema.sql           Tables de départ
+└── CHANGELOG.md
 ```
 
-Fallback accepté côté app : `VITE_BLOCKFROST_PROJECT_ID` (compatibilité ancienne config).
+## Installation
 
-### 3. Configuration Frontend
+Il faut Node.js 18 ou plus récent, et un projet [Supabase](https://supabase.com).
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/mwatsimulamo/wenze.git
 cd wenze/frontend
 npm install
-cp .env.example .env   # ou créez .env manuellement
-```
-
-Variables `.env` recommandées :
-
-```env
-# Supabase
-VITE_SUPABASE_URL=https://votre-projet.supabase.co
-VITE_SUPABASE_ANON_KEY=votre-cle-publique-supabase
-
-# Demeter Preprod (recommandé)
-VITE_DEMETER_BLOCKFROST_URL_PREPROD=https://cardano-preprod.blockfrost-m1.demeter.run
-VITE_DEMETER_BLOCKFROST_KEY_PREPROD=votre-cle-demeter
-
-# Fallback optionnel
-# VITE_BLOCKFROST_PROJECT_ID=preprod...
-
-# Adresse escrow (optionnelle / info)
-VITE_ESCROW_ADDRESS_TESTNET=addr_test1...
-```
-
-Lancer l’app :
-
-```bash
+cp .env.example .env
 npm run dev
 ```
 
-Accessible sur `http://localhost:5173`
+Remplissez `.env` avant la dernière commande. Le site s'ouvre sur `http://localhost:5173`.
 
-> Important : lancez les commandes git / npm depuis la **racine du monorepo** ou `frontend/` selon le cas.  
-> Le dépôt Git principal est à la racine `wenze/` (pas le `.git` éventuel dans `frontend/`).
+### Base de données
 
-## Fonctionnalités
+Exécutez `supabase_schema.sql` dans l'éditeur SQL de Supabase, puis les scripts de `supabase/migrations/`. Le guide des colonnes de base est dans [README_MIGRATIONS.md](supabase/migrations/README_MIGRATIONS.md).
 
-### Authentification
-- Email / mot de passe
-- Google OAuth
-- Profils utilisateurs automatiques
+Terminez par ces scripts, dans cet ordre :
 
-### Gestion des Produits
-- Création, édition, suppression
-- Prix en ADA / FC
-- Catégories multiples
-- Statut marché :
-  - `available` : achetable
-  - `escrow_web2` : visible mais réservé (badge **En escrow**)
-  - `sold` : vendu après libération réussie
+| Script | Rôle |
+|---|---|
+| `harden_access_control.sql` | Protège profils, droits admin, commandes et notes |
+| `harden_rewards_and_messages.sql` | Protège points, réclamations et messages |
+| `create_shops.sql` | Boutiques |
+| `add_payment_and_delivery.sql` | Moyens de paiement et livraison |
+| `add_stock_and_collections.sql` | Quantités et collections |
+| `add_dollar_price_and_places.sql` | Prix en dollars, marchés et carte |
+| `add_listing_details.sql` | Questions de chaque catégorie |
 
-### Transactions & Escrow
-1. **Paiement** : l’acheteur verrouille les ADA dans le script (`Lock`)
-2. **Confirmation vendeur** : statut `shipped` + génération du code secret
-3. **Réception acheteur** : saisie du code → `Release` on-chain → fonds au vendeur
-4. **Timeout testnet (5 min)** : `Refund` possible après deadline → fonds renvoyés à l’acheteur du datum
-5. **Produit** : reste visible en escrow pendant le lock ; revient `available` si refund
+`repair_shop_access.sql` sert à réparer les droits des boutiques et les profils manquants. Exécutez-le si `create_shops.sql` a été relancé après les autres.
 
-### Système de Points WZP
-- Points attribués par la base, une seule fois, quand la commande est terminée
-- Solde visible dans le profil
+Pour l'escrow, exécutez aussi `fix_order_release_codes_rls.sql`, `mark_release_code_used_only_after_onchain_success.sql`, `expire_stale_escrows_testnet.sql`, puis `restrict_expire_stale_escrows_testnet.sql`.
 
-### Messagerie
-- Chat par commande
-- Négociation de prix
-- Présence / lecture
+### Mise en ligne
 
-## Escrow Cardano
+Sur [Vercel](https://vercel.com), choisissez `frontend` comme **Root Directory** et ajoutez les variables de `.env.example`. Après un changement de variable, relancez un déploiement. Chaque fusion dans `master` met le site à jour.
+
+### Administration
+
+Mettez `is_admin = true` sur un profil dans Supabase. Cette personne peut alors ouvrir `/admin/products` et `/admin/rewards`, et marquer une boutique comme visitée.
+
+## Option Cardano (bientôt)
+
+Le paiement protégé sur Cardano bloque l'argent dans un contrat jusqu'à la réception du produit. Il restera **une option** : personne n'en a besoin pour acheter ou vendre.
+
+**Il fonctionne aujourd'hui en démonstration, sur le réseau de test Preprod.** Les ADA de test ne valent rien : ne remettez jamais un vrai produit contre eux. Seules les annonces dont le titre commence par « Démo » peuvent être payées ainsi. La démonstration demande un wallet compatible CIP-30 réglé sur Preprod, comme Eternl, Lace, Nami, Vespr ou Yoroi.
+
+Les points WZP récompensent les échanges terminés. La base les attribue une seule fois par commande.
 
 ### Logique smart contract (Aiken / Plutus V3)
 
@@ -199,96 +164,24 @@ Puis synchroniser :
 
 Hash actuel (V3) : `f5af499f02f911de09c33e1faff63f4721c64140cdf53f1e9383f93f`
 
-## Structure du Projet
+Après une mise à jour du contrat, les fonds bloqués avec l'ancien hash ne sont pas compatibles : il faut refaire un paiement de test.
 
-```
-wenze/
-├── frontend/
-│   ├── src/
-│   │   ├── blockchain/          # Lucid + escrow
-│   │   │   ├── escrowContract.ts
-│   │   │   ├── lucidService.ts
-│   │   │   ├── prepareAdaPayment.ts
-│   │   │   ├── prepareAdaRelease.ts
-│   │   │   └── config.ts        # Demeter / Blockfrost
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── pages/
-│   │   └── utils/
-│   ├── public/contracts/        # Artefacts Plutus
-│   └── contracts/escrow/        # Source Aiken
-├── backend/                     # API Express (optionnel)
-├── supabase/
-│   ├── migrations/
-│   └── functions/
-└── README.md
-```
+## Limites connues
 
-### Wallets Supportés
+- La confiance repose sur le rendez-vous et le contrôle : l'identité des vendeurs n'est pas vérifiée.
+- Le contrat n'a pas d'arbitre. Après le délai, l'acheteur peut être remboursé même si le produit a été remis.
+- Les remboursements automatiques demandent encore qu'une page soit ouverte.
+- Le passage au réseau principal de Cardano n'est pas fait.
 
-Nami, Eternl, Lace, Flint, Vespr, Yoroi et tout wallet compatible CIP-30.
+## Versions
 
-## Déploiement (Vercel)
+Le projet suit le format majeure.mineure.correctif. La version 1.0.0 marquera le lancement public. Chaque changement est noté dans le [CHANGELOG](CHANGELOG.md).
 
-1. Importez le projet sur [Vercel](https://vercel.com), avec le **Root Directory** : `frontend`
-2. Variables d’environnement (tous les environnements) :
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_DEMETER_BLOCKFROST_URL_PREPROD`
-   - `VITE_DEMETER_BLOCKFROST_KEY_PREPROD`
-   - (optionnel) `VITE_BLOCKFROST_PROJECT_ID`
-3. Redeploy après toute modification des variables `VITE_*`
+## Contribuer
 
-## État Actuel & Limitations
-
-### Fonctionnel
-- Authentification Supabase (Email/Password, Google OAuth)
-- Gestion des produits (publication, édition, suppression)
-- Types de prix (fixe ou négociable avec plage min-max)
-- Disponibilité des services (disponible/indisponible)
-- Négociation de prix + chat avec statut de lecture et présence en ligne
-- Escrow Lock / Release / Refund (Preprod via Demeter)
-- Code secret consommé seulement après succès on-chain
-- Badge / statut produit `escrow_web2`
-- Deadline testnet 5 minutes
-- Système de points WZP (distribution automatique)
-- Multi-langue (Français/Swahili)
-- Statistiques en temps réel
-
-### À améliorer
-- Keeper backend dédié pour soumettre les `Refund` même sans page ouverte
-- Optimisations perf / tests automatisés
-- Passage mainnet (clés Blockfrost mainnet)
-
-### Notes techniques
-- Réseau courant : **Preprod**
-- Lucid Evolution + Aiken Plutus V3
-- Les anciens UTXO locked avec un **ancien hash de script** ne sont pas compatibles : refaire un paiement escrow après mise à jour du contrat
-
-## Configuration Avancée
-
-### Edge Functions Supabase
-
-Le projet inclut une Edge Function pour l'envoi d'emails de notification :
-
-- **Fonction** : `send-reward-notification`
-- **Service** : Resend API
-- **Configuration** : Voir `supabase/functions/send-reward-notification/README.md`
-
-### Système d'Administration
-
-Pour créer un compte administrateur et gérer les récompenses WZP :
-
-1. Exécutez la migration `add_is_admin_to_profiles.sql`
-2. Mettez à jour un profil avec `is_admin = true` dans Supabase
-3. Accédez à `/admin/rewards` pour gérer les récompenses
-
-## Contribution
-
-1. Fork
-2. Branche feature
-3. Commit clair (ex. `feat: migrer Blockfrost vers Demeter et corriger l'escrow Cardano`)
-4. PR
+1. Créez une branche depuis `master`.
+2. Écrivez un message de commit clair.
+3. Ouvrez une pull request qui explique le changement.
 
 ## Licence
 
@@ -296,16 +189,4 @@ Projet propriétaire. Tous droits réservés.
 
 ## Remerciements
 
-- [Cardano](https://cardano.org/)
-- [Demeter](https://demeter.run/)
-- [Supabase](https://supabase.com/)
-- [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution)
-- [Aiken](https://aiken-lang.org/)
-
----
-
-<div align="center">
-
-*WENZE - L'avenir du commerce sécurisé en RDC*
-
-</div> .
+[OpenStreetMap](https://www.openstreetmap.org/), [Supabase](https://supabase.com/), [Cardano](https://cardano.org/), [Demeter](https://demeter.run/), [Lucid Evolution](https://github.com/Anastasia-Labs/lucid-evolution) et [Aiken](https://aiken-lang.org/).
