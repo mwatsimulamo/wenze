@@ -7,6 +7,9 @@ const loaders = {
   Shops: () => import('../pages/Shops'),
   ShopPage: () => import('../pages/ShopPage'),
   ShopForm: () => import('../pages/ShopForm'),
+  Cart: () => import('../pages/Cart'),
+  CollectionPage: () => import('../pages/CollectionPage'),
+  MyCollections: () => import('../pages/MyCollections'),
   CardanoOption: () => import('../pages/CardanoOption'),
   Login: () => import('../pages/Login'),
   Signup: () => import('../pages/Signup'),
@@ -36,6 +39,9 @@ export const ListingDetail = lazy(loaders.ListingDetail);
 export const Shops = lazy(loaders.Shops);
 export const ShopPage = lazy(loaders.ShopPage);
 export const ShopForm = lazy(loaders.ShopForm);
+export const Cart = lazy(loaders.Cart);
+export const CollectionPage = lazy(loaders.CollectionPage);
+export const MyCollections = lazy(loaders.MyCollections);
 export const CardanoOption = lazy(loaders.CardanoOption);
 export const Login = lazy(loaders.Login);
 export const Signup = lazy(loaders.Signup);
@@ -62,7 +68,10 @@ const PUBLIC: [RegExp, () => Promise<unknown>][] = [
   [/^\/annonces\/[^/]+$/, loaders.ListingDetail],
   [/^\/boutiques$/, loaders.Shops],
   [/^\/boutique\/[^/]+$/, loaders.ShopPage],
+  [/^\/boutique\/[^/]+\/[^/]+$/, loaders.CollectionPage],
   [/^\/ma-boutique$/, loaders.ShopForm],
+  [/^\/ma-boutique\/collections$/, loaders.MyCollections],
+  [/^\/panier$/, loaders.Cart],
   [/^\/cardano$/, loaders.CardanoOption],
   [/^\/login$/, loaders.Login],
   [/^\/signup$/, loaders.Signup],

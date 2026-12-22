@@ -4,6 +4,11 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/boutique/:id/:rayon",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot).*" }],
+      "destination": "/api/apercu?page=boutique&id=:id&rayon=:rayon"
+    },
+    {
       "source": "/:page(annonces|boutique)/:id",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot).*" }],
       "destination": "/api/apercu?page=:page&id=:id"

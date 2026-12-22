@@ -22,15 +22,27 @@ const read = async (table, columns, filter) => {
 const price = ({ price_type: type, price_min: min, price_max: max, price_fc: fixed }) =>
   type === 'negotiable' && min && max && min < max ? `${fc(min)} à ${fc(max)}` : fixed ? fc(fixed) : '';
 
-const describe = async (kind, id) => {
+const describe = async (kind, id, rayon) => {
   if (kind === 'annonces' && /^[0-9a-f-]{36}$/i.test(id)) {
     const item = await read('products', 'title,description,image_url,price_fc,price_type,price_min,price_max,status', `id=eq.${id}`);
     if (item) {
       return {
-        title: [short(item.title, 70), item.status === 'available' ? price(item) : 'plus disponible'].filter(Boolean).join(', '),
+        title: [short(item.title, 70), item.status === 'available' ? price(item) : item.status === 'sold' ? 'vendu' : 'plus disponible'].filter(Boolean).join(', '),
         text: short(item.description, 120) || 'Voyez-le, vérifiez-le, puis payez.',
         image: item.image_url,
       };
+    }
+  }
+  if (kind === 'boutique' && rayon && /^[a-z0-9-]{3,50}$/.test(id) && /^[a-z0-9-]{1,50}$/.test(rayon)) {
+    const found = await read('collections', 'name,product_ids,shops!inner(owner_id,name,addresses)', `shops.slug=eq.${id}&slug=eq.${rayon}`);
+    if (found) {
+      const { name, addresses, owner_id: owner } = found.shops;
+      const ids = found.product_ids.filter((one) => /^[0-9a-f-]{36}$/i.test(one)).slice(0, 50);
+      // Sans photo, l'aperçu garde le nom de la collection et l'image d'Uhakika.
+      const photo = ids.length
+        ? await read('products', 'image_url', `id=in.(${ids})&seller_id=eq.${owner}&status=eq.available&image_url=like.https*`).catch(() => null)
+        : null;
+      return { title: short(`${found.name}, ${name}`, 90), text: [addresses?.[0], 'Voyez-le, vérifiez-le, puis payez.'].filter(Boolean).join('. '), image: photo?.image_url };
     }
   }
   if (kind === 'boutique' && /^[a-z0-9-]{3,50}$/.test(id)) {
@@ -42,18 +54,19 @@ const describe = async (kind, id) => {
 
 export async function GET(request) {
   const url = new URL(request.url);
-  const path = url.pathname.match(/^\/(annonces|boutique)\/([^/]+)/);
+  const path = url.pathname.match(/^\/(annonces|boutique)\/([^/]+)(?:\/([^/]+))?/);
   const kind = url.searchParams.get('page') ?? path?.[1] ?? '';
   const id = url.searchParams.get('id') ?? path?.[2] ?? '';
+  const rayon = kind === 'boutique' ? url.searchParams.get('rayon') ?? path?.[3] ?? '' : '';
   let found = null;
   try {
-    found = await describe(kind, id);
+    found = await describe(kind, id, rayon);
   } catch (error) {
     console.error('Aperçu impossible :', error);
   }
   const host = request.headers.get('x-forwarded-host') ?? url.host;
   const origin = `https://${host}`;
-  const page = found ? `${origin}/${kind}/${id}` : origin;
+  const page = found ? `${origin}/${kind}/${id}${rayon && `/${rayon}`}` : origin;
   const title = found?.title ?? 'Uhakika, acheter et vendre à Goma';
   const text = found?.text ?? 'Voyez-le, vérifiez-le, puis payez.';
   const image = /^https:\/\//.test(found?.image ?? '') ? found.image : `${origin}/partage.jpg`;

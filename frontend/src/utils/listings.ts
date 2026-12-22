@@ -1,9 +1,10 @@
 import { supabase } from '../lib/supabase';
 import { categoryOf } from './categories';
+import { hasColumns, selectWith } from './columns';
 import { convertADAToFC, convertFCToADA, formatFC } from './currencyConverter';
 import { load } from './liveData';
 import { fetchShops, SHOPS_KEY } from './shops';
-import { selectWithTerms, Terms, termsOf } from './terms';
+import { Terms, termsOf } from './terms';
 
 export interface Listing extends Partial<Terms> {
   id: string;
@@ -24,6 +25,10 @@ export interface Listing extends Partial<Terms> {
   status: string;
   seller_id: string;
   created_at: string;
+  /** Pièces restantes. Absent si la base ne les connaît pas encore. */
+  quantity?: number;
+  /** Date à laquelle l'annonce quitte les listes si le vendeur ne la confirme pas. */
+  online_until?: string;
   /** Conditions réelles, boutique comprise. Remplies par les listes. */
   terms?: Terms | null;
   seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
@@ -39,21 +44,30 @@ const COLUMNS =
 export const isDemo = (item: { title?: string | null }): boolean =>
   /^\s*d[ée]mo(nstration)?(?!\p{L})/iu.test(item.title ?? '');
 
-const fetchAvailable = async (): Promise<Listing[]> => {
+const withShopTerms = async (request: PromiseLike<{ data: unknown; error: unknown }>): Promise<Listing[]> => {
   const [{ data, error }, shops] = await Promise.all([
-    selectWithTerms(COLUMNS, (columns) => supabase
-      .from('products')
-      .select(columns)
-      .eq('status', 'available')
-      .order('created_at', { ascending: false })
-      .limit(500)),
+    request,
     // Sans les boutiques, les annonces restent utiles.
     load(SHOPS_KEY, fetchShops).catch(() => []),
   ]);
   if (error) throw error;
   const shopOf = new Map(shops.map((shop) => [shop.owner_id, shop]));
-  return (data as unknown as Listing[]).map((item) => ({ ...item, terms: termsOf(item, shopOf.get(item.seller_id)) }));
+  return (data as Listing[]).map((item) => ({ ...item, terms: termsOf(item, shopOf.get(item.seller_id)) }));
 };
+
+const fetchAvailable = async (): Promise<Listing[]> => {
+  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock'], (columns) => {
+    const request = supabase.from('products').select(columns).eq('status', 'available');
+    // « now » est l'heure de la base, pas celle du téléphone. Les démonstrations n'expirent pas.
+    return (hasColumns('stock') ? request.or('online_until.gt.now,title.ilike.d*mo*') : request)
+      .order('created_at', { ascending: false })
+      .limit(500);
+  }));
+};
+
+/** Annonces précises, vendues comprises : pour le panier. */
+export const fetchListingsById = (ids: string[]): Promise<Listing[]> =>
+  withShopTerms(selectWith(COLUMNS, ['terms', 'stock'], (columns) => supabase.from('products').select(columns).in('id', ids)));
 
 export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
 /** Clé des annonces gardées en mémoire (voir liveData). */
@@ -62,13 +76,13 @@ export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable(
 
 /** Toutes les annonces d'une personne, vendues comprises. */
 export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> => {
-  const { data, error } = await supabase.from('products').select(COLUMNS).eq('seller_id', sellerId).order('created_at', { ascending: false });
+  const { data, error } = await selectWith(COLUMNS, ['stock'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
   if (error) throw error;
   return data as unknown as Listing[];
 };
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
-  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
   // 22P02 : l'adresse ne contient pas un identifiant valide.
   if (error && error.code !== '22P02') throw error;
   return (data ?? null) as unknown as Listing | null;

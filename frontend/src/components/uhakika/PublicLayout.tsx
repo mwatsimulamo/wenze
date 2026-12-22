@@ -1,6 +1,8 @@
 import { Suspense, useEffect } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ShoppingBag, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../utils/cart';
 import { CATEGORIES } from '../../utils/categories';
 import { takeReturn, useReturnState } from '../../utils/returnTo';
 import { PageSkeleton } from './Loading';
@@ -12,6 +14,7 @@ const NAV_LINK = 'inline-flex min-h-[44px] items-center font-medium underline-of
 /** Mise en page des pages publiques : accueil, annonces et option Cardano. */
 const PublicLayout = () => {
   const { user } = useAuth();
+  const inCart = useCart().length;
   const navigate = useNavigate();
   const returnState = useReturnState();
   const { pathname, hash } = useLocation();
@@ -40,9 +43,13 @@ const PublicLayout = () => {
               <Logo onDark />
             </Link>
             <div className="order-last w-full md:order-none md:flex-1"><SearchBox key={query} initial={query} /></div>
-            <nav aria-label="Menu principal" className="flex items-center gap-x-5 whitespace-nowrap text-base">
+            <nav aria-label="Menu principal" className="flex items-center gap-x-4 whitespace-nowrap text-base sm:gap-x-5">
               <Link to="/products/new" className={NAV_LINK}>Vendre</Link>
-              <Link to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} className={NAV_LINK}>{user ? 'Mon compte' : 'Connexion'}</Link>
+              <Link to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} className={NAV_LINK}><span className="sr-only sm:not-sr-only">{user ? 'Mon compte' : 'Connexion'}</span><User className="mx-1.5 h-6 w-6 sm:hidden" aria-hidden="true" /></Link>
+              <Link to="/panier" aria-label={inCart ? `Panier, ${inCart} produit${inCart > 1 ? 's' : ''}` : 'Panier, vide'} className="relative inline-flex h-11 w-9 items-center justify-center">
+                <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                {inCart > 0 && <span aria-hidden="true" className="absolute -right-1 top-0 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brique px-1 text-[13px] font-bold leading-none">{inCart}</span>}
+              </Link>
             </nav>
           </div>
         </div>

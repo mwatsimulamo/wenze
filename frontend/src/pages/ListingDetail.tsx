@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import CheckList from '../components/uhakika/CheckList';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard, { ListingPhoto, SellerAvatar } from '../components/uhakika/ListingCard';
+import StockActions from '../components/uhakika/StockActions';
+import { addToCart, useCart } from '../utils/cart';
+import { isExpired, quantityOf } from '../utils/stock';
 import OfferForm from '../components/uhakika/OfferForm';
 import ShareBox, { CopyLink } from '../components/uhakika/ShareBox';
 import { ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
@@ -37,7 +40,7 @@ const Message = ({ title, text }: { title: string; text: string }) => (
   </section>
 );
 
-const OwnerActions = ({ listing }: { listing: Listing }) => {
+const OwnerActions = ({ listing, onChange }: { listing: Listing; onChange: (change: Partial<Listing>) => void }) => {
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
@@ -53,13 +56,14 @@ const OwnerActions = ({ listing }: { listing: Listing }) => {
     console.error('Suppression impossible :', cause);
     // 23503 : une commande ou une conversation dépend encore de cette annonce.
     setError(cause?.code === '23503'
-      ? 'Un acheteur vous a déjà écrit pour cette annonce. Elle ne peut pas être supprimée.'
+      ? 'Un acheteur vous a déjà écrit pour cette annonce. Elle ne peut pas être supprimée : marquez-la comme vendue.'
       : 'L’annonce n’a pas été supprimée. Vérifiez votre connexion, puis réessayez.');
   };
 
   return (
     <>
       <Link to={`/products/${listing.id}/edit`} className={`${BUTTON_MAIN} flex-[1_1_100%]`}>Modifier mon annonce</Link>
+      <StockActions listing={listing} onChange={onChange} />
       <button type="button" onClick={handleDelete} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Supprimer</button>
       {error && <p role="alert" className="w-full font-semibold">{error}</p>}
     </>
@@ -74,7 +78,8 @@ const ListingDetail = () => {
   const [shop, setShop] = useState<Shop | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [wantsDelivery, setWantsDelivery] = useState(false);
-  const [similar, setSimilar] = useState<Listing[]>([]);
+  const [others, setOthers] = useState<Listing[]>([]);
+  const cart = useCart();
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(listing ? 'ready' : 'loading');
 
   useEffect(() => {
@@ -82,7 +87,7 @@ const ListingDetail = () => {
     // L'annonce déjà vue dans la liste s'affiche tout de suite, puis se met à jour.
     const known = peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null;
     setListing(known);
-    setSimilar(known ? similarListings(known, peek<Listing[]>(LISTINGS_KEY) ?? []) : []);
+    setOthers(peek<Listing[]>(LISTINGS_KEY) ?? []);
     setState(known ? 'ready' : 'loading');
     fetchListing(id ?? '')
       .then((found) => {
@@ -92,7 +97,7 @@ const ListingDetail = () => {
         if (found) {
           rememberViewed(found.id);
           // Les annonces proches sont un bonus : leur absence ne doit pas gêner la page.
-          load(LISTINGS_KEY, fetchListings).then((all) => current && setSimilar(similarListings(found, all))).catch(console.error);
+          load(LISTINGS_KEY, fetchListings).then((all) => current && setOthers(all)).catch(console.error);
         }
         document.title = found ? `${found.title}, Uhakika` : 'Annonce introuvable, Uhakika';
       })
@@ -133,6 +138,11 @@ const ListingDetail = () => {
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Voir le profil';
   const category = categoryOf(listing);
   const canContact = available && !isOwner;
+  const quantity = quantityOf(listing);
+  const inCart = cart.some((line) => line.id === listing.id);
+  // Produit parti : les autres produits du même vendeur intéressent plus que ceux d'ailleurs.
+  const sameSeller = available ? [] : others.filter((item) => item.seller_id === listing.seller_id && item.id !== listing.id).slice(0, 4);
+  const similar = sameSeller.length ? sameSeller : similarListings(listing, others);
 
   return (
     <>
@@ -164,16 +174,21 @@ const ListingDetail = () => {
               <div className="mt-6 rounded-[20px] border border-[#dedbd4] p-5 sm:p-6">
                 <p className="text-[clamp(30px,3.2vw,40px)] font-extrabold leading-tight">{listingPrice(listing)}</p>
                 {listing.price_type === 'negotiable' && <p className="text-gris">Prix à discuter</p>}
-                {!available && <p className="mt-3 text-[19px] font-semibold">Cette annonce n’est plus disponible.</p>}
+                {!available && <p className="mt-3 inline-block rounded-lg bg-basalte px-3.5 py-1.5 text-[19px] font-bold text-white">{listing.status === 'sold' ? 'Vendu' : 'N’est plus disponible'}</p>}
+                {available && quantity > 1 && hasPickup && <p className="mt-1 text-gris">{quantity} disponibles</p>}
+                {canContact && isExpired(listing) && <p className="mt-3 rounded-[14px] bg-sable p-4 font-medium">Le vendeur n’a pas confirmé cette annonce depuis 30 jours. Demandez-lui si le produit est encore là.</p>}
                 {canContact && <p className="mt-3">Ne payez jamais avant d’avoir vu et vérifié.{!terms && ' Ensuite, payez le vendeur en cash ou par mobile money.'}</p>}
                 {canContact && terms && chosen && <DealChoice terms={terms} payment={chosen} onPayment={setPayment} delivery={delivered} onDelivery={setWantsDelivery} address={shop?.addresses[0]} withPickup={hasPickup} />}
                 {canContact && total && <p className="mt-4 text-[19px] font-bold">Total avec livraison : {formatFC(total)} FC</p>}
 
                 <div className="mt-5 flex flex-wrap gap-3">
-                  {isOwner && <OwnerActions listing={listing} />}
+                  {isOwner && <OwnerActions listing={listing} onChange={(change) => setListing({ ...listing, ...change })} />}
                   {canContact && contactUrl && (
                     <a href={contactUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON_MAIN} flex-[1_1_100%]`}>Écrire sur WhatsApp</a>
                   )}
+                  {canContact && hasPickup && (inCart
+                    ? <Link to="/panier" className={`${BUTTON_OUTLINE} flex-[1_1_100%]`}>Dans votre panier. L’ouvrir</Link>
+                    : <button type="button" onClick={() => addToCart(listing.id)} className={`${BUTTON_OUTLINE} flex-[1_1_100%]`}>Ajouter au panier</button>)}
                   {canContact && listing.contact_email && (
                     <a href={`mailto:${encodeURIComponent(listing.contact_email)}?subject=${encodeURIComponent(listing.title)}`} className={`${BUTTON_OUTLINE} flex-[1_1_200px]`}>Écrire par email</a>
                   )}
@@ -228,7 +243,7 @@ const ListingDetail = () => {
       {similar.length > 0 && (
         <section className={SECTION}>
           <div className={WRAP}>
-            <h2 className={H2}>À voir aussi</h2>
+            <h2 className={H2}>{sameSeller.length ? 'Du même vendeur' : 'À voir aussi'}</h2>
             <div className={`${GRID} mt-8`}>{similar.map((item) => <ListingCard key={item.id} listing={item} />)}</div>
           </div>
         </section>

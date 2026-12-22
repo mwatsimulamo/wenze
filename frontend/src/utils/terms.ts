@@ -1,3 +1,4 @@
+import { hasColumns } from './columns';
 import { formatFC } from './currencyConverter';
 
 export type Payment = 'cash' | 'mobile_money' | 'crypto';
@@ -19,21 +20,7 @@ export const PAYMENTS: { id: Payment; name: string; by: string; how: string }[] 
 
 export const DEFAULT_TERMS: Terms = { payments: ['cash', 'mobile_money'], delivery: false, delivery_fee_fc: null, delivery_area: null };
 
-export const TERMS_COLUMNS = ', payments, delivery, delivery_fee_fc, delivery_area';
-
-// Les colonnes n'existent pas tant que add_payment_and_delivery.sql n'a pas été exécuté.
-let ready = true;
-export const termsReady = () => ready;
-
-/** Lit avec les colonnes de paiement et de livraison, ou sans elles si la base ne les a pas encore. */
-export const selectWithTerms = async <T extends { error: { code?: string } | null }>(columns: string, run: (columns: string) => PromiseLike<T>): Promise<T> => {
-  if (ready) {
-    const result = await run(columns + TERMS_COLUMNS);
-    if (result.error?.code !== '42703') return result;
-    ready = false;
-  }
-  return run(columns);
-};
+export const termsReady = () => hasColumns('terms');
 
 const NOT_DELIVERED = ['service', 'real_estate'];
 export const canDeliver = (category: string) => !NOT_DELIVERED.includes(category);
@@ -59,8 +46,8 @@ export const deliveryLabel = (terms: Terms): string =>
   terms.delivery ? [`Livraison : ${deliveryPrice(terms)}`, terms.delivery_area].filter(Boolean).join('. ') : 'Pas de livraison';
 
 /** Phrase ajoutée au message de l'acheteur. */
-export const choiceText = (payment: Payment | null, delivery: boolean): string => {
+export const choiceText = (payment: Payment | null, delivery: boolean, many = false): string => {
   const by = PAYMENTS.find(({ id }) => id === payment)?.by;
   if (!by) return delivery ? 'Je voudrais être livré(e).' : '';
-  return `Je préfère payer ${by}, ${delivery ? 'avec livraison' : 'et venir chercher le produit'}.`;
+  return `Je préfère payer ${by}, ${delivery ? 'avec livraison' : `et venir chercher ${many ? 'les produits' : 'le produit'}`}.`;
 };
