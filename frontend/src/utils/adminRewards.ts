@@ -88,29 +88,6 @@ export const updateRewardClaimStatus = async (
   sendEmail: boolean = true
 ): Promise<{ success: boolean; message?: string }> => {
   try {
-    // Récupérer les données de la réclamation avant mise à jour (pour l'email)
-    let claimData: RewardClaimWithUser | null = null;
-    if (status === 'sent' && sendEmail) {
-      const { data } = await supabase
-        .from('wzp_rewards_claims')
-        .select(`
-          *,
-          profiles:user_id(id, username, full_name)
-        `)
-        .eq('id', claimId)
-        .single();
-      
-      if (data) {
-        const emails = await getUserEmailsAsAdmin([data.user_id]);
-        claimData = {
-          ...data,
-          user: data.profiles
-            ? { ...data.profiles, email: emails.get(data.user_id) ?? null }
-            : undefined,
-        } as RewardClaimWithUser;
-      }
-    }
-
     const updateData: any = { status };
 
     if (txHash && status === 'sent') {
@@ -130,18 +107,10 @@ export const updateRewardClaimStatus = async (
       };
     }
 
-    // Envoyer la notification email si le statut est 'sent' et qu'on a les données
-    if (status === 'sent' && sendEmail && claimData && claimData.user?.email) {
-      sendRewardNotification({
-        email: claimData.user.email,
-        userName: claimData.user.full_name || claimData.user.username || 'Utilisateur',
-        rewardAmount: claimData.reward_ada,
-        txHash: txHash,
-        month: claimData.month,
-        year: claimData.year,
-      }).catch(error => {
-        console.error(`Erreur envoi email pour ${claimData.user?.email}:`, error);
-        // Ne pas bloquer si l'email échoue
+    if (status === 'sent' && sendEmail) {
+      // Ne pas bloquer si l'email échoue
+      sendRewardNotification(claimId).catch(error => {
+        console.error('Erreur envoi email de récompense:', error);
       });
     }
 
