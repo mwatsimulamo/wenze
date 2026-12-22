@@ -11,7 +11,7 @@ const OfferForm = ({ listing, choice }: { listing: Listing; choice: string }) =>
   const { user } = useAuth();
   const navigate = useNavigate();
   const returnState = useReturnState();
-  const [price, setPrice] = useState(() => String(Math.round(listingPriceFC(listing))));
+  const [price, setPrice] = useState(() => String(listing.price_usd ?? Math.round(listingPriceFC(listing))));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,7 +19,7 @@ const OfferForm = ({ listing, choice }: { listing: Listing; choice: string }) =>
     event.preventDefault();
     const amount = Number(price);
     if (!user || !(amount > 0)) {
-      setError('Indiquez un prix en francs congolais.');
+      setError(`Indiquez un prix en ${listing.price_usd ? 'dollars' : 'francs congolais'}.`);
       return;
     }
     setSending(true);
@@ -38,12 +38,13 @@ const OfferForm = ({ listing, choice }: { listing: Listing; choice: string }) =>
       <h2 className={`${TITLE} text-[22px] leading-tight`}>Proposer un prix</h2>
       {user ? (
         <form onSubmit={handleSubmit} noValidate>
-          <label htmlFor="prix" className="mt-3 block font-medium">Votre prix en FC</label>
+          <label htmlFor="prix" className="mt-3 block font-medium">Votre prix en {listing.price_usd ? '$' : 'FC'}</label>
           <div className="mt-1.5 flex flex-wrap gap-2.5">
             <input
               id="prix"
               type="number"
-              inputMode="numeric"
+              inputMode="decimal"
+              step="any"
               min="1"
               value={price}
               onChange={(event) => setPrice(event.target.value)}

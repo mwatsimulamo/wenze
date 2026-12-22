@@ -8,10 +8,10 @@ type Change = Pick<Partial<Listing>, 'status' | 'quantity' | 'online_until'>;
 
 export const quantityOf = (listing: Pick<Listing, 'quantity'>): number => listing.quantity ?? 1;
 
-/** Vrai si la base connaît les quantités (add_stock_and_collections.sql). */
+/** Demande à la base quelles colonnes facultatives elle connaît. Vrai si elle suit les quantités. */
 export const STOCK_KEY = 'colonnes-stock';
 export const checkStock = async (): Promise<boolean> => {
-  const { error } = await selectWith('id', ['stock'], (columns) => supabase.from('products').select(columns).limit(1));
+  const { error } = await selectWith('id', ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).limit(1));
   if (error) throw error;
   return hasColumns('stock');
 };

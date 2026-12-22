@@ -4,6 +4,9 @@ const GROUPS = {
   terms: { columns: 'payments, delivery, delivery_fee_fc, delivery_area', ready: true },
   /** add_stock_and_collections.sql */
   stock: { columns: 'quantity, online_until', ready: true },
+  /** add_dollar_price_and_places.sql */
+  usd: { columns: 'price_usd', ready: true },
+  place: { columns: 'market, lat, lng', ready: true },
 };
 export type ColumnGroup = keyof typeof GROUPS;
 
@@ -20,8 +23,8 @@ export const selectWith = async <T extends { error: { code?: string; message?: s
     const asked = groups.filter(hasColumns);
     const result = await run(withColumns(columns, ...asked));
     if (result.error?.code !== '42703' || !asked.length) return result;
-    const message = result.error.message ?? '';
-    const missing = asked.find((group) => GROUPS[group].columns.split(', ').some((name) => message.includes(name))) ?? asked[0];
+    const name = result.error.message?.match(/(\w+)"? does not exist/)?.[1] ?? '';
+    const missing = asked.find((group) => GROUPS[group].columns.split(', ').includes(name)) ?? asked[0];
     GROUPS[missing].ready = false;
   }
 };

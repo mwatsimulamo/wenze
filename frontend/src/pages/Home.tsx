@@ -6,6 +6,7 @@ import { Mark } from '../components/uhakika/Logo';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import ShopCard from '../components/uhakika/ShopCard';
+import MarketLinks from '../components/uhakika/MarketLinks';
 import { BUTTON_MAIN, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
 import { fetchListings, Listing, LISTINGS_KEY } from '../utils/listings';
@@ -121,6 +122,8 @@ const Home = () => {
           </ol>
         </div>
       </section>
+
+      <MarketLinks listings={listings} />
 
       <section id="controle" className={`${SECTION} scroll-mt-28`}>
         <div className={WRAP}>

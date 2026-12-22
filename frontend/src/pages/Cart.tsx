@@ -72,9 +72,9 @@ const SellerCart = ({ items, shop }: { items: CartItem[]; shop: Shop | undefined
           {terms && chosen
             ? <DealChoice terms={terms} payment={chosen} onPayment={setPayment} delivery={delivered} onDelivery={setWantsDelivery} address={shop?.addresses[0]} withPickup many={many} />
             : <p className="mt-5">Convenez du paiement avec le vendeur.</p>}
-          {total.amount > 0 && <p className="mt-5 text-[23px] font-extrabold leading-tight">Total : {formatFC(total.amount)} FC</p>}
+          {total.text && <p className="mt-5 text-[23px] font-extrabold leading-tight">Total : {total.text}</p>}
           {fee ? <p className="text-gris">Livraison comprise : {formatFC(fee)} FC</p> : null}
-          {total.open && <p className="text-gris">Un prix reste à discuter avec le vendeur.</p>}
+          {total.open && <p className="text-gris">Au moins un prix se discute avec le vendeur.</p>}
           {url ? (
             <>
               <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => setSent(true)} className={`${BUTTON_MAIN} mt-5 w-full sm:w-auto`}>Envoyer ma liste sur WhatsApp</a>

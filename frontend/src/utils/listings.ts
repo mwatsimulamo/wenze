@@ -1,17 +1,20 @@
 import { supabase } from '../lib/supabase';
 import { categoryOf } from './categories';
 import { hasColumns, selectWith } from './columns';
-import { convertADAToFC, convertFCToADA, formatFC } from './currencyConverter';
+import { convertADAToFC, convertFCToADA, convertUSDToFC, formatFC, formatUSD } from './currencyConverter';
 import { load } from './liveData';
+import { Place, placeOf } from './places';
 import { fetchShops, SHOPS_KEY } from './shops';
 import { Terms, termsOf } from './terms';
 
-export interface Listing extends Partial<Terms> {
+export interface Listing extends Partial<Terms>, Partial<Place> {
   id: string;
   title: string;
   description: string | null;
   price_ada: number;
   price_fc: number | null;
+  /** Prix fixé en dollars. Vide : le prix est en francs. */
+  price_usd?: number | null;
   price_type: 'fixed' | 'negotiable' | null;
   price_min: number | null;
   price_max: number | null;
@@ -31,6 +34,7 @@ export interface Listing extends Partial<Terms> {
   online_until?: string;
   /** Conditions réelles, boutique comprise. Remplies par les listes. */
   terms?: Terms | null;
+  place?: Place | null;
   seller: { full_name: string | null; username: string | null; avatar_url?: string | null } | null;
 }
 
@@ -52,11 +56,11 @@ const withShopTerms = async (request: PromiseLike<{ data: unknown; error: unknow
   ]);
   if (error) throw error;
   const shopOf = new Map(shops.map((shop) => [shop.owner_id, shop]));
-  return (data as Listing[]).map((item) => ({ ...item, terms: termsOf(item, shopOf.get(item.seller_id)) }));
+  return (data as Listing[]).map((item) => ({ ...item, terms: termsOf(item, shopOf.get(item.seller_id)), place: placeOf(item, shopOf.get(item.seller_id)) }));
 };
 
 const fetchAvailable = async (): Promise<Listing[]> => {
-  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock'], (columns) => {
+  return withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => {
     const request = supabase.from('products').select(columns).eq('status', 'available');
     // « now » est l'heure de la base, pas celle du téléphone. Les démonstrations n'expirent pas.
     return (hasColumns('stock') ? request.or('online_until.gt.now,title.ilike.d*mo*') : request)
@@ -67,7 +71,7 @@ const fetchAvailable = async (): Promise<Listing[]> => {
 
 /** Annonces précises, vendues comprises : pour le panier. */
 export const fetchListingsById = (ids: string[]): Promise<Listing[]> =>
-  withShopTerms(selectWith(COLUMNS, ['terms', 'stock'], (columns) => supabase.from('products').select(columns).in('id', ids)));
+  withShopTerms(selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).in('id', ids)));
 
 export const fetchListings = async (): Promise<Listing[]> => (await fetchAvailable()).filter((item) => !isDemo(item));
 /** Clé des annonces gardées en mémoire (voir liveData). */
@@ -76,24 +80,28 @@ export const fetchDemos = async (): Promise<Listing[]> => (await fetchAvailable(
 
 /** Toutes les annonces d'une personne, vendues comprises. */
 export const fetchSellerListings = async (sellerId: string): Promise<Listing[]> => {
-  const { data, error } = await selectWith(COLUMNS, ['stock'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
+  const { data, error } = await selectWith(COLUMNS, ['stock', 'usd'], (columns) => supabase.from('products').select(columns).eq('seller_id', sellerId).order('created_at', { ascending: false }));
   if (error) throw error;
   return data as unknown as Listing[];
 };
 
 export const fetchListing = async (id: string): Promise<Listing | null> => {
-  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'stock', 'usd', 'place'], (columns) => supabase.from('products').select(columns).eq('id', id).maybeSingle());
   // 22P02 : l'adresse ne contient pas un identifiant valide.
   if (error && error.code !== '22P02') throw error;
   return (data ?? null) as unknown as Listing | null;
 };
 
-export const listingPriceFC = (listing: Listing): number => listing.price_fc || convertADAToFC(listing.price_ada);
+type Priced = Pick<Listing, 'price_fc' | 'price_ada' | 'price_usd' | 'price_type' | 'price_max'>;
 
-export const listingPrice = (listing: Listing): string =>
-  listing.price_type === 'negotiable' && listing.price_min && listing.price_max && listing.price_min < listing.price_max
-    ? `${formatFC(listing.price_min)} à ${formatFC(listing.price_max)} FC`
-    : `${formatFC(listingPriceFC(listing))} FC`;
+/** Prix demandé, en francs. Une ancienne annonce avec deux limites garde la plus haute : c'est celle qui se discute. */
+export const listingPriceFC = (listing: Priced): number => {
+  if (listing.price_usd) return convertUSDToFC(Number(listing.price_usd));
+  return (listing.price_type === 'negotiable' && listing.price_max) || listing.price_fc || convertADAToFC(listing.price_ada);
+};
+
+export const listingPrice = (listing: Priced): string =>
+  listing.price_usd ? `${formatUSD(Number(listing.price_usd))} $` : `${formatFC(listingPriceFC(listing))} FC`;
 
 export const conditionLabel = (listing: Listing): string | null =>
   listing.category === 'service' || !listing.condition ? null : listing.condition === 'new' ? 'Neuf' : 'Occasion';
@@ -113,7 +121,9 @@ export const sellerWhatsAppUrl = (listing: Listing, pageUrl: string, shopNumber?
 };
 
 /** Envoie une proposition au vendeur et renvoie l'identifiant de la conversation. */
-export const sendOffer = async (listing: Listing, buyerId: string, priceFC: number, choice = ''): Promise<string> => {
+/** Le prix est dans la monnaie de l'annonce. */
+export const sendOffer = async (listing: Listing, buyerId: string, price: number, choice = ''): Promise<string> => {
+  const priceFC = listing.price_usd ? convertUSDToFC(price) : price;
   const priceADA = convertFCToADA(priceFC);
   const { data, error } = await supabase
     .from('orders')
@@ -134,7 +144,7 @@ export const sendOffer = async (listing: Listing, buyerId: string, priceFC: numb
   const { error: messageError } = await supabase.from('messages').insert([{
     order_id: data.id,
     sender_id: buyerId,
-    content: `Bonjour, je suis intéressé(e) par « ${listing.title} » à ${formatFC(priceFC)} FC. Je veux voir et vérifier avant de payer.${choice && ` ${choice}`}`,
+    content: `Bonjour, je suis intéressé(e) par « ${listing.title} » à ${listing.price_usd ? `${formatUSD(price)} $` : `${formatFC(price)} FC`}. Je veux voir et vérifier avant de payer.${choice && ` ${choice}`}`,
   }]);
   if (messageError) console.error('Message non envoyé :', messageError);
   return data.id;

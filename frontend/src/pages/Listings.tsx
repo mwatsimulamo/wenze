@@ -5,6 +5,7 @@ import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_MAIN, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES, categoryOf } from '../utils/categories';
 import { fetchListings, LISTINGS_KEY, listingPriceFC } from '../utils/listings';
+import { countMarkets } from '../utils/places';
 import { useCached } from '../utils/liveData';
 import { closestListings, parseQuery, searchListings } from '../utils/search';
 import { PAYMENTS } from '../utils/terms';
@@ -19,10 +20,13 @@ const Listings = () => {
   const condition = params.get('etat') ?? '';
   const payment = PAYMENTS.find(({ id }) => id === params.get('paiement'))?.id;
   const delivery = params.get('livraison') === 'oui';
+  const market = params.get('marche') ?? '';
   const sort = params.get('tri') ?? '';
   const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
 
-  const heading = category?.name ?? (query ? `« ${query} »` : 'Toutes les annonces');
+  const markets = useMemo(() => countMarkets((listings ?? []).map((item) => item.place)), [listings]);
+
+  const heading = category?.name ?? (market || null) ?? (query ? `« ${query} »` : 'Toutes les annonces');
   useEffect(() => { document.title = `${heading} à Goma, Uhakika`; }, [heading]);
 
   const setFilter = (name: string, value: string) => {
@@ -37,22 +41,23 @@ const Listings = () => {
       (!category || categoryOf(item).id === category.id)
       && (!condition || item.condition === condition)
       && (!payment || item.terms?.payments?.includes(payment))
+      && (!market || item.place?.market === market)
       && (!delivery || item.terms?.delivery));
     if (sort === 'prix') found.sort((a, b) => listingPriceFC(a) - listingPriceFC(b));
     if (sort === 'prix-haut') found.sort((a, b) => listingPriceFC(b) - listingPriceFC(a));
     return found;
-  }, [listings, query, category, condition, payment, delivery, sort]);
+  }, [listings, query, category, condition, payment, delivery, market, sort]);
 
   const { min, max } = parseQuery(query);
   const closest = results.length === 0 && query ? closestListings(listings ?? [], query) : [];
-  const filtered = Boolean(query || category || condition || payment || delivery);
+  const filtered = Boolean(query || category || condition || payment || delivery || market);
 
   return (
     <section className={SECTION}>
       <div className={WRAP}>
         <h1 className={`${TITLE} text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>{heading}</h1>
 
-        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
           <label className="col-span-2 block font-medium sm:col-span-1">
             Catégorie
             <select value={category?.id ?? ''} onChange={(event) => setFilter('categorie', event.target.value)} className={FIELD}>
@@ -82,6 +87,15 @@ const Listings = () => {
               <option value="oui">Possible</option>
             </select>
           </label>
+          {(markets.length > 0 || market) && (
+            <label className="block font-medium">
+              Marché
+              <select value={market} onChange={(event) => setFilter('marche', event.target.value)} className={FIELD}>
+                <option value="">Tous</option>
+                {[...new Set([...markets.map((item) => item.market), ...(market ? [market] : [])])].map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="block font-medium">
             Trier par
             <select value={sort} onChange={(event) => setFilter('tri', event.target.value)} className={FIELD}>

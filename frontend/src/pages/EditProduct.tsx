@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { accountKey } from '../utils/account';
 import { uploadImage } from '../utils/images';
-import { LISTINGS_KEY } from '../utils/listings';
+import { listingPriceFC, LISTINGS_KEY } from '../utils/listings';
 import { forget, useCached } from '../utils/liveData';
 import { QuantityField } from '../components/uhakika/StockActions';
 import { checkStock, STOCK_KEY } from '../utils/stock';
@@ -13,8 +13,11 @@ import { ListingTerms } from '../components/uhakika/TermsFields';
 import { fetchShopOf, shopOfKey } from '../utils/shops';
 import { canDeliver, DEFAULT_TERMS, Terms, termsOf, termsReady } from '../utils/terms';
 import { useToast } from '../components/Toast';
-import { convertFCToADA, convertADAToFC, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
-import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Footprints, TrendingUp, AlertTriangle } from 'lucide-react';
+import { hasColumns } from '../utils/columns';
+import PlaceFields, { cleanPlace } from '../components/uhakika/PlaceFields';
+import { NO_PLACE, Place } from '../utils/places';
+import PriceFields, { EMPTY_PRICE, isPriceValid, Price, priceColumns } from '../components/uhakika/PriceFields';
+import { Camera, Upload, ArrowLeft, Package, Tag, FileText, Ruler, Phone, Mail, Footprints, AlertTriangle } from 'lucide-react';
 
 const EditProduct = () => {
   const { id } = useParams();
@@ -32,7 +35,6 @@ const EditProduct = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    price_fc: '',
     category: 'electronics',
     condition: 'new', // 'new' or 'used'
     fashion_type: '',
@@ -47,9 +49,12 @@ const EditProduct = () => {
   const pieces = Math.min(9999, Math.max(1, Math.round(Number(quantity)) || 1));
   const { data: hasStock } = useCached(STOCK_KEY, checkStock);
 
+  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
+  // Avec une boutique, l'annonce prend son marché et sa position.
+  const hasPlace = hasStock !== undefined && hasColumns('place') && shop === null;
+
   // Vide : comme la boutique, ou cash et mobile money sans boutique.
   const [ownTerms, setOwnTerms] = useState<Terms | null>(null);
-  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
   const shopTerms = shop ? termsOf({ category: '' }, shop) : null;
   const delivers = canDeliver(formData.category);
   // La boutique n'a pas fini de charger : on n'écrit rien, l'annonce la suivra.
@@ -61,11 +66,8 @@ const EditProduct = () => {
       : { payments: null, delivery: false, delivery_fee_fc: null, delivery_area: null };
   };
 
-  // Calculer le prix en ADA en temps réel
-  const priceInADA = useMemo(() => {
-    if (!formData.price_fc || isNaN(parseFloat(formData.price_fc))) return 0;
-    return convertFCToADA(parseFloat(formData.price_fc));
-  }, [formData.price_fc]);
+  const [place, setPlace] = useState<Place>(NO_PLACE);
+  const [price, setPrice] = useState<Price>(EMPTY_PRICE);
 
   useEffect(() => {
     if (id && user) {
@@ -93,13 +95,11 @@ const EditProduct = () => {
       // Déterminer si c'est une catégorie personnalisée
       const isCustomCategory = !STANDARD_CATEGORIES.includes(data.category);
       
-      // Utiliser price_fc si disponible (prioritaire), sinon convertir depuis price_ada
-      const priceInFC = data.price_fc || (data.price_ada ? convertADAToFC(data.price_ada) : 0);
-      
+      setPrice({ amount: String(data.price_usd ?? listingPriceFC(data)), usd: Boolean(data.price_usd), negotiable: data.price_type === 'negotiable' });
+
       setFormData({
         title: data.title || '',
         description: data.description || '',
-        price_fc: priceInFC > 0 ? priceInFC.toString() : '',
         category: isCustomCategory ? 'other' : data.category || 'electronics',
         condition: data.condition || 'new',
         fashion_type: data.fashion_type || '',
@@ -111,6 +111,7 @@ const EditProduct = () => {
       });
 
       setOwnTerms(termsOf(data, null));
+      setPlace({ market: data.market ?? null, lat: data.lat ?? null, lng: data.lng ?? null });
       setQuantity(String(data.quantity || 1));
 
       if (data.image_url) {
@@ -191,9 +192,8 @@ const EditProduct = () => {
       return;
     }
 
-    // Validation du prix en FC
-    if (!formData.price_fc || parseFloat(formData.price_fc) <= 0) {
-      toast.warning('Prix requis', 'Veuillez entrer un prix valide en Francs Congolais.');
+    if (!isPriceValid(price)) {
+      toast.warning('Prix requis', 'Écrivez un prix plus grand que zéro.');
       return;
     }
 
@@ -247,15 +247,9 @@ const EditProduct = () => {
       const updateData: any = {
         title: formData.title,
         description: formData.description,
-        price_ada: priceInADA, // Prix en ADA au moment de la mise à jour
+        ...priceColumns(price),
         category: finalCategory,
       };
-
-      // Ajouter price_fc seulement si la valeur est valide
-      // (la colonne pourrait ne pas exister encore si la migration n'a pas été exécutée)
-      if (formData.price_fc && !isNaN(parseFloat(formData.price_fc)) && parseFloat(formData.price_fc) > 0) {
-        updateData.price_fc = parseFloat(formData.price_fc);
-      }
 
       // Ajouter les champs Mode seulement si applicable
       if (formData.category === 'fashion') {
@@ -293,6 +287,7 @@ const EditProduct = () => {
       }
 
       Object.assign(updateData, termFields());
+      if (hasPlace) Object.assign(updateData, cleanPlace(place));
       if (hasStock && delivers) updateData.quantity = pieces;
       if (hasStock) updateData.online_until = new Date().toISOString();
 
@@ -439,49 +434,7 @@ const EditProduct = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 dark:text-gray-200">
-                  <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400" />
-                  Prix (Francs Congolais)
-                </label>
-                <div className="relative">
-                  <input 
-                    type="number" 
-                    name="price_fc" 
-                    required
-                    min="0"
-                    step="100"
-                    className="w-full px-3 sm:px-4 py-3 sm:py-3.5 pr-16 sm:pr-20 bg-gray-50 border border-gray-200 rounded-lg sm:rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white transition outline-none text-sm sm:text-base dark:bg-gray-900 dark:border-gray-700"
-                    value={formData.price_fc}
-                    onChange={handleChange}
-                    placeholder="0"
-                  />
-                  <span className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-gray-400 font-medium text-sm">FC</span>
-                </div>
-                {/* Affichage de la conversion en temps réel */}
-                {formData.price_fc && parseFloat(formData.price_fc) > 0 && (
-                  <div className="mt-2 p-3 bg-primary/5 border border-primary/20 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-primary" />
-                        <span className="text-xs text-gray-600 dark:text-gray-300">Équivalent en ADA:</span>
-                      </div>
-                      <span className="text-sm font-bold text-primary">
-                        {formatADA(priceInADA)} ADA
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                        Taux: 1 ADA = {getExchangeRate().toLocaleString('fr-FR')} FC
-                      </span>
-                      <span className="text-[10px] text-green-600 font-medium flex items-center gap-1 dark:text-green-300">
-                        <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-                        Temps réel
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <PriceFields value={price} onChange={setPrice} dollars={hasStock !== undefined && hasColumns('usd')} />
               <div>
                 <label className="text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2 block dark:text-gray-200">Catégorie</label>
                 <select 
@@ -654,6 +607,8 @@ const EditProduct = () => {
         </div>
 
         {hasStock && delivers && <QuantityField value={quantity} onChange={setQuantity} />}
+
+        {hasPlace && <section className="rounded-xl border border-gray-200 bg-white p-4 text-base text-basalte shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"><PlaceFields value={place} onChange={setPlace} /></section>}
 
         {termsReady() && shop !== undefined && <ListingTerms value={ownTerms} onChange={setOwnTerms} shop={shopTerms} delivery={delivers} />}
 

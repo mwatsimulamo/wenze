@@ -5,7 +5,10 @@ import CheckList from '../components/uhakika/CheckList';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import ListingCard, { ListingPhoto, SellerAvatar } from '../components/uhakika/ListingCard';
 import StockActions from '../components/uhakika/StockActions';
-import { addToCart, useCart } from '../utils/cart';
+import { CryptoBadge } from '../components/uhakika/Badges';
+import PlaceView from '../components/uhakika/PlaceView';
+import { placeOf } from '../utils/places';
+import { addToCart, cartTotal, useCart } from '../utils/cart';
 import { isExpired, quantityOf } from '../utils/stock';
 import OfferForm from '../components/uhakika/OfferForm';
 import ShareBox, { CopyLink } from '../components/uhakika/ShareBox';
@@ -132,7 +135,8 @@ const ListingDetail = () => {
   const delivered = Boolean(terms?.delivery && wantsDelivery);
   const hasPickup = canDeliver(listing.category);
   const choice = terms ? (hasPickup ? choiceText(chosen, delivered) : `Je préfère payer ${PAYMENTS.find(({ id: key }) => key === chosen)?.by}.`) : '';
-  const total = delivered && terms?.delivery_fee_fc && listing.price_type !== 'negotiable' ? listingPriceFC(listing) + terms.delivery_fee_fc : null;
+  const total = delivered && terms?.delivery_fee_fc ? cartTotal([{ listing, count: 1 }], terms.delivery_fee_fc).text : null;
+  const place = placeOf(listing, shop);
   const contactUrl = sellerWhatsAppUrl(listing, pageUrl, shop?.whatsapp, choice);
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${pageUrl}`)}`;
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Voir le profil';
@@ -173,13 +177,14 @@ const ListingDetail = () => {
 
               <div className="mt-6 rounded-[20px] border border-[#dedbd4] p-5 sm:p-6">
                 <p className="text-[clamp(30px,3.2vw,40px)] font-extrabold leading-tight">{listingPrice(listing)}</p>
-                {listing.price_type === 'negotiable' && <p className="text-gris">Prix à discuter</p>}
+                {(listing.price_usd || listing.price_type === 'negotiable') && <p className="text-gris">{[listing.price_usd && `Environ ${formatFC(listingPriceFC(listing))} FC`, listing.price_type === 'negotiable' && 'Prix à discuter'].filter(Boolean).join('. ')}</p>}
+                {terms?.payments?.includes('crypto') && <p className="mt-3"><CryptoBadge /></p>}
                 {!available && <p className="mt-3 inline-block rounded-lg bg-basalte px-3.5 py-1.5 text-[19px] font-bold text-white">{listing.status === 'sold' ? 'Vendu' : 'N’est plus disponible'}</p>}
                 {available && quantity > 1 && hasPickup && <p className="mt-1 text-gris">{quantity} disponibles</p>}
                 {canContact && isExpired(listing) && <p className="mt-3 rounded-[14px] bg-sable p-4 font-medium">Le vendeur n’a pas confirmé cette annonce depuis 30 jours. Demandez-lui si le produit est encore là.</p>}
                 {canContact && <p className="mt-3">Ne payez jamais avant d’avoir vu et vérifié.{!terms && ' Ensuite, payez le vendeur en cash ou par mobile money.'}</p>}
                 {canContact && terms && chosen && <DealChoice terms={terms} payment={chosen} onPayment={setPayment} delivery={delivered} onDelivery={setWantsDelivery} address={shop?.addresses[0]} withPickup={hasPickup} />}
-                {canContact && total && <p className="mt-4 text-[19px] font-bold">Total avec livraison : {formatFC(total)} FC</p>}
+                {canContact && total && <p className="mt-4 text-[19px] font-bold">Total avec livraison : {total}</p>}
 
                 <div className="mt-5 flex flex-wrap gap-3">
                   {isOwner && <OwnerActions listing={listing} onChange={(change) => setListing({ ...listing, ...change })} />}
@@ -209,6 +214,7 @@ const ListingDetail = () => {
                 {!canContact && terms && <Fact label="Paiement" value={paymentNames(terms)} />}
                 {!canContact && terms && hasPickup && <Fact label="Livraison" value={terms.delivery ? deliveryPrice(terms) : 'non'} />}
               </dl>
+              {place && <div className="mt-7"><PlaceView place={place} address={shop?.addresses[0]} name={shop?.name ?? listing.title} /></div>}
               {canContact && (
                 <p className="mt-4 text-[15px] text-gris">
                   En développement : <Link to="/cardano" className="underline underline-offset-4">le paiement protégé sur Cardano</Link>.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { Shop } from '../../utils/shops';
+import { CryptoBadge, MarketLine } from './Badges';
 import { Mark } from './Logo';
 
 const COVERS = ['bg-brique text-white', 'bg-sable text-basalte', 'bg-basalte text-white'];
@@ -28,8 +29,10 @@ const ShopCard = ({ shop, count }: { shop: Shop; count: number }) => (
     <span className="relative flex flex-1 flex-col px-3 pb-4 sm:px-5 sm:pb-5">
       <ShopLogo shop={shop} className="-mt-6 h-11 w-11 rounded-[13px] border-[3px] border-white text-[18px] sm:-mt-8 sm:h-[62px] sm:w-[62px] sm:rounded-[17px] sm:text-[24px]" />
       <span className="mt-2.5 line-clamp-2 break-words text-[17px] font-bold leading-tight sm:mt-3.5 sm:text-[21px]">{shop.name}</span>
+      {shop.market && <MarketLine market={shop.market} className="mt-1.5" />}
       {shop.addresses[0] && <span className="mt-1 truncate text-[15px] text-gris sm:text-base">{shop.addresses[0]}</span>}
       <span className="mt-0.5 text-[15px] text-gris">{count === 0 ? 'Produits à venir' : count > 1 ? `${count} produits` : '1 produit'}</span>
+      {shop.payments?.includes('crypto') && <CryptoBadge className="mt-2 self-start" />}
       {shop.visited_at && <span className="mt-2"><VisitedBadge /></span>}
     </span>
   </Link>

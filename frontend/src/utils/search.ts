@@ -1,4 +1,5 @@
 import { CATEGORIES, Category, categoryOf, guessCategory, normalize } from './categories';
+import { convertUSDToFC } from './currencyConverter';
 import { Listing, listingPriceFC } from './listings';
 
 export interface ParsedQuery {
@@ -8,7 +9,7 @@ export interface ParsedQuery {
 }
 
 const STOP_WORDS = new Set(
-  'je tu il un une des de du la le les l d au aux a en et ou pour avec sur chez mon ma mes cherche chercher veux voudrais acheter trouver goma fc francs franc prix natafuta nataka ya na wa kwa'.split(' '));
+  'je tu il un une des de du la le les l d au aux a en et ou pour avec sur chez mon ma mes cherche chercher veux voudrais acheter trouver goma fc francs franc prix marche natafuta nataka ya na wa kwa'.split(' '));
 
 // Mots de même sens. Une recherche « viatu » trouve « Chaussure ».
 const SYNONYMS = [
@@ -38,7 +39,7 @@ const toAmount = (digits: string, unit?: string): number => {
   return unit ? value * (unit.startsWith('mil') && unit.includes('ion') ? 1_000_000 : 1000) : value;
 };
 
-const AMOUNT = "(\\d[\\d\\s.,]*)\\s*(millions?|mille|k)?\\b";
+const AMOUNT = "(\\d[\\d\\s.,]*)\\s*(millions?|mille|k)?\\b\\s*(\\$|usd|dollars?)?";
 const MAX_PRICE = new RegExp(`(?:moins de|moins cher que|maximum|max|jusqu.?a|chini ya|<)\\s*${AMOUNT}`);
 const MIN_PRICE = new RegExp(`(?:plus de|minimum|min|a partir de|zaidi ya|>)\\s*${AMOUNT}`);
 
@@ -49,7 +50,8 @@ export const parseQuery = (query: string): ParsedQuery => {
     const found = text.match(pattern);
     if (!found) return null;
     text = text.replace(found[0], ' ');
-    return toAmount(found[1], found[2]) || null;
+    const amount = toAmount(found[1], found[2]);
+    return (found[3] ? convertUSDToFC(amount) : amount) || null;
   };
   const max = take(MAX_PRICE);
   const min = take(MIN_PRICE);
@@ -75,7 +77,7 @@ const withinTypos = (a: string, b: string, limit: number): boolean => {
 const wordMatches = (word: string, listing: Listing): boolean => {
   if (WHOLE_CATEGORY[word] && categoryOf(listing).id === WHOLE_CATEGORY[word]) return true;
   const title = normalize(listing.title);
-  const text = `${title} ${normalize(listing.description ?? '')}`;
+  const text = `${title} ${normalize(listing.description ?? '')} ${normalize(listing.place?.market ?? '')}`;
   const tokens = text.split(/[^\p{L}\p{N}-]+/u).map(singular);
   // Un mot court comme « pc » ou « tv » doit être entier ; un mot plus long peut être un début de mot.
   const contains = (term: string) =>
