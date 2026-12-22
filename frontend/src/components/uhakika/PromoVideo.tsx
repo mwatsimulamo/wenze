@@ -69,7 +69,7 @@ const PromoVideo = () => {
             playsInline
             controls={state !== 'affiche'}
             onError={() => { setFailed(true); setState('affiche'); }}
-            aria-label="Présentation d’Uhakika : chercher, rencontrer le vendeur, vérifier, payer et vendre"
+            aria-label="Présentation d’Uhakika : chercher, discuter le prix, vérifier, payer et vendre"
             className="h-full w-full object-cover"
           >
             <track kind="captions" srcLang="fr" label="Français" src="/video/uhakika.vtt" />
