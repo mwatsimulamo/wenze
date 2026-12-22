@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { PageSkeleton } from '../components/uhakika/Loading';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getWZPLeaderboard, LeaderboardUser } from '../utils/getWZPLeaderboard';
@@ -9,7 +10,6 @@ import {
   Crown, 
   ArrowLeft,
   CheckCircle,
-  Loader2,
   Gift,
   TrendingUp,
   Search,
@@ -274,16 +274,7 @@ const Leaderboard = () => {
   }, [leaderboard, user]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-900">
-        <div className="max-w-7xl mx-auto px-4 py-8">
-          <div className="flex flex-col items-center justify-center min-h-[400px]">
-            <Loader2 className="w-16 h-16 text-primary animate-spin mb-4" />
-            <p className="text-gray-600 text-lg dark:text-gray-300">Chargement du classement...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   if (error) {

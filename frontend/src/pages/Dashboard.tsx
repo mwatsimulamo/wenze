@@ -1,431 +1,142 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { supabase } from '../lib/supabase';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { logger } from '../utils/logger';
-import { getWZPTotal } from '../utils/getWZPTotal';
+import { ChevronRight } from 'lucide-react';
+import { ListingPhoto } from '../components/uhakika/ListingCard';
+import { PageSkeleton } from '../components/uhakika/Loading';
+import OrderRow from '../components/uhakika/OrderRow';
+import { BUTTON_DARK, TITLE } from '../components/uhakika/styles';
+import { useAuth } from '../context/AuthContext';
+import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/account';
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
-import { 
-  Package,
-  ShoppingCart,
-  PlusCircle,
-  Clock,
-  CheckCircle,
-  Truck,
-  AlertCircle,
-  ArrowRight,
-  TrendingUp,
-  Award,
-  DollarSign,
-  Activity,
-  BarChart3,
-  Sparkles
-} from 'lucide-react';
+import { Listing, listingPrice } from '../utils/listings';
+import { useCached } from '../utils/liveData';
 
-interface Order {
-  id: string;
-  status: string;
-  amount_ada: number;
-  created_at: string;
-  products: {
-    title: string;
-    image_url: string;
-  };
-}
+const HEADING = `${TITLE} text-[26px] leading-tight text-basalte dark:text-white`;
+const LINK = 'inline-flex min-h-[44px] items-center font-semibold text-basalte underline underline-offset-4 dark:text-kivu';
+const BUTTON = `${BUTTON_DARK} dark:!bg-kivu dark:!text-basalte dark:hover:!bg-white`;
+
+const Fact = ({ label, value, detail }: { label: string; value: string; detail?: string }) => (
+  <div>
+    <dt className="text-[15px] text-gris dark:text-gray-300">{label}</dt>
+    <dd className={`${TITLE} mt-0.5 text-[24px] leading-tight text-basalte dark:text-white`}>{value}</dd>
+    {detail && <dd className="text-[15px] text-gris dark:text-gray-300">{detail}</dd>}
+  </div>
+);
+
+const MyListing = ({ listing }: { listing: Listing }) => {
+  const share = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${window.location.origin}/annonces/${listing.id}`)}`;
+  return (
+    <li className="min-w-0">
+      <Link to={`/annonces/${listing.id}`} className="group block">
+        <ListingPhoto listing={listing} alt="" className="h-40 sm:h-48" />
+        <span className="mt-3 block truncate font-titre text-[19px] font-bold leading-tight tracking-tight text-basalte underline-offset-4 group-hover:underline dark:text-white">{listing.title}</span>
+        <span className="mt-1 block font-semibold text-basalte dark:text-white">{listingPrice(listing)}</span>
+      </Link>
+      {listing.status === 'available' ? (
+        <p className="flex flex-wrap gap-x-4">
+          <Link to={`/products/${listing.id}/edit`} className={LINK}>Modifier</Link>
+          <a href={share} target="_blank" rel="noopener noreferrer" className={LINK}>Partager</a>
+        </p>
+      ) : (
+        <p className="py-2.5 text-[15px] text-gris dark:text-gray-300">N’est plus en vente</p>
+      )}
+    </li>
+  );
+};
 
 const Dashboard = () => {
   const { user } = useAuth();
-  
-  const [loading, setLoading] = useState(true);
-  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
-  const [pendingActions, setPendingActions] = useState<Order[]>([]);
-  
-  const [stats, setStats] = useState({
-    totalOrders: 0,
-    totalSales: 0,
-    totalProducts: 0,
-    pendingCount: 0,
-    wzpTotal: 0,
-    totalRevenue: 0,
-  });
+  const userId = user!.id;
+  const { data, failed } = useCached(accountKey(userId), () => fetchAccount(userId));
 
-  useEffect(() => {
-    if (user) {
-      fetchData();
-    }
-  }, [user]);
+  useEffect(() => { document.title = 'Mon compte, Uhakika'; }, []);
 
-  const fetchData = async () => {
-    if (!user?.id) return;
-    
-    try {
-      // Utiliser le cache pour les données qui changent peu
-      const cacheKey = `dashboard_${user.id}`;
-      
-      // Exécuter toutes les requêtes en parallèle pour réduire la latence
-      const [
-        buyerOrders,
-        sellerOrders,
-        products,
-        revenueData,
-        ordersData,
-        actionsData,
-        pendingCount,
-        wzpTotal
-      ] = await Promise.all([
-        supabase.from('orders').select('*', { count: 'exact', head: true }).eq('buyer_id', user.id),
-        supabase.from('orders').select('*', { count: 'exact', head: true }).eq('seller_id', user.id),
-        supabase.from('products').select('*', { count: 'exact', head: true }).eq('seller_id', user.id),
-        supabase.from('orders').select('amount_ada').eq('seller_id', user.id).eq('status', 'completed'),
-        supabase
-          .from('orders')
-          .select(`id, status, amount_ada, created_at, products (title, image_url)`)
-          .eq('buyer_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(5),
-        supabase
-          .from('orders')
-          .select(`id, status, amount_ada, created_at, products (title, image_url)`)
-          .eq('seller_id', user.id)
-          .in('status', ['pending', 'escrow_web2'])
-          .order('created_at', { ascending: false })
-          .limit(5),
-        supabase
-          .from('orders')
-          .select('*', { count: 'exact', head: true })
-          .eq('seller_id', user.id)
-          .in('status', ['pending', 'escrow_web2']),
-        getWZPTotal(user.id)
-      ]);
+  if (failed) return <p role="alert" className="py-10 text-basalte dark:text-white">Votre compte ne se charge pas. Vérifiez votre connexion, puis rechargez la page.</p>;
+  if (!data) return <PageSkeleton />;
 
-      // Calculate total revenue
-      const totalRevenue = revenueData.data?.reduce((sum, order) => sum + (order.amount_ada || 0), 0) || 0;
-
-      const statsData = {
-        totalOrders: buyerOrders.count || 0,
-        totalSales: sellerOrders.count || 0,
-        totalProducts: products.count || 0,
-        pendingCount: pendingCount.count || 0,
-        wzpTotal: wzpTotal || 0,
-        totalRevenue: totalRevenue,
-      };
-
-      // S'assurer que products est un objet, pas un tableau
-      const recentOrdersData = (ordersData.data || []).map(order => ({
-        ...order,
-        products: Array.isArray(order.products) ? order.products[0] || { title: '', image_url: '' } : order.products || { title: '', image_url: '' }
-      }));
-      
-      const actionsDataFormatted = (actionsData.data || []).map(order => ({
-        ...order,
-        products: Array.isArray(order.products) ? order.products[0] || { title: '', image_url: '' } : order.products || { title: '', image_url: '' }
-      }));
-
-      setStats(statsData);
-      setRecentOrders(recentOrdersData as Order[]);
-      setPendingActions(actionsDataFormatted as Order[]);
-    } catch (error) {
-      logger.error('Error fetching data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'pending': return <Clock className="w-4 h-4 text-amber-500" />;
-      case 'escrow_web2': return <AlertCircle className="w-4 h-4 text-blue-500" />;
-      case 'shipped': return <Truck className="w-4 h-4 text-violet-500" />;
-      case 'completed': return <CheckCircle className="w-4 h-4 text-green-500" />;
-      default: return <Clock className="w-4 h-4 text-gray-400" />;
-    }
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'pending': return 'En attente';
-      case 'escrow_web2': return 'Fonds bloqués';
-      case 'shipped': return 'Confirmée';
-      case 'completed': return 'Terminé';
-      case 'cancelled': return 'Annulé';
-      default: return status;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending': return 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800';
-      case 'escrow_web2': return 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800';
-      case 'shipped': return 'bg-violet-50 text-violet-600 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800';
-      case 'completed': return 'bg-green-50 text-green-600 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800';
-      default: return 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700';
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <svg className="animate-spin h-10 w-10 text-primary mx-auto mb-4" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
-          </svg>
-          <p className="text-gray-500 dark:text-gray-400">Chargement...</p>
-        </div>
-      </div>
-    );
-  }
+  const { orders, listings, points, name } = data;
+  const firstName = (name || user?.email?.split('@')[0] || '').trim().split(/\s+/)[0];
+  const actions = orders.map((order) => ({ order, action: nextAction(order, userId) })).filter(({ action }) => action);
+  const advices = listings.map((listing) => ({ listing, advice: listingAdvice(listing) })).filter(({ advice }) => advice);
+  const sales = orders.filter((order) => order.seller_id === userId && order.status === 'completed');
+  const purchases = orders.filter((order) => order.buyer_id === userId && order.status === 'completed');
+  const revenue = sales.reduce((sum, order) => sum + (order.amount_ada || 0), 0);
+  const online = listings.filter((listing) => listing.status === 'available');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white mb-2">
-              <span className="text-basalte dark:text-white">
-                Tableau de bord
-              </span>
-            </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-lg">
-              Bienvenue, <span className="font-semibold text-slate-700 dark:text-slate-300">{user?.email?.split('@')[0]}</span>
-            </p>
-          </div>
-          <Link
-            to="/products/new"
-            className="hidden md:flex items-center gap-2 bg-gradient-to-r from-primary to-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:shadow-xl hover:shadow-primary/30 transition-all hover:-translate-y-0.5 shadow-lg shadow-primary/20"
-          >
-            <PlusCircle className="w-5 h-5" />
-            Vendre un produit
-          </Link>
-        </div>
+    <div className="mx-auto max-w-[1160px] text-[17px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+        <h1 className={`${TITLE} min-w-0 break-words text-[clamp(34px,4.2vw,50px)] leading-[1.05] text-basalte dark:text-white`}>Bonjour {firstName}</h1>
+        <Link to="/products/new" className={BUTTON}>Publier une annonce</Link>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <Link
-          to="/products/new"
-          className="group bg-gradient-to-br from-blue-500 to-primary rounded-2xl p-6 text-white shadow-lg shadow-blue-500/20 hover:shadow-xl hover:shadow-blue-500/30 transition-all hover:-translate-y-1"
-        >
-          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <PlusCircle className="w-6 h-6" />
-          </div>
-          <h3 className="font-bold text-lg mb-1">Vendre</h3>
-          <p className="text-blue-100 text-sm">Ajouter un produit</p>
-        </Link>
-
-        <Link
-          to="/products"
-          className="group bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl p-6 text-white shadow-lg shadow-emerald-500/20 hover:shadow-xl hover:shadow-emerald-500/30 transition-all hover:-translate-y-1"
-        >
-          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <ShoppingCart className="w-6 h-6" />
-          </div>
-          <h3 className="font-bold text-lg mb-1">Acheter</h3>
-          <p className="text-emerald-100 text-sm">Explorer le marché</p>
-        </Link>
-
-        <Link
-          to="/orders"
-          className="group bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg shadow-violet-500/20 hover:shadow-xl hover:shadow-violet-500/30 transition-all hover:-translate-y-1"
-        >
-          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Package className="w-6 h-6" />
-          </div>
-          <h3 className="font-bold text-lg mb-1">Commandes</h3>
-          <p className="text-violet-100 text-sm">Mes transactions</p>
-        </Link>
-
-        <Link
-          to="/profile"
-          className="group bg-gradient-to-br from-primary-600 to-primary-600 rounded-2xl p-6 text-white shadow-lg shadow-primary-500/20 hover:shadow-xl hover:shadow-primary-500/30 transition-all hover:-translate-y-1"
-        >
-          <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <Award className="w-6 h-6" />
-          </div>
-          <h3 className="font-bold text-lg mb-1">Profil</h3>
-          <p className="text-primary-100 text-sm">Mon compte</p>
-        </Link>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
-          <div className="flex items-center gap-2 mb-2">
-            <Package className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Produits</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalProducts}</p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-5 h-5 text-green-500" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Ventes</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalSales}</p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <ShoppingCart className="w-5 h-5 text-violet-500" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Achats</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalOrders}</p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <DollarSign className="w-5 h-5 text-emerald-500" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Revenus</span>
-          </div>
-          <p className="text-xl font-bold text-slate-900 dark:text-white">{formatFC(convertADAToFC(stats.totalRevenue))}</p>
-          <p className="text-xs text-slate-400 mt-1">{stats.totalRevenue.toFixed(2)} ADA</p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <AlertCircle className="w-5 h-5 text-amber-500" />
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">En attente</span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.pendingCount}</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-xl p-5 border border-amber-200 dark:border-amber-800 shadow-sm">
-          <div className="flex items-center gap-2 mb-2">
-            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <span className="text-xs text-amber-700 dark:text-amber-300 font-medium">Points WZP</span>
-          </div>
-          <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.wzpTotal.toFixed(1)}</p>
-          <p className="text-[10px] text-amber-600/70 dark:text-amber-400/70 mt-1">Gagnés via ADA</p>
-        </div>
-      </div>
-
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Actions */}
-        {pendingActions.length > 0 ? (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/20 rounded-xl flex items-center justify-center">
-                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div>
-                  <h2 className="font-bold text-slate-900 dark:text-white">Actions requises</h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">Commandes en attente</p>
-                </div>
-              </div>
-              <span className="px-3 py-1 bg-amber-100 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 text-sm font-semibold rounded-full">
-                {pendingActions.length}
-              </span>
-            </div>
-
-            <div className="divide-y divide-slate-200 dark:divide-slate-700">
-              {pendingActions.map((order) => (
-                <Link
-                  key={order.id}
-                  to={`/orders/${order.id}`}
-                  className="flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition"
-                >
-                  <img
-                    src={order.products?.image_url || '/placeholder.png'}
-                    alt={order.products?.title}
-                    className="w-14 h-14 rounded-xl object-cover flex-shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 dark:text-white truncate">{order.products?.title}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-medium border ${getStatusColor(order.status)}`}>
-                        {getStatusIcon(order.status)}
-                        {getStatusLabel(order.status)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="font-bold text-slate-900 dark:text-white">{order.amount_ada.toFixed(2)} ADA</p>
-                    <p className="text-xs text-slate-400">
-                      {new Date(order.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-                    </p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-slate-300" />
-                </Link>
-              ))}
-            </div>
-          </div>
+      <section className="mt-9 rounded-3xl bg-kivu p-4 dark:bg-gray-800/60 sm:p-6">
+        <h2 className={HEADING}>À faire</h2>
+        {actions.length + advices.length === 0 ? (
+          <p className="mt-2 text-basalte dark:text-gray-200">
+            {listings.length ? 'Rien pour le moment. Vos annonces et vos commandes sont à jour.' : 'Publiez votre première annonce : une photo, un prix, et c’est en ligne.'}
+          </p>
         ) : (
-          <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-2xl border border-green-200 dark:border-green-800 p-8 flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mb-4">
-              <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-lg mb-2">Tout est en ordre !</h3>
-            <p className="text-slate-600 dark:text-slate-300 text-sm">
-              Vous n'avez aucune action en attente.<br/>
-              Vos commandes sont à jour.
-            </p>
-          </div>
-        )}
-
-        {/* Recent Orders */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-violet-100 dark:bg-violet-900/20 rounded-xl flex items-center justify-center">
-                <ShoppingCart className="w-5 h-5 text-violet-600 dark:text-violet-400" />
-              </div>
-              <div>
-                <h2 className="font-bold text-slate-900 dark:text-white">Mes achats récents</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Dernières commandes</p>
-              </div>
-            </div>
-            <Link to="/orders" className="text-primary text-sm font-semibold hover:underline">
-              Voir tout
-            </Link>
-          </div>
-
-          {recentOrders.length > 0 ? (
-            <div className="divide-y divide-slate-200 dark:divide-slate-700">
-              {recentOrders.map((order) => (
-                <Link
-                  key={order.id}
-                  to={`/orders/${order.id}`}
-                  className="flex items-center gap-4 p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition"
-                >
-                  <img
-                    src={order.products?.image_url || '/placeholder.png'}
-                    alt={order.products?.title}
-                    className="w-14 h-14 rounded-xl object-cover flex-shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-900 dark:text-white truncate">{order.products?.title}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-medium border ${getStatusColor(order.status)}`}>
-                        {getStatusIcon(order.status)}
-                        {getStatusLabel(order.status)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <p className="font-bold text-slate-900 dark:text-white">{order.amount_ada.toFixed(2)} ADA</p>
-                    <p className="text-xs text-slate-400">
-                      {new Date(order.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-                    </p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-slate-300" />
+          <ul className="mt-4 grid grid-cols-1 gap-2.5">
+            {actions.slice(0, 5).map(({ order, action }) => <li key={order.id}><OrderRow order={order} userId={userId} action={action} /></li>)}
+            {advices.slice(0, 3).map(({ listing, advice }) => (
+              <li key={listing.id}>
+                <Link to={`/products/${listing.id}/edit`} className="flex items-center gap-4 rounded-2xl bg-white p-3.5 transition-colors hover:bg-brume dark:bg-gray-800 dark:hover:bg-gray-700">
+                  <ListingPhoto listing={listing} alt="" className="h-16 w-16 flex-none !rounded-xl [&>svg]:h-7 [&>svg]:w-7" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-basalte dark:text-white">{listing.title}</span>
+                    <span className="block text-[15px] text-gris dark:text-gray-300">{advice}</span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 flex-none text-gris dark:text-gray-400" aria-hidden="true" />
                 </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="p-8 text-center">
-              <ShoppingCart className="w-12 h-12 text-slate-200 dark:text-slate-700 mx-auto mb-3" />
-              <p className="text-slate-500 dark:text-slate-400 mb-2">Aucun achat pour le moment</p>
-              <Link to="/products" className="text-primary font-semibold hover:underline text-sm">
-                Découvrir les produits
-              </Link>
-            </div>
-          )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {actions.length > 5 && <Link to="/orders" className={`${LINK} mt-2`}>Voir les {actions.length} commandes à traiter</Link>}
+      </section>
+
+      <section className="mt-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+          <h2 className={HEADING}>Mes annonces</h2>
+          {listings.length > 8 && <Link to={`/seller/${userId}`} className={LINK}>Voir ma page de vente</Link>}
         </div>
-      </div>
+        {listings.length === 0 ? (
+          <p className="mt-2 text-gris dark:text-gray-300">Aucune annonce pour l’instant. Publier est gratuit.</p>
+        ) : (
+          <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            {[...online, ...listings.filter((listing) => listing.status !== 'available')].slice(0, 8).map((listing) => <MyListing key={listing.id} listing={listing} />)}
+          </ul>
+        )}
+      </section>
+
+      <section className="mt-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+          <h2 className={HEADING}>Achats et ventes</h2>
+          {orders.length > 0 && <Link to="/orders" className={LINK}>Tout voir</Link>}
+        </div>
+        {orders.length === 0 ? (
+          <p className="mt-2 text-gris dark:text-gray-300">Vos échanges apparaîtront ici. <Link to="/annonces" className={LINK}>Voir les annonces</Link></p>
+        ) : (
+          <ul className="mt-3 grid grid-cols-1 gap-1">
+            {orders.slice(0, 4).map((order) => <li key={order.id}><OrderRow order={order} userId={userId} /></li>)}
+          </ul>
+        )}
+        <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-[#cdd3d1] pt-7 dark:border-gray-700 sm:grid-cols-3 lg:grid-cols-5">
+          <Fact label="Annonces en ligne" value={String(online.length)} />
+          <Fact label="Ventes terminées" value={String(sales.length)} />
+          <Fact label="Achats terminés" value={String(purchases.length)} />
+          <Fact label="Revenus" value={`${revenue ? 'environ ' : ''}${formatFC(convertADAToFC(revenue))} FC`} detail={revenue ? `${revenue.toFixed(2)} ADA` : undefined} />
+          <Fact label="Points WZP" value={points.toFixed(1)} detail="Option Cardano" />
+        </dl>
+      </section>
+
+      <nav aria-label="Mon compte" className="mt-10 flex flex-wrap gap-x-7">
+        <Link to="/profile" className={LINK}>Mon profil</Link>
+        <Link to={`/seller/${userId}`} className={LINK}>Ma page de vente</Link>
+        <Link to="/annonces" className={LINK}>Acheter</Link>
+        <Link to="/cardano" className={LINK}>Option Cardano</Link>
+      </nav>
     </div>
   );
 };

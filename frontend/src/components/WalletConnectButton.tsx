@@ -4,7 +4,8 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { Wallet, Loader2, X, QrCode, ExternalLink, CheckCircle, AlertCircle } from 'lucide-react';
+import { Dots } from './uhakika/Loading';
+import { Wallet, X, QrCode, ExternalLink, CheckCircle, AlertCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getWalletConnector, WalletInfo, WalletConnectionState } from '../wallet/connector';
 import { detectDevice } from '../wallet/connector/detect';
@@ -165,7 +166,7 @@ const WalletConnectButton: React.FC<WalletConnectButtonProps> = ({
       >
         {state === 'connecting' || state === 'detecting' ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Dots />
             <span>Connexion...</span>
           </>
         ) : (
@@ -215,7 +216,7 @@ const WalletConnectButton: React.FC<WalletConnectButtonProps> = ({
                         <p className="text-xs text-gray-400">Appuyer pour ouvrir</p>
                       </div>
                       {state === 'connecting' && selectedWallet === wallet.id ? (
-                        <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+                        <Dots />
                       ) : (
                         <ExternalLink className="w-5 h-5 text-gray-400" />
                       )}
@@ -260,7 +261,7 @@ const WalletConnectButton: React.FC<WalletConnectButtonProps> = ({
                         {wallet.isInstalled && (
                           <div className="flex items-center gap-2">
                             {state === 'connecting' && selectedWallet === wallet.id ? (
-                              <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
+                              <Dots />
                             ) : (
                               <CheckCircle className="w-5 h-5 text-emerald-400" />
                             )}

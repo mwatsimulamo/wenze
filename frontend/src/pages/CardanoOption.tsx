@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { fetchDemos, Listing } from '../utils/listings';
@@ -55,7 +56,7 @@ const CardanoOption = () => {
           {failed ? (
             <p role="alert" className="mt-6">Les démonstrations ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>
           ) : demos === null ? (
-            <p className="mt-6 text-gris">Chargement…</p>
+            <div className="mt-8"><CardsSkeleton count={4} /></div>
           ) : demos.length > 0 ? (
             <div className={`${GRID} mt-8`}>
               {demos.map((demo) => <ListingCard key={demo.id} listing={demo} to={`/annonces/${demo.id}/cardano`} />)}

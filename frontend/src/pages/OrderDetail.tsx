@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ChatBox from '../components/ChatBox';
-import { prepareAdaRelease, ReleaseResult } from '../blockchain/prepareAdaRelease';
-import { prepareAdaPayment } from '../blockchain/prepareAdaPayment';
-import { checkEscrowStatus, cancelEscrow } from '../blockchain/escrowContract';
+import type { ReleaseResult } from '../blockchain/prepareAdaRelease';
+import { cancelEscrow, checkEscrowStatus, prepareAdaPayment, prepareAdaRelease } from '../blockchain/onDemand';
 import { useToast } from '../components/Toast';
 import { isDemo } from '../utils/listings';
 import MeetupOrder from '../components/uhakika/MeetupOrder';
@@ -782,7 +782,7 @@ const OrderDetail = () => {
     }
   };
 
-  if (loading || !order) return <div className="text-center py-10">Chargement...</div>;
+  if (loading || !order) return <PageSkeleton />;
 
   const isBuyer = user?.id === order.buyer_id;
   const isSeller = user?.id === order.seller_id;
@@ -1080,10 +1080,7 @@ const OrderDetail = () => {
                             >
                                 {processing ? (
                                     <>
-                                        <svg className="animate-spin h-6 w-6" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                                        </svg>
+                                        <Dots />
                                         <span>Traitement...</span>
                                     </>
                                 ) : (
@@ -1147,10 +1144,7 @@ const OrderDetail = () => {
                             >
                                 <div className="flex items-center gap-4">
                                     {processing ? (
-                                        <svg className="animate-spin h-6 w-6" viewBox="0 0 24 24">
-                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                                        </svg>
+                                        <Dots />
                                     ) : (
                                         <img 
                                             src="/logo-cardano.png" 
@@ -1765,10 +1759,7 @@ const OrderDetail = () => {
               >
                 {newNegotiating ? (
                   <>
-                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                    </svg>
+                    <Dots />
                     Envoi...
                   </>
                 ) : (
@@ -1923,10 +1914,7 @@ const OrderDetail = () => {
               {isReleasingFunds && (
                 <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border-2 border-green-200 dark:border-green-700">
                   <div className="flex items-start gap-3">
-                    <svg className="animate-spin h-5 w-5 text-green-600 dark:text-green-400 mt-0.5" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                    </svg>
+                    <Dots />
                     <div>
                       <p className="text-sm font-semibold text-green-900 dark:text-green-100">
                         Libération en cours...
@@ -1998,10 +1986,7 @@ const OrderDetail = () => {
                 >
                   {verifyingCode ? (
                     <>
-                      <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"/>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                      </svg>
+                      <Dots />
                       Vérification...
                     </>
                   ) : isReleasingFunds ? (

@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { clearCache } from '../utils/liveData';
 import { Session, User } from '@supabase/supabase-js';
 
 interface AuthContextType {
@@ -15,6 +16,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const userId = useRef<string | null>(null);
+
+  // Le profil se prépare à côté : la page n'a pas besoin de l'attendre.
+  const applySession = (session: Session | null) => {
+    const next = session?.user ?? null;
+    const changed = (next?.id ?? null) !== userId.current;
+    if (changed) {
+      clearCache();
+      userId.current = next?.id ?? null;
+    }
+    setSession(session);
+    // Garder le même objet évite de tout recharger au simple renouvellement de la session.
+    setUser((current) => (current && next && current.id === next.id && current.updated_at === next.updated_at ? current : next));
+    setLoading(false);
+    if (next && changed) void ensureUserProfile(next);
+  };
 
   // S'assurer que chaque utilisateur auth a un profil dans la table "profiles"
   const ensureUserProfile = async (authUser: User) => {
@@ -44,34 +61,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => applySession(session))
+      .catch((error) => {
+        console.error('Session illisible :', error);
+        setLoading(false);
+      });
 
-      if (currentUser) {
-        await ensureUserProfile(currentUser);
-      }
-
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-
-        if (currentUser) {
-          // Ne pas bloquer l'UI si ça échoue
-          ensureUserProfile(currentUser).finally(() => setLoading(false));
-        } else {
-          setLoading(false);
-        }
-      }
-    );
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
 
     return () => subscription.unsubscribe();
   }, []);
@@ -82,7 +79,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ session, user, loading, signOut }}>
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 };

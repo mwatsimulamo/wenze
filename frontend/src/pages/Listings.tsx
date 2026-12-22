@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES, categoryOf } from '../utils/categories';
-import { fetchListings, Listing, listingPriceFC } from '../utils/listings';
+import { fetchListings, LISTINGS_KEY, listingPriceFC } from '../utils/listings';
+import { useCached } from '../utils/liveData';
 import { closestListings, parseQuery, searchListings } from '../utils/search';
 import { formatFC } from '../utils/currencyConverter';
 
@@ -15,17 +17,7 @@ const Listings = () => {
   const category = CATEGORIES.find(({ id }) => id === params.get('categorie'));
   const condition = params.get('etat') ?? '';
   const sort = params.get('tri') ?? '';
-  const [listings, setListings] = useState<Listing[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    fetchListings()
-      .then(setListings)
-      .catch((error) => {
-        console.error('Chargement des annonces impossible :', error);
-        setFailed(true);
-      });
-  }, []);
+  const { data: listings, failed } = useCached(LISTINGS_KEY, fetchListings);
 
   const heading = category?.name ?? 'Toutes les annonces';
   useEffect(() => { document.title = `${heading} à Goma, Uhakika`; }, [heading]);
@@ -87,8 +79,8 @@ const Listings = () => {
 
         {failed ? (
           <p role="alert" className="mt-8">Les annonces ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>
-        ) : listings === null ? (
-          <p className="mt-8 text-gris">Chargement des annonces…</p>
+        ) : listings === undefined ? (
+          <div className="mt-8"><CardsSkeleton /></div>
         ) : results.length > 0 ? (
           <>
             <p aria-live="polite" className="mt-6 text-gris">{results.length > 1 ? `${results.length} annonces` : '1 annonce'}{min && ` à plus de ${formatFC(min)} FC`}{max && ` à moins de ${formatFC(max)} FC`}</p>

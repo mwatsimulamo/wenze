@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -19,7 +20,6 @@ import {
   Clock,
   Wallet,
   AlertCircle,
-  Loader2,
   ExternalLink,
   History,
 } from 'lucide-react';
@@ -134,7 +134,7 @@ const RewardsClaim = () => {
       case 'processing':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium dark:bg-blue-900/30 dark:text-blue-300">
-            <Loader2 className="w-3 h-3 animate-spin" />
+            <Dots />
             En traitement
           </span>
         );
@@ -158,16 +158,7 @@ const RewardsClaim = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-900">
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="flex flex-col items-center justify-center min-h-[400px]">
-            <Loader2 className="w-16 h-16 text-primary animate-spin mb-4" />
-            <p className="text-gray-600 text-lg dark:text-gray-300">Vérification de votre éligibilité...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
@@ -337,7 +328,7 @@ const RewardsClaim = () => {
               >
                 {claiming ? (
                   <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Dots />
                     Traitement en cours...
                   </span>
                 ) : (

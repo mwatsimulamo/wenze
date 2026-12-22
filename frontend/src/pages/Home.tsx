@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CategoryTiles from '../components/uhakika/CategoryTiles';
 import Hero from '../components/uhakika/Hero';
+import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_DARK, BUTTON_LIGHT, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { CATEGORIES } from '../utils/categories';
-import { fetchListings, Listing } from '../utils/listings';
+import { fetchListings, Listing, LISTINGS_KEY } from '../utils/listings';
+import { useCached } from '../utils/liveData';
 import { getRecentlyViewed } from '../utils/recentlyViewed';
 
 const STEPS = [
@@ -24,20 +26,12 @@ const QUESTIONS = [
 ];
 
 const Home = () => {
-  const [listings, setListings] = useState<Listing[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data, failed } = useCached(LISTINGS_KEY, fetchListings);
+  // Un titre de moins de 4 lettres vient presque toujours d'une annonce d'essai.
+  const listings = useMemo<Listing[] | null>(() => data?.filter(({ title }) => title.trim().length >= 4) ?? null, [data]);
   const [guide, setGuide] = useState(CATEGORIES[0]);
 
-  useEffect(() => {
-    document.title = 'Uhakika, acheter et vendre à Goma';
-    fetchListings()
-      // Un titre de moins de 4 lettres vient presque toujours d'une annonce d'essai.
-      .then((found) => setListings(found.filter(({ title }) => title.trim().length >= 4)))
-      .catch((error) => {
-        console.error('Chargement des annonces impossible :', error);
-        setFailed(true);
-      });
-  }, []);
+  useEffect(() => { document.title = 'Uhakika, acheter et vendre à Goma'; }, []);
 
   const recent = getRecentlyViewed()
     .map((id) => listings?.find((listing) => listing.id === id))
@@ -52,7 +46,7 @@ const Home = () => {
         <nav aria-label="Catégories" className={WRAP}>
           <h2 className={`${H2} mb-8`}>Que voulez-vous acheter ?</h2>
           {listings === null && !failed ? (
-            <div className="h-60 rounded-2xl bg-brume motion-safe:animate-pulse" />
+            <div className="squelette h-60 rounded-2xl" />
           ) : (
             <CategoryTiles listings={listings ?? []} />
           )}
@@ -73,12 +67,12 @@ const Home = () => {
           <h2 className={H2}>Dernières annonces</h2>
           {failed ? (
             <p role="alert" className="mt-6">Les annonces ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>
+          ) : listings === null ? (
+            <div className="mt-8"><CardsSkeleton count={4} /></div>
           ) : (
             <div className={`${GRID} mt-8`}>
-              {listings === null
-                ? [1, 2, 3, 4].map((n) => <div key={n} className="h-60 rounded-2xl bg-brume motion-safe:animate-pulse" />)
-                : listings.slice(0, 8).map((listing) => <ListingCard key={listing.id} listing={listing} />)}
-              {listings !== null && listings.length < 4 && (
+              {listings.slice(0, 8).map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+              {listings.length < 4 && (
                 <Link to="/products/new" className="flex h-60 flex-col justify-between rounded-2xl bg-kivu p-6 hover:bg-brume">
                   <span className={`${TITLE} text-[26px] leading-tight`}>Votre annonce ici</span>
                   <span className="font-semibold underline underline-offset-4">Publier une annonce gratuite</span>

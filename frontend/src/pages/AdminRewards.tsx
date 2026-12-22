@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useBlockchain } from '../context/BlockchainContext';
@@ -21,7 +22,6 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  Loader2,
   ExternalLink,
   Gift,
   TrendingUp,
@@ -404,7 +404,7 @@ const AdminRewards = () => {
       case 'processing':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium dark:bg-blue-900/30 dark:text-blue-300">
-            <Loader2 className="w-3 h-3 animate-spin" />
+            <Dots />
             En traitement
           </span>
         );
@@ -428,13 +428,7 @@ const AdminRewards = () => {
   };
 
   if (loading && claims.length === 0) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="w-12 h-12 text-primary animate-spin" />
-        </div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   return (
@@ -599,7 +593,7 @@ const AdminRewards = () => {
                 >
                   {sendingRewards ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Dots />
                       Envoi en cours...
                     </>
                   ) : (
@@ -616,7 +610,7 @@ const AdminRewards = () => {
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
               >
                 {updating === 'bulk' ? (
-                  <Loader2 className="w-4 h-4 animate-spin inline" />
+                  <Dots />
                 ) : (
                   'Marquer "En traitement"'
                 )}
@@ -627,7 +621,7 @@ const AdminRewards = () => {
                 className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
               >
                 {updating === 'bulk' ? (
-                  <Loader2 className="w-4 h-4 animate-spin inline" />
+                  <Dots />
                 ) : (
                   'Marquer "Envoyée"'
                 )}
@@ -758,7 +752,7 @@ const AdminRewards = () => {
                               title="Marquer comme en traitement"
                             >
                               {updating === claim.id ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
+                                <Dots />
                               ) : (
                                 'Traiter'
                               )}
@@ -787,7 +781,7 @@ const AdminRewards = () => {
                                 title="Envoyer"
                               >
                                 {updating === claim.id ? (
-                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <Dots />
                                 ) : (
                                   <Send className="w-3 h-3" />
                                 )}
@@ -807,7 +801,7 @@ const AdminRewards = () => {
                             className="px-3 py-1 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 disabled:opacity-50 text-xs font-medium dark:bg-green-900/30 dark:text-green-300"
                           >
                             {updating === claim.id ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <Dots />
                             ) : (
                               'Marquer envoyée'
                             )}

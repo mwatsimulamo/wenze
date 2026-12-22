@@ -5,11 +5,12 @@ import { conditionLabel, Listing, listingPrice } from '../../utils/listings';
 
 export const ListingPhoto = ({ listing, alt, className = '' }: { listing: Listing; alt: string; className?: string }) => {
   const [failed, setFailed] = useState(false);
+  const [shown, setShown] = useState(false);
   const Icon = categoryOf(listing).icon;
   return (
     <div className={`flex items-center justify-center overflow-hidden rounded-2xl bg-kivu ${className}`}>
       {listing.image_url && !failed ? (
-        <img src={listing.image_url} alt={alt} loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-cover" />
+        <img src={listing.image_url} alt={alt} loading="lazy" decoding="async" onLoad={() => setShown(true)} onError={() => setFailed(true)} className={`h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${shown ? '' : 'opacity-0'}`} />
       ) : (
         <Icon className="h-16 w-16 text-basalte" strokeWidth={1.25} aria-label="Pas de photo" />
       )}
