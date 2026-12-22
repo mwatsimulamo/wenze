@@ -8,11 +8,14 @@ import OfferForm from '../components/uhakika/OfferForm';
 import ShareBox, { CopyLink } from '../components/uhakika/ShareBox';
 import { ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
 import { fetchShopOf, Shop, shopOfKey } from '../utils/shops';
+import DealChoice from '../components/uhakika/DealChoice';
+import { formatFC } from '../utils/currencyConverter';
+import { canDeliver, choiceText, deliveryPrice, Payment, paymentNames, PAYMENTS, termsOf } from '../utils/terms';
 import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, H2, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
 import { supabase } from '../lib/supabase';
 import { accountKey } from '../utils/account';
 import { categoryOf } from '../utils/categories';
-import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, LISTINGS_KEY, listingPrice, sellerWhatsAppUrl, similarListings } from '../utils/listings';
+import { conditionLabel, fetchListing, fetchListings, isDemo, Listing, LISTINGS_KEY, listingPrice, listingPriceFC, sellerWhatsAppUrl, similarListings } from '../utils/listings';
 import { forget, load, peek } from '../utils/liveData';
 import { rememberViewed } from '../utils/recentlyViewed';
 
@@ -69,6 +72,8 @@ const ListingDetail = () => {
   const published = Boolean((useLocation().state as { published?: boolean } | null)?.published);
   const [listing, setListing] = useState<Listing | null>(() => peek<Listing[]>(LISTINGS_KEY)?.find((item) => item.id === id) ?? null);
   const [shop, setShop] = useState<Shop | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [wantsDelivery, setWantsDelivery] = useState(false);
   const [similar, setSimilar] = useState<Listing[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>(listing ? 'ready' : 'loading');
 
@@ -117,7 +122,13 @@ const ListingDetail = () => {
 
   const pageUrl = `${window.location.origin}/annonces/${listing.id}`;
   const available = listing.status === 'available';
-  const contactUrl = sellerWhatsAppUrl(listing, pageUrl, shop?.whatsapp);
+  const terms = termsOf(listing, shop);
+  const chosen = terms && (payment && terms.payments!.includes(payment) ? payment : terms.payments![0]);
+  const delivered = Boolean(terms?.delivery && wantsDelivery);
+  const hasPickup = canDeliver(listing.category);
+  const choice = terms ? (hasPickup ? choiceText(chosen, delivered) : `Je préfère payer ${PAYMENTS.find(({ id: key }) => key === chosen)?.by}.`) : '';
+  const total = delivered && terms?.delivery_fee_fc && listing.price_type !== 'negotiable' ? listingPriceFC(listing) + terms.delivery_fee_fc : null;
+  const contactUrl = sellerWhatsAppUrl(listing, pageUrl, shop?.whatsapp, choice);
   const shareUrl = `https://wa.me/?text=${encodeURIComponent(`${listing.title}, ${listingPrice(listing)}\n${pageUrl}`)}`;
   const sellerName = listing.seller?.full_name || listing.seller?.username || 'Voir le profil';
   const category = categoryOf(listing);
@@ -154,7 +165,9 @@ const ListingDetail = () => {
                 <p className="text-[clamp(30px,3.2vw,40px)] font-extrabold leading-tight">{listingPrice(listing)}</p>
                 {listing.price_type === 'negotiable' && <p className="text-gris">Prix à discuter</p>}
                 {!available && <p className="mt-3 text-[19px] font-semibold">Cette annonce n’est plus disponible.</p>}
-                {canContact && <p className="mt-3">Ne payez jamais avant d’avoir vu et vérifié. Ensuite, payez le vendeur en cash ou par mobile money.</p>}
+                {canContact && <p className="mt-3">Ne payez jamais avant d’avoir vu et vérifié.{!terms && ' Ensuite, payez le vendeur en cash ou par mobile money.'}</p>}
+                {canContact && terms && chosen && <DealChoice terms={terms} payment={chosen} onPayment={setPayment} delivery={delivered} onDelivery={setWantsDelivery} address={shop?.addresses[0]} withPickup={hasPickup} />}
+                {canContact && total && <p className="mt-4 text-[19px] font-bold">Total avec livraison : {formatFC(total)} FC</p>}
 
                 <div className="mt-5 flex flex-wrap gap-3">
                   {isOwner && <OwnerActions listing={listing} />}
@@ -171,13 +184,15 @@ const ListingDetail = () => {
                 {isOwner && !contactUrl && (
                   <p className="mt-4 font-medium">Ajoutez votre numéro WhatsApp à l’annonce pour que les acheteurs puissent vous écrire.</p>
                 )}
-                {canContact && <OfferForm key={listing.id} listing={listing} />}
+                {canContact && <OfferForm key={listing.id} listing={listing} choice={choice} />}
               </div>
 
               <dl className="mt-6">
                 <Fact label="État" value={conditionLabel(listing)} />
                 <Fact label="Taille" value={listing.size} />
                 <Fact label="Pointure" value={listing.shoe_number} />
+                {!canContact && terms && <Fact label="Paiement" value={paymentNames(terms)} />}
+                {!canContact && terms && hasPickup && <Fact label="Livraison" value={terms.delivery ? deliveryPrice(terms) : 'non'} />}
               </dl>
               {canContact && (
                 <p className="mt-4 text-[15px] text-gris">

@@ -1,9 +1,10 @@
 import { supabase } from '../lib/supabase';
 import { Listing, listingPrice, whatsAppNumber } from './listings';
+import { selectWithTerms, Terms, TERMS_COLUMNS, termsReady } from './terms';
 
 export interface WhatsAppGroup { name: string; url: string }
 
-export interface ShopFields {
+export interface ShopFields extends Terms {
   name: string;
   description: string | null;
   logo_url: string | null;
@@ -33,13 +34,13 @@ export const shopOfKey = (ownerId: string) => `boutique-de-${ownerId}`;
 const isMissingTable = (error: { code?: string }) => error.code === 'PGRST205' || error.code === '42P01';
 
 export const fetchShops = async (): Promise<Shop[]> => {
-  const { data, error } = await supabase.from('shops').select(COLUMNS).order('created_at', { ascending: false }).limit(200);
+  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('shops').select(columns).order('created_at', { ascending: false }).limit(200));
   if (error && !isMissingTable(error)) throw error;
   return (data ?? []) as unknown as Shop[];
 };
 
 const fetchOne = async (column: 'slug' | 'owner_id', value: string): Promise<Shop | null> => {
-  const { data, error } = await supabase.from('shops').select(COLUMNS).eq(column, value).maybeSingle();
+  const { data, error } = await selectWithTerms(COLUMNS, (columns) => supabase.from('shops').select(columns).eq(column, value).maybeSingle());
   if (error && !isMissingTable(error)) throw error;
   return (data ?? null) as unknown as Shop | null;
 };
@@ -59,17 +60,20 @@ export const cleanGroupUrl = (text: string): string | null => {
 };
 
 /** Ouvre la boutique, ou enregistre les changements si elle existe déjà. */
-export const saveShop = async (fields: ShopFields, existing: Shop | null): Promise<Shop> => {
+export const saveShop = async (all: ShopFields, existing: Shop | null): Promise<Shop> => {
+  const { payments, delivery, delivery_fee_fc, delivery_area, ...basics } = all;
+  const fields = termsReady() ? all : basics;
+  const columns = termsReady() ? COLUMNS + TERMS_COLUMNS : COLUMNS;
   if (existing) {
-    const { data, error } = await supabase.from('shops').update(fields).eq('id', existing.id).select(COLUMNS).single();
+    const { data, error } = await supabase.from('shops').update(fields).eq('id', existing.id).select(columns).single();
     if (error) throw error;
     return data as unknown as Shop;
   }
-  const base = slugify(fields.name);
+  const base = slugify(all.name);
   const root = base.length >= 3 ? base : `boutique-${base}`.replace(/-$/, '');
   for (let attempt = 1; ; attempt += 1) {
     const slug = attempt === 1 ? root : `${root}-${attempt}`;
-    const { data, error } = await supabase.from('shops').insert([{ ...fields, slug }]).select(COLUMNS).single();
+    const { data, error } = await supabase.from('shops').insert([{ ...fields, slug }]).select(columns).single();
     if (!error) return data as unknown as Shop;
     // Deux boutiques peuvent porter le même nom : la suivante reçoit un numéro.
     if (error.code !== '23505' || !error.message.includes('slug') || attempt >= 20) throw error;

@@ -6,7 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { accountKey } from '../utils/account';
 import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY } from '../utils/listings';
-import { forget } from '../utils/liveData';
+import { forget, useCached } from '../utils/liveData';
+import { ListingTerms } from '../components/uhakika/TermsFields';
+import { fetchShopOf, shopOfKey } from '../utils/shops';
+import { canDeliver, DEFAULT_TERMS, Terms, termsOf, termsReady } from '../utils/terms';
 import { useToast } from '../components/Toast';
 import { convertFCToADA, convertADAToFC, formatADA, formatFC, getExchangeRate } from '../utils/currencyConverter';
 import { Camera, Upload, ArrowLeft, Package, DollarSign, Tag, FileText, Ruler, Phone, Mail, Footprints, TrendingUp, AlertTriangle } from 'lucide-react';
@@ -37,6 +40,20 @@ const EditProduct = () => {
     contact_whatsapp: '',
     contact_email: '',
   });
+
+  // Vide : comme la boutique, ou cash et mobile money sans boutique.
+  const [ownTerms, setOwnTerms] = useState<Terms | null>(null);
+  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
+  const shopTerms = shop ? termsOf({ category: '' }, shop) : null;
+  const delivers = canDeliver(formData.category);
+  // La boutique n'a pas fini de charger : on n'écrit rien, l'annonce la suivra.
+  const termFields = () => {
+    if (!termsReady() || shop === undefined) return {};
+    const terms = ownTerms ?? (shopTerms ? null : DEFAULT_TERMS);
+    return terms
+      ? { ...terms, delivery: terms.delivery && delivers }
+      : { payments: null, delivery: false, delivery_fee_fc: null, delivery_area: null };
+  };
 
   // Calculer le prix en ADA en temps réel
   const priceInADA = useMemo(() => {
@@ -86,6 +103,8 @@ const EditProduct = () => {
         contact_whatsapp: data.contact_whatsapp || '',
         contact_email: data.contact_email || '',
       });
+
+      setOwnTerms(termsOf(data, null));
 
       if (data.image_url) {
         setPreviewUrl(data.image_url);
@@ -187,6 +206,11 @@ const EditProduct = () => {
       }
     }
 
+    if (ownTerms && !ownTerms.payments?.length) {
+      toast.warning('Paiement requis', 'Choisissez au moins un moyen de paiement.');
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -260,6 +284,8 @@ const EditProduct = () => {
       if (imageFile && finalImageUrl) {
         updateData.image_url = finalImageUrl;
       }
+
+      Object.assign(updateData, termFields());
 
       const { error } = await supabase
         .from('products')
@@ -617,6 +643,8 @@ const EditProduct = () => {
               </div>
           </div>
         </div>
+
+        {termsReady() && shop !== undefined && <ListingTerms value={ownTerms} onChange={setOwnTerms} shop={shopTerms} delivery={delivers} />}
 
         {/* Submit Button */}
         <button 

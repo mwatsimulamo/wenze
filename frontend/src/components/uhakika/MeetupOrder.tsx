@@ -32,7 +32,7 @@ const MeetupOrder = ({ order, isSeller, processing, onAccept, onReject, onNewPri
             <>
               <h2 className={`${TITLE} text-[23px] leading-tight`}>Prix accepté. Fixez un rendez-vous</h2>
               <ol className="mt-3 list-decimal space-y-1.5 pl-5">
-                <li>Convenez d’un lieu public, en journée.</li>
+                <li>Convenez d’un lieu public, en journée, ou de la livraison.</li>
                 <li>Vérifiez le produit ensemble, avec la liste de l’annonce.</li>
                 <li>{isSeller ? 'Vérifiez votre propre solde avant de remettre le produit. Une capture d’écran ne prouve rien.' : 'Payez le vendeur en cash ou par mobile money. Rien avant.'}</li>
               </ol>

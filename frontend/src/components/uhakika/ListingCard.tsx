@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Truck } from 'lucide-react';
 import { categoryOf } from '../../utils/categories';
 import { conditionLabel, Listing, listingPrice } from '../../utils/listings';
 import { Mark } from './Logo';
@@ -47,6 +48,7 @@ const ListingCard = ({ listing, to = `/annonces/${listing.id}` }: { listing: Lis
       <h3 className="mt-2.5 line-clamp-2 break-words text-[17px] font-bold leading-tight sm:mt-3.5 sm:text-[21px]">{listing.title}</h3>
       <p className="mt-1 truncate text-[15px] text-gris sm:text-base">{listing.seller?.full_name || listing.seller?.username || 'Vendeur'}</p>
       <p className="mt-0.5 text-[15px] text-gris">{[categoryOf(listing).name, conditionLabel(listing)].filter(Boolean).join(' · ')}</p>
+      {listing.terms?.delivery && <p className="mt-1.5 flex items-center gap-1.5 text-[15px] font-medium"><Truck className="h-[18px] w-[18px] flex-none" aria-hidden="true" />Livraison possible</p>}
       <p className="mt-auto pt-3 text-[18px] font-extrabold leading-tight sm:text-[22px]">{listingPrice(listing)}</p>
     </div>
   </Link>

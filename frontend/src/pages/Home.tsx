@@ -28,7 +28,7 @@ const QUESTIONS = [
   { q: 'Combien ça coûte ?', a: 'Publier une annonce et contacter un vendeur est gratuit.' },
   { q: 'Uhakika garde-t-il mon argent ?', a: 'Non. Vous payez directement le vendeur, une fois le produit vérifié. Uhakika ne peut donc pas vous rembourser.' },
   { q: 'Une capture d’écran prouve-t-elle un paiement ?', a: 'Non. Le vendeur doit vérifier son propre solde mobile money avant de remettre le produit.' },
-  { q: 'Ai-je besoin de cryptomonnaie ?', a: 'Non. Le paiement protégé sur Cardano est une option en développement. Tout le reste marche sans elle.' },
+  { q: 'Ai-je besoin de cryptomonnaie ?', a: 'Non. Chaque vendeur indique ce qu’il accepte : cash, mobile money ou crypto. Le paiement protégé sur Cardano est encore en développement.' },
 ];
 
 const Home = () => {

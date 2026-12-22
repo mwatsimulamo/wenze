@@ -2,7 +2,10 @@ import React, { useState, useMemo } from 'react';
 import { accountKey } from '../utils/account';
 import { uploadImage } from '../utils/images';
 import { LISTINGS_KEY } from '../utils/listings';
-import { forget } from '../utils/liveData';
+import { forget, useCached } from '../utils/liveData';
+import { ListingTerms } from '../components/uhakika/TermsFields';
+import { fetchShopOf, shopOfKey } from '../utils/shops';
+import { canDeliver, DEFAULT_TERMS, Terms, termsOf, termsReady } from '../utils/terms';
 import { Dots } from '../components/uhakika/Loading';
 import { supabase } from '../lib/supabase';
 import { useNavigate, Link } from 'react-router-dom';
@@ -40,6 +43,20 @@ const CreateProduct = () => {
     contact_email: '',
     is_available: true, // For services only
   });
+
+  // Vide : comme la boutique, ou cash et mobile money sans boutique.
+  const [ownTerms, setOwnTerms] = useState<Terms | null>(null);
+  const { data: shop } = useCached(shopOfKey(user?.id ?? ''), () => fetchShopOf(user!.id));
+  const shopTerms = shop ? termsOf({ category: '' }, shop) : null;
+  const delivers = canDeliver(formData.category);
+  // La boutique n'a pas fini de charger : on n'écrit rien, l'annonce la suivra.
+  const termFields = () => {
+    if (!termsReady() || shop === undefined) return {};
+    const terms = ownTerms ?? (shopTerms ? null : DEFAULT_TERMS);
+    return terms
+      ? { ...terms, delivery: terms.delivery && delivers }
+      : { payments: null, delivery: false, delivery_fee_fc: null, delivery_area: null };
+  };
 
   // Calculer le prix en ADA en temps réel
   const priceInADA = useMemo(() => {
@@ -166,6 +183,11 @@ const CreateProduct = () => {
       }
     }
 
+    if (ownTerms && !ownTerms.payments?.length) {
+      toast.warning('Paiement requis', 'Choisissez au moins un moyen de paiement.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -247,6 +269,8 @@ const CreateProduct = () => {
       if (formData.contact_email?.trim()) {
         productData.contact_email = formData.contact_email.trim();
       }
+
+      Object.assign(productData, termFields());
 
       const { error, data } = await supabase
         .from('products')
@@ -730,6 +754,8 @@ const CreateProduct = () => {
               </div>
           </div>
         </div>
+
+        {termsReady() && shop !== undefined && <ListingTerms value={ownTerms} onChange={setOwnTerms} shop={shopTerms} delivery={delivers} />}
 
         {/* Submit Button - Compact */}
         <button 
