@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { takeReturn } from '../../utils/returnTo';
 import { PageSkeleton } from './Loading';
+import { BottomBar } from './MobileNav';
 import { CategoryBar, SiteFooter, TopBar } from './SiteChrome';
 
 /** Mise en page des pages publiques : accueil, annonces et option Cardano. */
@@ -35,6 +36,7 @@ const PublicLayout = () => {
       </main>
 
       <SiteFooter />
+      <BottomBar />
     </div>
   );
 };

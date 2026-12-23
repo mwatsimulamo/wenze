@@ -7,22 +7,22 @@ const { checks } = CATEGORIES.find(({ id }) => id === 'mode')!;
 /** L'accueil : le cercle vert de la photo montre le produit que l'on vérifie avant de payer. */
 const Hero = () => (
   <section className="accueil relative -mt-px overflow-x-clip text-basalte lg:flex lg:h-[clamp(520px,42vw,640px)] lg:items-center">
-    <div className="relative z-10 px-5 pt-9 lg:pointer-events-none lg:w-full lg:px-16 lg:pt-0">
+    <div className="relative z-10 px-5 pt-7 sm:pt-9 lg:pointer-events-none lg:w-full lg:px-16 lg:pt-0">
       <div className="mx-auto max-w-[1240px]">
         <div className="lg:pointer-events-auto lg:max-w-[min(34vw,500px)]">
-          <h1 className={`${TITLE} text-[clamp(40px,4.6vw,62px)] leading-[1.04]`}>
+          <h1 className={`${TITLE} text-[clamp(38px,10.6vw,48px)] sm:text-[clamp(40px,4.6vw,62px)] leading-[1.04]`}>
             <span className="whitespace-nowrap">Voyez-le,</span>{' '}
             <span className="whitespace-nowrap">vérifiez-le,</span>{' '}
             <span className="whitespace-nowrap">puis payez.</span>
           </h1>
-          <p className="mt-5 max-w-[36ch] text-lg lg:text-xl">
-            Tous les produits, près de chez vous. Rencontrez le vendeur, vérifiez, puis payez en cash ou par mobile money.
+          <p className="mt-3.5 max-w-[36ch] text-lg sm:mt-5 lg:text-xl">
+            Tous les produits, près de chez vous.<span className="hidden sm:inline"> Rencontrez le vendeur, vérifiez, puis payez en cash ou par mobile money.</span><span className="sm:hidden"> Payez en cash ou par mobile money.</span>
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link to="/annonces" className={BUTTON_MAIN}>Voir les annonces</Link>
-            <Link to="/products/new" className={BUTTON_OUTLINE}>Vendre un produit</Link>
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:flex sm:flex-wrap">
+            <Link to="/annonces" className={`${BUTTON_MAIN} !px-3 sm:!px-7`}><span className="sm:hidden">Acheter</span><span className="hidden sm:inline">Voir les annonces</span></Link>
+            <Link to="/products/new" className={`${BUTTON_OUTLINE} !px-3 sm:!px-7`}><span className="sm:hidden">Vendre</span><span className="hidden sm:inline">Vendre un produit</span></Link>
           </div>
-          <Link to="/annonces?q=chaussures%20moins%20de%2050%20000" className="mt-3 inline-flex min-h-[44px] items-center underline underline-offset-4">Essayez « chaussures moins de 50 000 »</Link>
+          <Link to="/annonces?q=chaussures%20moins%20de%2050%20000" className="mt-3 hidden min-h-[44px] items-center underline sm:inline-flex underline-offset-4">Essayez « chaussures moins de 50 000 »</Link>
         </div>
       </div>
     </div>

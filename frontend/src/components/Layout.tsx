@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Navbar from "./Navbar";
+import { BottomBar } from "./uhakika/MobileNav";
 import { SiteFooter } from "./uhakika/SiteChrome";
 
 const CardanoChatBot = lazy(() => import("./CardanoChatBot"));
@@ -19,6 +20,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         {children}
       </main>
       <SiteFooter />
+      <BottomBar />
       {isCardanoPage && <Suspense fallback={null}><CardanoChatBot /></Suspense>}
     </div>
   );
