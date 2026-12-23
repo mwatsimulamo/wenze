@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import { BUTTON_MAIN, GRID, SECTION, TITLE, WRAP } from '../components/uhakika/styles';
@@ -55,6 +56,11 @@ const Listings = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listings, query, filters, answers.join('|'), category, condition, payment, delivery, market, sort]);
 
+  // Sur téléphone, les filtres restent fermés : les produits doivent se voir tout de suite.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = [category, condition, payment, delivery, market, ...answers].filter(Boolean).length;
+  const sortOptions = <><option value="">Plus récentes</option><option value="prix">Prix le plus bas</option><option value="prix-haut">Prix le plus haut</option></>;
+
   const { min, max } = parseQuery(query);
   const closest = results.length === 0 && query ? closestListings(listings ?? [], query) : [];
   const filtered = Boolean(query || category || condition || payment || delivery || market);
@@ -64,7 +70,15 @@ const Listings = () => {
       <div className={WRAP}>
         <h1 className={`${TITLE} text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>{heading}</h1>
 
-        <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:hidden">
+          <button type="button" aria-expanded={filtersOpen} aria-controls="filtres" onClick={() => setFiltersOpen(!filtersOpen)} className={`flex min-h-[52px] items-center justify-center gap-2.5 rounded-xl border-2 font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brique ${filtersOpen ? 'border-basalte bg-basalte text-white' : 'border-[#85817a]'}`}>
+            <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />Filtrer
+            {activeFilters > 0 && <span className="rounded-full bg-brique px-2 text-[14px] font-bold leading-6 text-white">{activeFilters}<span className="sr-only"> actifs</span></span>}
+          </button>
+          <select aria-label="Trier par" value={sort} onChange={(event) => setFilter('tri', event.target.value)} className={`${FIELD} !mt-0 !px-3 font-semibold`}>{sortOptions}</select>
+        </div>
+
+        <div id="filtres" className={`mt-5 grid-cols-2 gap-4 sm:mt-7 sm:grid sm:grid-cols-3 ${filtersOpen ? 'grid' : 'hidden'} lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]`}>
           <label className="col-span-2 block font-medium sm:col-span-1">
             Catégorie
             <select value={category?.id ?? ''} onChange={(event) => setFilter('categorie', event.target.value)} className={FIELD}>
@@ -112,12 +126,10 @@ const Listings = () => {
               </select>
             </label>
           )}
-          <label className="block font-medium">
+          <label className="hidden font-medium sm:block">
             Trier par
             <select value={sort} onChange={(event) => setFilter('tri', event.target.value)} className={FIELD}>
-              <option value="">Plus récentes</option>
-              <option value="prix">Prix le plus bas</option>
-              <option value="prix-haut">Prix le plus haut</option>
+              {sortOptions}
             </select>
           </label>
         </div>

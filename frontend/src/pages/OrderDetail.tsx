@@ -1776,7 +1776,7 @@ const OrderDetail = () => {
 
       {/* Toast Mobile Money - Opérateurs disponibles à Goma */}
       {showMobileMoneyModal && (
-        <div className="fixed bottom-4 left-1/2 z-[100] animate-slide-up-toast">
+        <div className="fixed bottom-24 md:bottom-4 left-1/2 z-[100] animate-slide-up-toast">
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border-2 border-gray-200 dark:border-gray-700 p-5 max-w-md w-[calc(100vw-2rem)]">
             {/* Header */}
             <div className="flex items-center justify-between mb-4">

@@ -284,13 +284,15 @@ body {
 
 .points i:nth-child(2) { animation-delay: 0.15s; }
 .points i:nth-child(3) { animation-delay: 0.3s; }
+.menu-mobile[open] { animation: menu-entre 0.22s ease-out; }
 
 @keyframes reflet { to { transform: translateX(100%); } }
 @keyframes apparait { from { opacity: 0; } }
+@keyframes menu-entre { from { transform: translateX(100%); } }
 @keyframes point { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .squelette::after, .points i, .apparait { animation: none; }
+  .squelette::after, .points i, .apparait, .menu-mobile[open] { animation: none; }
 }
 
 .sans-barre {

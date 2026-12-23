@@ -1116,7 +1116,7 @@ const CardanoChatBot: React.FC = () => {
   return (
     <>
       {/* Bouton flottant amélioré et responsive */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-center gap-2">
+      <div className="fixed bottom-24 right-4 md:bottom-6 sm:right-6 z-50 flex flex-col items-center gap-2">
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="relative w-14 h-14 sm:w-16 sm:h-16 bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white rounded-xl sm:rounded-2xl shadow-2xl hover:shadow-violet-500/50 hover:scale-110 transition-all duration-300 flex items-center justify-center group overflow-hidden"
@@ -1160,7 +1160,7 @@ const CardanoChatBot: React.FC = () => {
 
       {/* Fenêtre de chat - Style ChatGPT amélioré et responsive */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[480px] max-w-[520px] h-[calc(100vh-8rem)] max-h-[680px] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden animate-fade-in">
+        <div className="fixed bottom-[164px] md:bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[480px] max-w-[520px] h-[calc(100vh-15rem)] md:h-[calc(100vh-8rem)] max-h-[680px] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden animate-fade-in">
           {/* En-tête - Style ChatGPT compact */}
           <div className="bg-gradient-to-r from-violet-50 to-fuchsia-50 dark:from-violet-950/30 dark:to-fuchsia-950/30 border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex-shrink-0">
             <div className="flex items-center justify-between">

@@ -4,6 +4,7 @@ import CategoryTiles from '../components/uhakika/CategoryTiles';
 import Hero from '../components/uhakika/Hero';
 import PromoVideo from '../components/uhakika/PromoVideo';
 import { Mark } from '../components/uhakika/Logo';
+import { CategoryGrid } from '../components/uhakika/MobileNav';
 import { CardsSkeleton } from '../components/uhakika/Loading';
 import ListingCard from '../components/uhakika/ListingCard';
 import ShopCard from '../components/uhakika/ShopCard';
@@ -55,9 +56,13 @@ const Home = () => {
   return (
     <>
       <Hero />
+      <nav aria-label="Catégories, en icônes" className="px-5 pt-9 sm:hidden">
+        <h2 className={H2}>Que cherchez-vous ?</h2>
+        <CategoryGrid className="mt-5" />
+      </nav>
       <PromoVideo />
 
-      <section className="px-5 pt-12 lg:px-16">
+      <section className="hidden px-5 pt-12 sm:block lg:px-16">
         <nav aria-label="Catégories" className={WRAP}>
           <h2 className={`${H2} mb-6`}>Que voulez-vous acheter ?</h2>
           {listings === null && !failed ? (

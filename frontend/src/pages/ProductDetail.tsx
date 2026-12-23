@@ -870,7 +870,7 @@ const ProductDetail = () => {
           </div>
 
           {/* Action Buttons - Compacté */}
-          <div className="sticky bottom-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl p-4 -mx-4 sm:mx-0 sm:static sm:shadow-sm">
+          <div className="sticky bottom-[84px] md:bottom-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl p-4 -mx-4 sm:mx-0 sm:static sm:shadow-sm">
             {/* Boutons Modifier/Supprimer pour le propriétaire */}
             {user && user.id === product.seller_id && (
               <div className="grid grid-cols-2 gap-3 mb-4">
