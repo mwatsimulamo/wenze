@@ -21,6 +21,7 @@ Première version numérotée. Wenze devient Uhakika, un marché pour tous les p
 - Quantités, produits vendus, moyens de paiement et livraison
 
 ### Site
+- Vidéo de présentation qui démarre sans le son en arrivant dessus, avec un bouton pour activer le son
 - Sur téléphone : boutons en bas de l'écran, menu en haut à droite, catégories en icônes et filtres repliés
 - Nouvelle marque, nouvelle page d'accueil et vidéo de présentation en français
 - Connexion, inscription et espace personnel refaits, avec des messages clairs
