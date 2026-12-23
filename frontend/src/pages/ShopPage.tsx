@@ -6,9 +6,8 @@ import { CryptoBadge, MarketLine } from '../components/uhakika/Badges';
 import PlaceView from '../components/uhakika/PlaceView';
 import { hasColumns } from '../utils/columns';
 import { hasPin } from '../utils/places';
-import { Mark } from '../components/uhakika/Logo';
 import { CopyLink } from '../components/uhakika/ShareBox';
-import { shopCover, ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
+import { ShopCover, ShopLogo, VisitedBadge } from '../components/uhakika/ShopCard';
 import { BUTTON_MAIN, BUTTON_OUTLINE, GRID, TITLE, WRAP } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { isAdmin } from '../utils/checkAdmin';
@@ -87,7 +86,7 @@ const ShopPage = () => {
   return (
     <section className="px-5 pb-16 pt-5 lg:px-16 lg:pt-8">
       <div className={WRAP}>
-        <div className={`relative h-32 overflow-hidden rounded-[22px] sm:h-52 ${shopCover(shop)}`}><Mark className="absolute right-[8%] top-[12%] h-[76%]" /></div>
+        <ShopCover key={shop.cover_url} shop={shop} className={`rounded-[22px] ${shop.cover_url ? 'aspect-[2/1] sm:aspect-auto sm:h-[300px]' : 'h-32 sm:h-52'}`} />
         <div className="relative px-1 sm:px-6">
           <ShopLogo shop={shop} className="-mt-11 h-[88px] w-[88px] rounded-[22px] border-4 border-white text-[36px] sm:-mt-14 sm:h-[112px] sm:w-[112px] sm:text-[44px]" />
           <div className="mt-4 grid gap-x-12 gap-y-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -102,7 +101,7 @@ const ShopPage = () => {
                   <div className="mt-5 flex flex-wrap gap-3">
                     <a href={whatsAppShareUrl(shopMessage(shop, listings ?? []))} target="_blank" rel="noopener noreferrer" className={BUTTON_MAIN}>Partager mes produits</a>
                     <CopyLink text={url} />
-                    <Link to="/ma-boutique" className={BUTTON_OUTLINE}>Modifier</Link>
+                    <Link to="/ma-boutique" className={BUTTON_OUTLINE}>{hasColumns('cover') && !shop.cover_url ? 'Ajouter une couverture' : 'Modifier'}</Link>
                     <Link to="/products/new" className={BUTTON_OUTLINE}>Ajouter un produit</Link>
                     {collections && <Link to="/ma-boutique/collections" className={BUTTON_OUTLINE}>Mes collections</Link>}
                   </div>

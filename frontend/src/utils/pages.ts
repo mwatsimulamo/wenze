@@ -67,8 +67,6 @@ const PUBLIC: [RegExp, () => Promise<unknown>][] = [
   [/^\/boutiques$/, loaders.Shops],
   [/^\/boutique\/[^/]+$/, loaders.ShopPage],
   [/^\/boutique\/[^/]+\/[^/]+$/, loaders.CollectionPage],
-  [/^\/ma-boutique$/, loaders.ShopForm],
-  [/^\/ma-boutique\/collections$/, loaders.MyCollections],
   [/^\/panier$/, loaders.Cart],
   [/^\/cardano$/, loaders.CardanoOption],
   [/^\/admin(\/|$)/, loaders.Admin],
@@ -77,6 +75,8 @@ const PUBLIC: [RegExp, () => Promise<unknown>][] = [
 ];
 const ACCOUNT: [RegExp, () => Promise<unknown>][] = [
   [/^\/dashboard$/, loaders.Dashboard],
+  [/^\/ma-boutique$/, loaders.ShopForm],
+  [/^\/ma-boutique\/collections$/, loaders.MyCollections],
   [/^\/orders$/, loaders.Orders],
   [/^\/orders\/[^/]+$/, loaders.OrderDetail],
   [/^\/profile$/, loaders.Profile],

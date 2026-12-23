@@ -43,10 +43,10 @@ const CollectionForm = ({ shop, listings, existing, onSaved, onCancel }: {
     <form onSubmit={submit} className="mt-6 rounded-[20px] border border-[#dedbd4] p-5 sm:p-7">
       <h2 className={`${TITLE} text-[24px] leading-tight`}>{existing ? 'Modifier la collection' : 'Nouvelle collection'}</h2>
       <label className="mt-4 block font-semibold">Nom
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={50} placeholder="Rentrée scolaire" className="mt-1.5 block min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 font-normal placeholder:text-gris focus:border-basalte focus:outline-none" />
+        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={50} placeholder="Rentrée scolaire" className="mt-1.5 block min-h-[52px] w-full rounded-xl border-2 border-[#85817a] bg-white px-4 text-basalte font-normal placeholder:text-gris focus:border-basalte focus:outline-none" />
       </label>
       <fieldset className="mt-6">
-        <legend className="font-semibold">Produits <span className="font-normal text-gris">({chosen.length} choisi{chosen.length > 1 ? 's' : ''})</span></legend>
+        <legend className="font-semibold">Produits <span className="font-normal text-gris dark:text-gray-300">({chosen.length} choisi{chosen.length > 1 ? 's' : ''})</span></legend>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {listings.map((listing) => {
             const checked = chosen.includes(listing.id);
@@ -95,7 +95,7 @@ const Manager = ({ shop, listings, initial }: { shop: Shop; listings: Listing[];
 
   if (!listings.length) {
     return (
-      <div className="mt-7 rounded-[18px] bg-sable p-7">
+      <div className="mt-7 rounded-[18px] bg-sable dark:bg-gray-800 p-7">
         <p>Publiez d’abord un produit. Vous pourrez ensuite le ranger dans une collection.</p>
         <Link to="/products/new" className={`${BUTTON_MAIN} mt-5`}>Ajouter un produit</Link>
       </div>
@@ -119,7 +119,7 @@ const Manager = ({ shop, listings, initial }: { shop: Shop; listings: Listing[];
                 {inside[0] && <ListingPhoto listing={inside[0]} alt="" className="h-[72px] w-[72px] flex-none rounded-[16px]" />}
                 <div className="min-w-0">
                   <h2 className={`${TITLE} break-words text-[22px] leading-tight`}><Link to={`/boutique/${shop.slug}/${collection.slug}`} className="underline-offset-4 hover:underline">{collection.name}</Link></h2>
-                  <p className="text-gris">{inside.length ? `${inside.length} en vente` : 'Plus rien en vente : ajoutez des produits'}</p>
+                  <p className="text-gris dark:text-gray-300">{inside.length ? `${inside.length} en vente` : 'Plus rien en vente : ajoutez des produits'}</p>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -147,18 +147,18 @@ const MyCollections = () => {
   // Relu à chaque visite : une liste gardée en mémoire effacerait un changement récent.
   useEffect(() => { document.title = 'Mes collections, Uhakika'; return () => forget(`mes-collections-${userId}`); }, [userId]);
 
-  if (failed) return <p role="alert" className="px-5 py-16 lg:px-16">Vos collections ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>;
+  if (failed) return <p role="alert" className="py-8">Vos collections ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.</p>;
   if (!data) return <PageSkeleton />;
   if (!data.shop) return <Navigate to="/ma-boutique" replace />;
   return (
-    <section className="px-5 pb-16 pt-8 lg:pt-10">
+    <section>
       <div className="mx-auto max-w-[760px]">
         <Link to={`/boutique/${data.shop.slug}`} className={LINK}>{data.shop.name}</Link>
         <h1 className={`${TITLE} mt-2 text-[clamp(30px,3.4vw,44px)] leading-[1.05]`}>Mes collections</h1>
-        <p className="mt-3 text-[19px] text-gris">Rangez vos produits par thème. Chaque collection a son lien, à partager en groupe ou en statut.</p>
+        <p className="mt-3 text-[19px] text-gris dark:text-gray-300">Rangez vos produits par thème. Chaque collection a son lien, à partager en groupe ou en statut.</p>
         {data.collections
           ? <Manager shop={data.shop} listings={data.listings} initial={data.collections} />
-          : <p className="mt-6 rounded-[16px] bg-sable p-5">Les collections ne sont pas encore activées sur le site.</p>}
+          : <p className="mt-6 rounded-[16px] bg-sable dark:bg-gray-800 p-5">Les collections ne sont pas encore activées sur le site.</p>}
       </div>
     </section>
   );

@@ -69,7 +69,7 @@ const EditProduct = () => {
     navigate(`/annonces/${id}`);
   };
 
-  if (problem) return <div className="mx-auto max-w-[760px] py-6 text-[17px] text-basalte dark:text-white"><p role="alert">{problem}</p><Link to="/dashboard" className={`${BUTTON_MAIN} mt-5`}>Mon compte</Link></div>;
+  if (problem) return <div className="mx-auto max-w-[760px] py-6 text-[17px] text-basalte dark:text-white"><p role="alert">{problem}</p><Link to="/dashboard" className={`${BUTTON_MAIN} mt-5`}>Mon espace</Link></div>;
   if (!draft) return <PageSkeleton />;
 
   return (

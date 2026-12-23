@@ -84,8 +84,6 @@ function App() {
                   <Route path="/boutique/:slug" element={<ShopPage />} />
                   <Route path="/boutique/:slug/:collection" element={<CollectionPage />} />
                   <Route path="/panier" element={<Cart />} />
-                  <Route path="/ma-boutique/collections" element={<ProtectedRoute><MyCollections /></ProtectedRoute>} />
-                  <Route path="/ma-boutique" element={<ProtectedRoute><ShopForm /></ProtectedRoute>} />
                   <Route path="/cardano" element={<CardanoOption />} />
                 </Route>
 
@@ -123,6 +121,8 @@ function App() {
                         } />
                         
                         {/* Protected Routes */}
+                        <Route path="/ma-boutique" element={<ProtectedRoute><ShopForm /></ProtectedRoute>} />
+                        <Route path="/ma-boutique/collections" element={<ProtectedRoute><MyCollections /></ProtectedRoute>} />
                         <Route path="/dashboard" element={
                           <ProtectedRoute>
                             <Dashboard />
