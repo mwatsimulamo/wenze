@@ -10,6 +10,7 @@ export interface ShopFields extends Terms, Place {
   name: string;
   description: string | null;
   logo_url: string | null;
+  cover_url?: string | null;
   addresses: string[];
   phones: string[];
   whatsapp: string | null;
@@ -36,13 +37,13 @@ export const shopOfKey = (ownerId: string) => `boutique-de-${ownerId}`;
 const isMissingTable = (error: { code?: string }) => error.code === 'PGRST205' || error.code === '42P01';
 
 export const fetchShops = async (): Promise<Shop[]> => {
-  const { data, error } = await selectWith(COLUMNS, ['terms', 'place'], (columns) => supabase.from('shops').select(columns).order('created_at', { ascending: false }).limit(200));
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'place', 'cover'], (columns) => supabase.from('shops').select(columns).order('created_at', { ascending: false }).limit(200));
   if (error && !isMissingTable(error)) throw error;
   return (data ?? []) as unknown as Shop[];
 };
 
 const fetchOne = async (column: 'slug' | 'owner_id', value: string): Promise<Shop | null> => {
-  const { data, error } = await selectWith(COLUMNS, ['terms', 'place'], (columns) => supabase.from('shops').select(columns).eq(column, value).maybeSingle());
+  const { data, error } = await selectWith(COLUMNS, ['terms', 'place', 'cover'], (columns) => supabase.from('shops').select(columns).eq(column, value).maybeSingle());
   if (error && !isMissingTable(error)) throw error;
   return (data ?? null) as unknown as Shop | null;
 };
@@ -63,13 +64,14 @@ export const cleanGroupUrl = (text: string): string | null => {
 
 /** Ouvre la boutique, ou enregistre les changements si elle existe déjà. */
 export const saveShop = async (all: ShopFields, existing: Shop | null): Promise<Shop> => {
-  const { payments, delivery, delivery_fee_fc, delivery_area, market, lat, lng, ...basics } = all;
+  const { payments, delivery, delivery_fee_fc, delivery_area, market, lat, lng, cover_url, ...basics } = all;
   const fields = {
     ...basics,
     ...(termsReady() && { payments, delivery, delivery_fee_fc, delivery_area }),
     ...(hasColumns('place') && { market, lat, lng }),
+    ...(hasColumns('cover') && { cover_url }),
   };
-  const columns = withColumns(COLUMNS, 'terms', 'place');
+  const columns = withColumns(COLUMNS, 'terms', 'place', 'cover');
   if (existing) {
     const { data, error } = await supabase.from('shops').update(fields).eq('id', existing.id).select(columns).single();
     if (error) throw error;

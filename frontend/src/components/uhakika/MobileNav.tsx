@@ -14,7 +14,7 @@ const FOCUS = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:-
 
 const Tab = ({ to, state, name, icon: Icon, active }: { to: string; state?: unknown; name: string; icon: LucideIcon; active: boolean }) => (
   <li>
-    <Link to={to} state={state} aria-current={active ? 'page' : undefined} className={`relative flex h-full flex-col items-center justify-center gap-1 text-[13px] leading-none ${FOCUS} ${active ? 'font-bold text-brique dark:text-[#ff8a4c]' : 'font-medium text-basalte dark:text-white'}`}>
+    <Link to={to} state={state} aria-current={active ? 'page' : undefined} className={`relative flex h-full flex-col items-center justify-center gap-1 whitespace-nowrap text-[13px] leading-none ${FOCUS} ${active ? 'font-bold text-brique dark:text-[#ff8a4c]' : 'font-medium text-basalte dark:text-white'}`}>
       {active && <span aria-hidden="true" className="absolute top-0 h-[3px] w-9 rounded-b-full bg-brique dark:bg-[#ff8a4c]" />}
       <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} aria-hidden="true" />{name}
     </Link>
@@ -58,7 +58,7 @@ export const BottomBar = () => {
           </Link>
         </li>
         <Tab to="/boutiques" name="Boutiques" icon={Store} active={inside('/boutiques', '/boutique')} />
-        <Tab to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} name={user ? 'Compte' : 'Connexion'} icon={User} active={inside('/dashboard', '/profile', '/orders', '/ma-boutique', '/login')} />
+        <Tab to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} name={user ? 'Espace' : 'Connexion'} icon={User} active={inside('/dashboard', '/profile', '/orders', '/ma-boutique', '/login')} />
       </ul>
     </nav>
   );
@@ -100,7 +100,7 @@ const MenuPanel = ({ onClose }: { onClose: () => void }) => {
         <h2 className={`${TITLE} text-[22px]`}>Catégories</h2>
         <CategoryGrid onChoose={onClose} className="mt-4" />
         <ul className="mt-8 border-t border-[#e6e3dc]">
-          {user && <><Row to="/dashboard" onClose={onClose}>Mon compte</Row><Row to="/orders" onClose={onClose}>Mes échanges</Row></>}
+          {user && <><Row to="/dashboard" onClose={onClose}>Mon espace</Row><Row to="/orders" onClose={onClose}>Mes échanges</Row></>}
           <Row to="/panier" onClose={onClose}>Mon panier{inCart > 0 && <span className="rounded-full bg-brique px-2 text-[14px] font-bold leading-6 text-white">{inCart}</span>}</Row>
           <Row to="/ma-boutique" onClose={onClose}>{user ? 'Ma boutique' : 'Ouvrir une boutique'}</Row>
           <Row to="/#controle" onClose={onClose}>Vérifier un produit</Row>

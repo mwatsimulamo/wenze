@@ -18,13 +18,15 @@ Première version numérotée. Wenze devient Uhakika, un marché pour tous les p
 ### Vendre
 - Publication gratuite, avec un formulaire adapté à chaque catégorie
 - Boutiques, collections et partage dans les groupes WhatsApp
+- Image de couverture et logo pour chaque boutique
 - Quantités, produits vendus, moyens de paiement et livraison
 
 ### Site
 - Vidéo de présentation qui démarre sans le son en arrivant dessus, avec un bouton pour activer le son
 - Sur téléphone : boutons en bas de l'écran, menu en haut à droite, catégories en icônes et filtres repliés
 - Nouvelle marque, nouvelle page d'accueil et vidéo de présentation en français
-- Connexion, inscription et espace personnel refaits, avec des messages clairs
+- Connexion et inscription refaites, avec des messages clairs
+- Espace personnel séparé du marché, avec son propre menu et un bouton pour le quitter
 
 ### Administration
 - Interface séparée du marché, avec sa propre fenêtre de connexion, un menu et une recherche

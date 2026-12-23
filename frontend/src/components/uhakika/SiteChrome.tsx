@@ -28,7 +28,7 @@ export const TopBar = () => {
         <div className="order-last w-full md:order-none md:flex-1"><SearchBox key={query} initial={query} /></div>
         <nav aria-label="Menu principal" className="flex items-center gap-x-3.5 whitespace-nowrap text-base md:gap-x-5">
           <Link to="/products/new" className={`${NAV_LINK} !hidden md:!inline-flex`}>Vendre</Link>
-          <Link to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} className={`${NAV_LINK} !hidden md:!inline-flex`}>{user ? 'Mon compte' : 'Connexion'}</Link>
+          <Link to={user ? '/dashboard' : '/login'} state={user ? undefined : returnState} className={`${NAV_LINK} !hidden md:!inline-flex`}>{user ? 'Mon espace' : 'Connexion'}</Link>
           <Link to="/panier" aria-label={inCart ? `Panier, ${inCart} produit${inCart > 1 ? 's' : ''}` : 'Panier, vide'} className="relative inline-flex h-11 w-9 items-center justify-center">
             <ShoppingBag className="h-6 w-6" aria-hidden="true" />
             {inCart > 0 && <span aria-hidden="true" className="absolute -right-1 top-0 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brique px-1 text-[13px] font-bold leading-none">{inCart}</span>}

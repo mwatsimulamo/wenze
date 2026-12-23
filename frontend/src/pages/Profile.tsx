@@ -4,6 +4,7 @@ import { Dots, PageSkeleton } from '../components/uhakika/Loading';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { PUBLIC_PROFILE_COLUMNS } from '../utils/profiles';
+import { personChanged } from '../hooks/usePerson';
 import { load, peek } from '../utils/liveData';
 import { getWZPTotal } from '../utils/getWZPTotal';
 import { Link } from 'react-router-dom';
@@ -79,6 +80,7 @@ const Profile = () => {
       if (data) {
         setProfile(data);
         void load(`profil:${user?.id}`, async () => data);
+        if (user) personChanged(user.id, { full_name: data.full_name, avatar_url: data.avatar_url });
         setForm({
           full_name: data.full_name || '',
           username: data.username || '',
@@ -187,7 +189,7 @@ const Profile = () => {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 lg:px-8">
+    <div className="max-w-4xl mx-auto">
       {/* Header */}
       <div className="mb-8">
         <Link 

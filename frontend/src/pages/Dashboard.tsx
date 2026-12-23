@@ -6,8 +6,9 @@ import HiddenNotice from '../components/uhakika/HiddenNotice';
 import { PageSkeleton } from '../components/uhakika/Loading';
 import { useStockAction } from '../components/uhakika/StockActions';
 import OrderRow from '../components/uhakika/OrderRow';
+import { ShopCover } from '../components/uhakika/ShopCard';
 import { SoonBadge } from '../components/uhakika/Badges';
-import { BUTTON_MAIN, TITLE } from '../components/uhakika/styles';
+import { TITLE } from '../components/uhakika/styles';
 import { useAuth } from '../context/AuthContext';
 import { accountKey, fetchAccount, listingAdvice, nextAction } from '../utils/account';
 import { convertADAToFC, formatFC } from '../utils/currencyConverter';
@@ -88,7 +89,7 @@ const Dashboard = () => {
   const [showAll, setShowAll] = useState(false);
   const change = (id: string, next: Partial<Listing>) => setChanges((old) => ({ ...old, [id]: { ...old[id], ...next } }));
 
-  useEffect(() => { document.title = 'Mon compte, Uhakika'; }, []);
+  useEffect(() => { document.title = 'Mon espace, Uhakika'; }, []);
 
   if (failed) return <p role="alert" className="py-10 text-basalte dark:text-white">Votre compte ne se charge pas. Vérifiez votre connexion, puis rechargez la page.</p>;
   if (!data) return <PageSkeleton />;
@@ -107,11 +108,11 @@ const Dashboard = () => {
 
   return (
     <div className="mx-auto max-w-[1240px] text-[17px]">
+      {shop?.cover_url && <Link to={`/boutique/${shop.slug}`} aria-label="Voir ma boutique" className="mb-7 block rounded-[22px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brique"><ShopCover shop={shop} className="h-36 rounded-[22px] sm:h-52" /></Link>}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <h1 className={`${TITLE} min-w-0 break-words text-[clamp(34px,4.2vw,50px)] leading-[1.05] text-basalte dark:text-white`}>Bonjour {firstName}</h1>
         <div className="flex flex-wrap items-center gap-x-7 gap-y-2">
-          <Link to={shop ? `/boutique/${shop.slug}` : '/ma-boutique'} className={LINK}>{shop ? 'Ma boutique' : 'Ouvrir ma boutique'}</Link>
-          <Link to="/products/new" className={BUTTON_MAIN}>Publier une annonce</Link>
+          <Link to={shop ? `/boutique/${shop.slug}` : '/ma-boutique'} className={LINK}>{shop ? 'Voir ma boutique' : 'Ouvrir ma boutique'}</Link>
         </div>
       </div>
 
@@ -157,7 +158,7 @@ const Dashboard = () => {
           {listings.length > 8 && <button type="button" onClick={() => setShowAll(!showAll)} className={LINK}>{showAll ? 'Voir moins' : `Voir les ${listings.length} annonces`}</button>}
         </div>
         {listings.length === 0 ? (
-          <p className="mt-2 text-gris dark:text-gray-300">Aucune annonce pour l’instant. Publier est gratuit.</p>
+          <p className="mt-2 text-gris dark:text-gray-300">Aucune annonce pour l’instant. <Link to="/products/new" className={LINK}>Publier une annonce gratuite</Link></p>
         ) : (
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {[...online, ...listings.filter((listing) => !online.includes(listing))].slice(0, showAll ? undefined : 8).map((listing) => <MyListing key={listing.id} listing={listing} onChange={change} />)}
@@ -186,8 +187,7 @@ const Dashboard = () => {
         </dl>
       </section>
 
-      <nav aria-label="Mon compte" className="mt-10 flex flex-wrap gap-x-7">
-        <Link to="/profile" className={LINK}>Mon profil</Link>
+      <nav aria-label="Autres pages" className="mt-10 flex flex-wrap gap-x-7">
         <Link to={`/seller/${userId}`} className={LINK}>Ma page de vente</Link>
         <Link to="/annonces" className={LINK}>Acheter</Link>
         <Link to="/panier" className={LINK}>Mon panier</Link>
