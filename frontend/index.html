@@ -7,7 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <script>
     // Site ouvert pendant une mise à jour : un fichier peut manquer, et le navigateur peut garder la mauvaise réponse.
-    // On redemande les fichiers au serveur, puis on recharge la page, une seule fois par minute et par fichier.
+    // On redemande les fichiers jusqu'à ce qu'ils soient disponibles, puis on recharge la page.
+    // Une réparation par minute et par fichier au plus.
     (function () {
       function repair(urls) {
         var key = 'uhakika-reparation:' + (urls[0] || '');
@@ -15,11 +16,37 @@
           if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 60000) return;
           sessionStorage.setItem(key, String(Date.now()));
         } catch (e) { return; }
-        // Connexion coupée : fetch échoue et on ne recharge pas. Même chose si la personne est en train d'écrire.
-        Promise.all(urls.map(function (url) { return fetch(url, { cache: 'reload' }); })).then(function () {
-          var field = document.activeElement;
-          if (!field || !/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName)) location.reload();
-        }, function () {});
+        attempt(urls, 15);
+      }
+      function attempt(urls, left) {
+        Promise.all(urls.map(function (url) {
+          return fetch(url, { cache: 'reload' }).then(function (response) { return response.ok && !/html/.test(response.headers.get('content-type')); });
+        })).then(function (found) {
+          return found.every(Boolean) || isOutdated();
+        }).catch(function () { return false; }).then(function (ready) {
+          if (ready) return reload();
+          say(left > 1 ? 'Un instant, le site se met à jour…' : 'Le site ne se charge pas. Vérifiez votre connexion, puis rechargez la page.');
+          if (left > 1) setTimeout(function () { attempt(urls, left - 1); }, 3000);
+        });
+      }
+      // Le fichier n'existe plus parce qu'une version plus récente du site est en ligne.
+      function isOutdated() {
+        var main = document.querySelector('script[type="module"][src]');
+        return fetch('/', { cache: 'no-store' }).then(function (response) { return response.ok ? response.text() : ''; }).then(function (html) {
+          return Boolean(main && html && html.indexOf(main.getAttribute('src')) < 0);
+        });
+      }
+      // On ne recharge pas si la personne est en train d'écrire.
+      function reload() {
+        var field = document.activeElement;
+        if (!field || !/^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName)) location.reload();
+      }
+      // Seulement si la page est encore blanche.
+      function say(text) {
+        var root = document.getElementById('root');
+        if (!root || (root.firstChild && !root.querySelector('[data-attente]'))) return;
+        root.innerHTML = '<p data-attente role="status" style="padding:40vh 24px 0;text-align:center;font-size:18px"></p>';
+        root.firstChild.textContent = text;
       }
       addEventListener('error', function (event) {
         var el = event.target;
